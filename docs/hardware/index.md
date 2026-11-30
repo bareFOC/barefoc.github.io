@@ -32,10 +32,11 @@ flowchart LR
 
     ROOT --> SNS["Sensors & Encoders"]
     SNS --> STR["The Sensor Trait"]
-    SNS --> MAG["Magnetic Encoders<br/>MT6701 / AS5600 / AS5048A / AS5047P<br/>MA730 / TLE5012B / TMAG5273"]
+    SNS --> ANYS["AnySensor Dynamic Dispatch"]
+    SNS --> MAG["Magnetic Encoders<br/>MT6701 / AS5600 / AS5048A / AS5047P<br/>MA730 / TLE5012B"]
     SNS --> QUAD["Quadrature Encoders"]
     SNS --> HALL["Hall Effect Sensors"]
-    SNS --> ANYS["AnySensor Dynamic Dispatch"]
+    SNS --> SNS3D["3D Sensors<br/>TMAG5273 (tmag-rs)"]
     SNS --> TEMP["Multi-Zone Temperature Sensing"]
 
     ROOT --> CS["Current Sensing"]
@@ -66,10 +67,11 @@ flowchart LR
 
     click SNS "/sensors/" "Sensors & Encoders"
     click STR "/sensors/sensor_trait/" "The Sensor Trait"
+    click ANYS "/sensors/any_sensor/" "AnySensor Dynamic Dispatch"
     click MAG "/sensors/magnetic_sensors/" "Magnetic Encoders"
     click QUAD "/sensors/quadrature_encoders/" "Quadrature Encoders"
     click HALL "/sensors/hall_sensors/" "Hall Effect Sensors"
-    click ANYS "/sensors/any_sensor/" "AnySensor Dynamic Dispatch"
+    click SNS3D "/sensors/3d_sensors/" "3D Sensors"
     click TEMP "/sensors/temperature/" "Multi-Zone Temperature Sensing"
 
     click CS "/current_sensing/" "Current Sensing"

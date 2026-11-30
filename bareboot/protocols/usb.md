@@ -36,6 +36,36 @@ The 1200-baud touch convention is the industry standard mechanism for rebooting 
    ```
 5. **Re-Enumeration**: The device resets and re-enumerates as the BareBoot CDC flasher device or Katapult USB bootloader.
 
+### Handsfree Entry & Flashing Handshake
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Host as Flashing Host
+    participant App as Application USB Stack
+    participant RAM as SoftResetMailbox (SRAM)
+    participant BL as BareBoot USB Bootloader
+
+    alt USB CDC 1200-Baud Touch
+        Host->>App: SET_LINE_CODING (dwDTERate = 1200)
+        Host->>App: SET_CONTROL_LINE_STATE (DTR = 0)
+    else USB DFU Detach
+        Host->>App: DFU_DETACH (bmRequestType = 0x21, bRequest = 0x00)
+    end
+    App->>RAM: Write REQUEST_BOOTLOADER (0x5984E3FA6CA1589B)
+    App->>App: NVIC_SystemReset()
+    Note over RAM,BL: USB Re-Enumeration in BareBoot Mode
+    BL->>RAM: Check & clear mailbox magic
+    Host->>BL: CMD_CONNECT (0x11)
+    BL-->>Host: ACK (app_base, block_size, mcu)
+    loop Flash Blocks
+        Host->>BL: CMD_SEND_BLOCK (0x12)
+        BL-->>Host: ACK
+    end
+    Host->>BL: CMD_COMPLETE (0x15)
+    BL-->>Host: ACK & Jump to App
+```
+
 ---
 
 ## 2. USB DFU (Device Firmware Upgrade) Class Detach

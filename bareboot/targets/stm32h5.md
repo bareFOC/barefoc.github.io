@@ -32,7 +32,7 @@ The STM32H503 flash consists of 16 sectors of 8 KB each (`0x0800_0000` to `0x080
 ### Partition Diagram
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Flash128K ["STM32H503 Flash (128 KB)"]
         direction TB
         S0["Sectors 0–1 (16 KB)<br/>0x0800_0000<br/><b>BareBoot (WRP)</b>"]
@@ -48,6 +48,9 @@ flowchart LR
         RAM_GUARD["0x2000_7FD0: 16-byte BootLoopGuard (CRC32)"]
         RAM_BOX["0x2000_7FE0: 32-byte SoftResetMailbox + 0x2000_7FF8 Cookie"]
     end
+
+    S0 -- "Validates CommitStore + VTOR jump" --> S2
+    S2 -. "Writes SoftResetMailbox + NVIC_SystemReset()" .-> S0
 ```
 
 ---

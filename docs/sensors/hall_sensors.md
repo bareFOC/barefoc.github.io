@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Hall Effect Sensors"
-nav_order: 4
+nav_order: 5
 parent: "Sensors & Encoders"
 permalink: /sensors/hall_sensors/
 ---
@@ -75,38 +75,4 @@ $$\theta_e(t) = \theta_{e,\text{sector}} + \omega_e \cdot (t - t_{\text{transiti
 
 ---
 
-## 2. 3D Magnetic Flux Hall Sensors (`tmag-rs`)
-
-For high-resolution contactless angle measurement without external diametric disc magnets, `tmag-rs` provides a driver for the Texas Instruments TMAG5273 3D Hall-effect sensor:
-
-- Measures magnetic field intensity across all three spatial axes ($B_X, B_Y, B_Z$).
-- Computes in-plane angle using coordinate arc-tangents: $\theta = \text{atan2}(B_Y, B_X)$.
-- Supports ultra-fast 1-byte read modes delivering up to 20,000 samples per second.
-
-**barefoc.cfg:**
-
-```ini
-[communication i2c1]
-role: master
-scl_pin: PB6
-sda_pin: PB7
-
-[sensor rotor]
-type: tmag5273
-bus: i2c1
-motor: 0
-```
-
-**Rust (`barefoc-core`):**
-
-```rust,no_run
-use tmag_rs::{TMAG5273, AxisConfig, SamplingRate};
-use barefoc_core::traits::sensor::Sensor;
-
-let mut tmag = TMAG5273::new(i2c_bus, AxisConfig::XY, SamplingRate::Sps10k);
-tmag.init();
-
-// Implements Sensor trait with zero allocation
-tmag.update();
-let shaft_angle = tmag.get_angle();
-```
+> **Looking for 3D Hall-effect flux sensors (`tmag-rs` / TI TMAG5273)?** See the dedicated [3D Sensors](/sensors/3d_sensors/) page.

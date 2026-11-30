@@ -2,7 +2,8 @@
 layout: default
 title: "Host Flashtool Reference"
 nav_order: 2
-parent: "Tools & Utilities"
+parent: "Tools"
+grand_parent: "BareBoot"
 permalink: /bareboot/tools/flashtool/
 description: "Command-line flashing reference for bareboot-cli and multidrop_flashtool.py across I2C, I3C, UART, and USB"
 ---

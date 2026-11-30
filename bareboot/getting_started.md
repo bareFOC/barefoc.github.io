@@ -3,6 +3,7 @@ layout: default
 title: "Getting Started"
 nav_order: 1
 parent: "BareBoot"
+has_children: true
 permalink: /bareboot/getting_started/
 description: "Quickstart guide for building, configuring, and flashing BareBoot"
 ---

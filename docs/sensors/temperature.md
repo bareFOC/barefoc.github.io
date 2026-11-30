@@ -39,6 +39,8 @@ flowchart LR
     TBL -->|"MultiBus (u16 BE pointer) / Commander"| HOST["Host telemetry & limits"]
 ```
 
+<div class="bfoc-viz" data-viz="thermal_zones"></div>
+
 The shared contract is `barefoc::traits::temperature::TemperatureSensor`:
 
 ```rust,no_run

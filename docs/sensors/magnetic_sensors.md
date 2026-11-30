@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Magnetic Encoders"
-nav_order: 2
+nav_order: 3
 parent: "Sensors & Encoders"
 permalink: /sensors/magnetic_sensors/
 ---
@@ -57,6 +57,8 @@ Magnetic angle sensors measure the orientation of a diametrically magnetized dis
   <text x="579" y="99" font-family="ui-monospace, monospace" font-size="9.5" fill="#10b981" text-anchor="middle">get_angle()</text>
   <text x="579" y="114" font-family="ui-monospace, monospace" font-size="9.5" fill="#10b981" text-anchor="middle">get_velocity()</text>
 </svg>
+
+<div class="bfoc-viz" data-viz="magnetic_encoder_3d"></div>
 
 ---
 

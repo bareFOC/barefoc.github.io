@@ -11,7 +11,8 @@
  *     coupled_diff, pwm_6pwm_deadtime, dc_hbridge,
  *     trapezoidal_6step, pole_pairs_angle, lpf_bode,
  *     bldc_3pwm_vs_6pwm, stepper_driver_topology,
- *     dc_1pwm_vs_2pwm, smart_driver_spi_stage
+ *     dc_1pwm_vs_2pwm, smart_driver_spi_stage,
+ *     magnetic_encoder_3d, hall_3d_tmag, thermal_zones
  */
 (() => {
   'use strict';
@@ -5943,6 +5944,863 @@
     lc = attachLifecycle(shell, render, () => true);
   }
 
+  /* --------------------------------------------------------------------------
+   * 22. Diametric Magnetic Encoder & Interface Pipeline (/sensors/magnetic_sensors/)
+   * ----------------------------------------------------------------------- */
+  function mountMagneticEncoder3d(root) {
+    const shell = createShell(
+      root,
+      'Diametric Magnetic Encoder & Interface Pipeline',
+      'Rotate N/S disc magnet, vary air-gap, and inspect 14-bit count + frame status',
+      350
+    );
+
+    const state = {
+      playing: true,
+      angle: 0.65,
+      airGapMm: 1.5,
+      iface: 'SSI',
+      trace: [],
+      sampleAcc: 0,
+    };
+
+    let lc;
+    const playBtn = addButton(shell.controls, 'Pause', () => {
+      state.playing = !state.playing;
+      playBtn.textContent = state.playing ? 'Pause' : 'Play';
+      playBtn.classList.toggle('active', state.playing);
+      lc.wake();
+    }, true);
+
+    const angleSlider = addSlider(
+      shell.controls,
+      'Angle',
+      0,
+      360,
+      1,
+      Math.round(deg(state.angle)),
+      (v) => `${Math.round(v)} deg`,
+      (v) => {
+        state.angle = rad(v);
+        lc.wake();
+      }
+    );
+
+    addSlider(
+      shell.controls,
+      'Air-Gap',
+      0.5,
+      5.0,
+      0.1,
+      state.airGapMm,
+      (v) => `${v.toFixed(1)} mm`,
+      (v) => {
+        state.airGapMm = v;
+        lc.wake();
+      }
+    );
+
+    const ifaceBtns = {};
+    ['SPI', 'SSI', 'I2C', 'PWM'].forEach((name) => {
+      ifaceBtns[name] = addButton(
+        shell.controls,
+        name,
+        () => {
+          state.iface = name;
+          Object.keys(ifaceBtns).forEach((k) => {
+            ifaceBtns[k].classList.toggle('active', k === name);
+          });
+          lc.wake();
+        },
+        name === state.iface
+      );
+    });
+
+    function computeCrc6(val18) {
+      let crc = 0;
+      for (let i = 17; i >= 0; i--) {
+        const bit = (val18 >> i) & 1;
+        const inv = bit ^ ((crc >> 5) & 1);
+        crc = ((crc << 1) | inv) & 0x3f;
+        if (inv) crc ^= 0x03;
+      }
+      return crc & 0x3f;
+    }
+
+    function render(dt) {
+      if (state.playing && dt > 0) {
+        state.angle = wrap2Pi(state.angle + 1.55 * dt);
+        angleSlider.set(Math.round(deg(state.angle)) % 360);
+      }
+
+      const bField = 82 * Math.exp(-0.34 * (state.airGapMm - 0.5));
+      const fieldOk = bField >= 24;
+      const noiseRad = fieldOk ? 0.0015 : 0.018 * (24 / Math.max(4, bField));
+      const jitter = Math.sin(state.angle * 13.0) * noiseRad;
+      const sensedAngle = wrap2Pi(state.angle + jitter);
+      const raw14 = Math.round((sensedAngle / TAU) * 16384) & 0x3fff;
+
+      state.sampleAcc += dt > 0 ? dt : 0.016;
+      if (state.playing || state.trace.length === 0 || state.sampleAcc >= 0.02) {
+        state.sampleAcc = 0;
+        state.trace.push(sensedAngle);
+        if (state.trace.length > 140) state.trace.shift();
+      }
+
+      const p = getPalette();
+      const { ctx } = shell;
+      const { w, h } = shell.getSize();
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = 12;
+      const leftW = Math.min(280, Math.floor(w * 0.4));
+      const rightX = pad + leftW + 10;
+      const rightW = w - rightX - pad;
+
+      // Left Panel: 3D-style Diametric Magnet + Air-Gap + Sensor IC
+      drawPanelFrame(ctx, pad, pad, leftW, h - pad * 2, 'DIAMETRIC MAGNET & AIR-GAP', p);
+      const lcx = pad + leftW * 0.5;
+      const magCy = pad + 88;
+      const rx = Math.min(68, leftW * 0.28);
+      const ry = 22;
+      const gapPx = 22 + (state.airGapMm - 0.5) * 12;
+      const icY = magCy + ry + gapPx + 14;
+
+      // Magnet cylinder thickness
+      ctx.save();
+      ctx.fillStyle = p.grid;
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(lcx, magCy + 12, rx, ry, 0, 0, Math.PI);
+      ctx.lineTo(lcx - rx, magCy);
+      ctx.ellipse(lcx, magCy, rx, ry, 0, Math.PI, 0, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Top face split into N (red) and S (blue) rotating with state.angle
+      const drawHalf = (startOffset, fillCol) => {
+        ctx.beginPath();
+        ctx.moveTo(lcx, magCy);
+        for (let i = 0; i <= 32; i++) {
+          const a = state.angle + startOffset + (i / 32) * Math.PI;
+          ctx.lineTo(lcx + Math.cos(a) * rx, magCy + Math.sin(a) * ry);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+      };
+      drawHalf(-Math.PI * 0.5, p.errFill);
+      drawHalf(Math.PI * 0.5, p.blueFill);
+
+      // Magnet rim & dividing line
+      ctx.strokeStyle = p.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(lcx, magCy, rx, ry, 0, 0, TAU);
+      ctx.stroke();
+
+      const dx = Math.cos(state.angle + Math.PI * 0.5) * rx;
+      const dy = Math.sin(state.angle + Math.PI * 0.5) * ry;
+      ctx.beginPath();
+      ctx.moveTo(lcx - dx, magCy - dy);
+      ctx.lineTo(lcx + dx, magCy + dy);
+      ctx.stroke();
+
+      // N / S labels
+      const nx = lcx + Math.cos(state.angle) * (rx * 0.52);
+      const ny = magCy + Math.sin(state.angle) * (ry * 0.52);
+      const sx = lcx - Math.cos(state.angle) * (rx * 0.52);
+      const sy = magCy - Math.sin(state.angle) * (ry * 0.52);
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = p.err;
+      ctx.fillText('N', nx, ny);
+      ctx.fillStyle = p.c;
+      ctx.fillText('S', sx, sy);
+
+      // Flux lines across air-gap
+      const fluxCol = fieldOk ? p.accent : p.err;
+      ctx.strokeStyle = fluxCol;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      [-0.5, 0, 0.5].forEach((f) => {
+        ctx.beginPath();
+        ctx.moveTo(lcx + f * rx * 0.65, magCy + ry + 12);
+        ctx.lineTo(lcx + f * 24, icY);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Air-gap dimension callout
+      const dimX = lcx + rx + 16;
+      ctx.strokeStyle = p.muted;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(dimX, magCy + ry + 12);
+      ctx.lineTo(dimX, icY);
+      ctx.stroke();
+      ctx.fillStyle = fieldOk ? p.text : p.err;
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${state.airGapMm.toFixed(1)}mm`, dimX + 5, (magCy + ry + 12 + icY) * 0.5);
+
+      // Sensor IC package
+      const icW = 86;
+      const icH = 34;
+      ctx.fillStyle = p.panel;
+      ctx.strokeStyle = fieldOk ? p.ok : p.err;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(lcx - icW * 0.5, icY, icW, icH);
+      ctx.strokeRect(lcx - icW * 0.5, icY, icW, icH);
+      ctx.fillStyle = p.text;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.iface === 'SSI' ? 'MT6701' : state.iface === 'I2C' ? 'AS5600' : 'AS5048A', lcx, icY + 12);
+      ctx.fillStyle = fieldOk ? p.ok : p.err;
+      ctx.font = '600 9.5px ui-monospace, monospace';
+      ctx.fillText(`B=${bField.toFixed(1)} mT (${fieldOk ? 'OK' : 'WEAK'})`, lcx, icY + 25);
+      ctx.restore();
+
+      // Right Panel: 14-bit Gauge + [0, 2pi) Sawtooth + Frame Status
+      drawPanelFrame(ctx, rightX, pad, rightW, h - pad * 2, '14-BIT OUTPUT, SAWTOOTH TRACE & FRAME STATUS', p);
+      const rx0 = rightX + 14;
+      const rw = rightW - 28;
+
+      // 1) 14-bit Raw Count Gauge (0..16383)
+      const gaugeY = pad + 34;
+      const gaugeH = 22;
+      ctx.save();
+      ctx.fillStyle = p.muted;
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('14-BIT RAW COUNT (0..16383)', rx0, gaugeY - 7);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = p.text;
+      ctx.fillText(`${raw14} (0x${raw14.toString(16).toUpperCase().padStart(4, '0')})`, rx0 + rw, gaugeY - 7);
+
+      ctx.fillStyle = p.grid;
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1;
+      ctx.fillRect(rx0, gaugeY, rw, gaugeH);
+      ctx.strokeRect(rx0 + 0.5, gaugeY + 0.5, rw - 1, gaugeH - 1);
+
+      const frac = raw14 / 16383;
+      ctx.fillStyle = fieldOk ? p.c : p.warn;
+      ctx.fillRect(rx0 + 1, gaugeY + 1, Math.max(2, (rw - 2) * frac), gaugeH - 2);
+      ctx.restore();
+
+      // 2) Normalized [0, 2pi) Sawtooth Trace
+      const plotY = gaugeY + 42;
+      const plotH = h - pad * 2 - 144;
+      ctx.save();
+      ctx.fillStyle = p.muted;
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('NORMALIZED ANGLE [0, 2π) SAWTOOTH', rx0, plotY - 6);
+
+      ctx.fillStyle = p.bg;
+      ctx.strokeStyle = p.border;
+      ctx.fillRect(rx0, plotY, rw, plotH);
+      ctx.strokeRect(rx0 + 0.5, plotY + 0.5, rw - 1, plotH - 1);
+
+      // Grid lines at pi and 2pi
+      ctx.strokeStyle = p.grid;
+      ctx.setLineDash([4, 4]);
+      const midY = plotY + plotH * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(rx0, midY);
+      ctx.lineTo(rx0 + rw, midY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '9px ui-monospace, monospace';
+      ctx.fillText('2π', rx0 + 4, plotY + 10);
+      ctx.fillText('π', rx0 + 4, midY - 4);
+      ctx.fillText('0', rx0 + 4, plotY + plotH - 4);
+
+      if (state.trace.length > 1) {
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < state.trace.length; i++) {
+          const tx = rx0 + (i / 139) * rw;
+          const ty = plotY + plotH - (state.trace[i] / TAU) * (plotH - 6) - 3;
+          if (i === 0 || Math.abs(state.trace[i] - state.trace[i - 1]) > Math.PI) {
+            ctx.moveTo(tx, ty);
+          } else {
+            ctx.lineTo(tx, ty);
+          }
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3) Frame Status Box
+      const boxY = plotY + plotH + 14;
+      const boxH = 54;
+      ctx.save();
+      ctx.fillStyle = fieldOk ? p.okFill : p.errFill;
+      ctx.strokeStyle = fieldOk ? p.ok : p.err;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(rx0, boxY, rw, boxH);
+      ctx.strokeRect(rx0 + 0.5, boxY + 0.5, rw - 1, boxH - 1);
+
+      let frameTitle = '';
+      let frameDetail = '';
+      const hex14 = `0x${raw14.toString(16).toUpperCase().padStart(4, '0')}`;
+      if (state.iface === 'SSI') {
+        const mgBits = fieldOk ? 0x0 : 0x2;
+        const payload18 = (raw14 << 4) | mgBits;
+        const crc6 = computeCrc6(payload18);
+        frameTitle = `SSI 24-BIT FRAME (MT6701) | CRC6: ${fieldOk ? 'PASS' : 'WARN (LOW B)'}`;
+        frameDetail = `D[13:0]=${hex14}  MG=${mgBits.toString(2).padStart(4, '0')}  CRC6=0x${crc6.toString(16).toUpperCase().padStart(2, '0')}`;
+      } else if (state.iface === 'SPI') {
+        let ones = 0;
+        for (let b = 0; b < 14; b++) if ((raw14 >> b) & 1) ones++;
+        const par = ones & 1;
+        frameTitle = `SPI 16-BIT FRAME (AS5048A) | PARITY: EVEN OK (P=${par})`;
+        frameDetail = `PAR=${par}  EF=${fieldOk ? 0 : 1}  ANG[13:0]=${hex14}  ERR=${fieldOk ? 'NONE' : 'MAG_WEAK'}`;
+      } else if (state.iface === 'I2C') {
+        const agc = Math.min(255, Math.round(60 + state.airGapMm * 36));
+        frameTitle = `I2C REGISTER READ (0x36) | MD=${fieldOk ? 1 : 0}  ML=${fieldOk ? 0 : 1}`;
+        frameDetail = `RAW_ANGLE=${hex14}  AGC=${agc}/255  STATUS=${fieldOk ? 'LOCKED' : 'MAG_TOO_WEAK'}`;
+      } else {
+        const duty = 2.0 + (sensedAngle / TAU) * 96.0;
+        frameTitle = `PWM TIMER CAPTURE (1.0 kHz) | PULSE=${fieldOk ? 'VALID' : 'JITTER'}`;
+        frameDetail = `DUTY=${duty.toFixed(2)}%  COUNT=${raw14}  THETA=${sensedAngle.toFixed(3)} rad`;
+      }
+
+      ctx.fillStyle = fieldOk ? p.ok : p.err;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(frameTitle, rx0 + 10, boxY + 10);
+      ctx.fillStyle = p.text;
+      ctx.font = '600 10.5px ui-monospace, monospace';
+      ctx.fillText(frameDetail, rx0 + 10, boxY + 29);
+      ctx.restore();
+
+      shell.stats.innerHTML =
+        `<span>Angle: <strong>${sensedAngle.toFixed(3)} rad (${deg(sensedAngle).toFixed(1)} deg)</strong></span>` +
+        `<span>14-bit Raw: <strong>${raw14} / 16383</strong></span>` +
+        `<span>Flux B: <strong>${bField.toFixed(1)} mT</strong></span>` +
+        `<span>Bus: <strong>${state.iface}</strong></span>`;
+    }
+
+    lc = attachLifecycle(shell, render, () => state.playing);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 23. TMAG5273 3D Magnetic Flux & AxisConfig (/sensors/3d_sensors/)
+   * ----------------------------------------------------------------------- */
+  function mountHall3dTmag(root) {
+    const shell = createShell(
+      root,
+      'TMAG5273 3D Magnetic Flux & AxisConfig',
+      '3-axis (Bx, By, Bz) sensing with selectable XY / XZ / YZ atan2 plane',
+      350
+    );
+
+    const state = {
+      playing: true,
+      angle: 0.8,
+      airGapMm: 2.0,
+      axisConfig: 'XY',
+    };
+
+    let lc;
+    const playBtn = addButton(shell.controls, 'Pause', () => {
+      state.playing = !state.playing;
+      playBtn.textContent = state.playing ? 'Pause' : 'Play';
+      playBtn.classList.toggle('active', state.playing);
+      lc.wake();
+    }, true);
+
+    const angleSlider = addSlider(
+      shell.controls,
+      'Angle',
+      0,
+      360,
+      1,
+      Math.round(deg(state.angle)),
+      (v) => `${Math.round(v)} deg`,
+      (v) => {
+        state.angle = rad(v);
+        lc.wake();
+      }
+    );
+
+    addSlider(
+      shell.controls,
+      'Air-Gap Z',
+      0.5,
+      5.0,
+      0.1,
+      state.airGapMm,
+      (v) => `${v.toFixed(1)} mm`,
+      (v) => {
+        state.airGapMm = v;
+        lc.wake();
+      }
+    );
+
+    const axisBtns = {};
+    ['XY', 'XZ', 'YZ'].forEach((cfg) => {
+      axisBtns[cfg] = addButton(
+        shell.controls,
+        `AxisConfig::${cfg}`,
+        () => {
+          state.axisConfig = cfg;
+          Object.keys(axisBtns).forEach((k) => {
+            axisBtns[k].classList.toggle('active', k === cfg);
+          });
+          lc.wake();
+        },
+        cfg === state.axisConfig
+      );
+    });
+
+    function render(dt) {
+      if (state.playing && dt > 0) {
+        state.angle = wrap2Pi(state.angle + 1.35 * dt);
+        angleSlider.set(Math.round(deg(state.angle)) % 360);
+      }
+
+      const b0 = 76 * Math.exp(-0.31 * (state.airGapMm - 0.5));
+      let bx = 0;
+      let by = 0;
+      let bz = 0;
+      let axisA = 0;
+      let axisB = 0;
+      let formula = '';
+
+      if (state.axisConfig === 'XY') {
+        bx = b0 * Math.cos(state.angle);
+        by = b0 * Math.sin(state.angle);
+        bz = b0 * 0.16;
+        axisA = bx;
+        axisB = by;
+        formula = 'atan2(By, Bx)';
+      } else if (state.axisConfig === 'XZ') {
+        bx = b0 * Math.cos(state.angle);
+        bz = b0 * Math.sin(state.angle);
+        by = b0 * 0.12;
+        axisA = bx;
+        axisB = bz;
+        formula = 'atan2(Bz, Bx)';
+      } else {
+        by = b0 * Math.cos(state.angle);
+        bz = b0 * Math.sin(state.angle);
+        bx = b0 * 0.12;
+        axisA = by;
+        axisB = bz;
+        formula = 'atan2(Bz, By)';
+      }
+      const thetaOut = wrap2Pi(Math.atan2(axisB, axisA));
+
+      const p = getPalette();
+      const { ctx } = shell;
+      const { w, h } = shell.getSize();
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = 12;
+      const leftW = Math.min(275, Math.floor(w * 0.39));
+      const rightX = pad + leftW + 10;
+      const rightW = w - rightX - pad;
+
+      // Left Panel: 3D-Projected Magnet + TMAG5273 IC
+      drawPanelFrame(ctx, pad, pad, leftW, h - pad * 2, `3D GEOMETRY (${state.axisConfig} PLANE)`, p);
+      const lcx = pad + leftW * 0.5;
+      const icY = pad + h - pad * 2 - 74;
+      const gapPx = 18 + (state.airGapMm - 0.5) * 11;
+      const magY = icY - gapPx - 24;
+
+      ctx.save();
+      // 3D Magnet ellipse projected according to active plane
+      const rx = state.axisConfig === 'XY' ? 54 : 38;
+      const ry = state.axisConfig === 'XY' ? 18 : 32;
+      ctx.fillStyle = p.errFill;
+      ctx.strokeStyle = p.axis;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(lcx, magY, rx, ry, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rotating dipole vector on magnet
+      const vx = Math.cos(state.angle) * (rx * 0.8);
+      const vy = Math.sin(state.angle) * (ry * 0.8);
+      drawArrow(ctx, lcx - vx * 0.5, magY - vy * 0.5, lcx + vx, magY + vy, p.accent, 2.2, 7);
+
+      // Flux lines down to TMAG5273
+      ctx.strokeStyle = p.cyan;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(lcx, magY + ry);
+      ctx.lineTo(lcx, icY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // TMAG5273 IC
+      ctx.fillStyle = p.panel;
+      ctx.strokeStyle = p.c;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(lcx - 42, icY, 84, 30);
+      ctx.strokeRect(lcx - 42, icY, 84, 30);
+      ctx.fillStyle = p.text;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TMAG5273', lcx, icY + 15);
+
+      // X, Y, Z coordinate triad
+      const ox = pad + 26;
+      const oy = icY + 26;
+      drawArrow(ctx, ox, oy, ox + 26, oy, p.a, 1.5, 5);
+      drawArrow(ctx, ox, oy, ox - 14, oy + 12, p.b, 1.5, 5);
+      drawArrow(ctx, ox, oy, ox, oy - 26, p.c, 1.5, 5);
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.fillStyle = p.a;
+      ctx.fillText('X', ox + 32, oy);
+      ctx.fillStyle = p.b;
+      ctx.fillText('Y', ox - 20, oy + 14);
+      ctx.fillStyle = p.c;
+      ctx.fillText('Z', ox, oy - 33);
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.fillText(`Z = ${state.airGapMm.toFixed(1)} mm`, lcx, icY + 46);
+      ctx.restore();
+
+      // Right Panel: 3 Bipolar mT Bars + atan2 Dial
+      drawPanelFrame(ctx, rightX, pad, rightW, h - pad * 2, '3-AXIS FLUX DENSITY (mT) & ATAN2 DIAL', p);
+      const barsW = Math.floor(rightW * 0.54);
+      const bx0 = rightX + 14;
+      const dialCx = rightX + barsW + (rightW - barsW) * 0.5;
+      const dialCy = pad + (h - pad * 2) * 0.54;
+      const dialR = Math.min(68, (rightW - barsW) * 0.37);
+
+      const axes = [
+        { name: 'Bx', val: bx, active: state.axisConfig.includes('X'), col: p.a },
+        { name: 'By', val: by, active: state.axisConfig.includes('Y'), col: p.b },
+        { name: 'Bz', val: bz, active: state.axisConfig.includes('Z'), col: p.c },
+      ];
+
+      axes.forEach((ax, idx) => {
+        const y = pad + 48 + idx * 78;
+        const bw = barsW - 24;
+        const midX = bx0 + bw * 0.5;
+        ctx.save();
+        ctx.fillStyle = ax.active ? p.text : p.muted;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${ax.name} ${ax.active ? '(ACTIVE)' : '(OFF-AXIS)'}`, bx0, y - 10);
+        ctx.textAlign = 'right';
+        ctx.fillText(`${ax.val >= 0 ? '+' : ''}${ax.val.toFixed(1)} mT`, bx0 + bw, y - 10);
+
+        ctx.fillStyle = p.grid;
+        ctx.strokeStyle = p.border;
+        ctx.fillRect(bx0, y, bw, 22);
+        ctx.strokeRect(bx0 + 0.5, y + 0.5, bw - 1, 21);
+
+        const norm = clamp(ax.val / 80, -1, 1);
+        const fillW = Math.abs(norm) * (bw * 0.5 - 2);
+        ctx.fillStyle = ax.active ? ax.col : p.axis;
+        if (norm >= 0) {
+          ctx.fillRect(midX, y + 2, fillW, 18);
+        } else {
+          ctx.fillRect(midX - fillW, y + 2, fillW, 18);
+        }
+
+        // Zero center tick
+        ctx.strokeStyle = p.text;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(midX, y - 2);
+        ctx.lineTo(midX, y + 24);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // atan2 Polar Dial
+      ctx.save();
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(dialCx, dialCy, dialR, 0, TAU);
+      ctx.stroke();
+
+      ctx.strokeStyle = p.grid;
+      ctx.beginPath();
+      ctx.moveTo(dialCx - dialR, dialCy);
+      ctx.lineTo(dialCx + dialR, dialCy);
+      ctx.moveTo(dialCx, dialCy - dialR);
+      ctx.lineTo(dialCx, dialCy + dialR);
+      ctx.stroke();
+
+      const px = dialCx + Math.cos(thetaOut) * (dialR - 6);
+      const py = dialCy - Math.sin(thetaOut) * (dialR - 6);
+      drawArrow(ctx, dialCx, dialCy, px, py, p.accent, 2.4, 8);
+
+      ctx.fillStyle = p.text;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(formula, dialCx, dialCy - dialR - 18);
+      ctx.fillStyle = p.accent;
+      ctx.fillText(`${thetaOut.toFixed(3)} rad (${deg(thetaOut).toFixed(1)} deg)`, dialCx, dialCy + dialR + 20);
+      ctx.restore();
+
+      shell.stats.innerHTML =
+        `<span>AxisConfig: <strong>${state.axisConfig}</strong></span>` +
+        `<span>Bx: <strong>${bx.toFixed(1)} mT</strong></span>` +
+        `<span>By: <strong>${by.toFixed(1)} mT</strong></span>` +
+        `<span>Bz: <strong>${bz.toFixed(1)} mT</strong></span>` +
+        `<span>θ: <strong>${thetaOut.toFixed(3)} rad</strong></span>`;
+    }
+
+    lc = attachLifecycle(shell, render, () => state.playing);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 24. Multi-Zone Thermal Protection & NTC Curve (/sensors/temperature/)
+   * ----------------------------------------------------------------------- */
+  function mountThermalZones(root) {
+    const shell = createShell(
+      root,
+      'Multi-Zone Thermal Protection & NTC Curve',
+      'Adjust zone temperatures and LT limits; inspect NTC R(T) and V_ADC(T)',
+      360
+    );
+
+    const zones = [
+      { name: 'MOSFET', reg: '0x142', temp: 52, limit: 85, bit: 'BIT 2', isNtc: true },
+      { name: 'MCU',    reg: '0x16A', temp: 44, limit: 85, bit: 'BIT 6', isNtc: false },
+      { name: 'Motor',  reg: '0x16E', temp: 68, limit: 100, bit: 'BIT 7', isNtc: true },
+    ];
+
+    const beta = 3950;
+    const r25 = 10000;
+    const rSeries = 10000;
+    const vRef = 3.3;
+
+    function ntcResistance(tempC) {
+      const tk = tempC + 273.15;
+      return r25 * Math.exp(beta * (1 / tk - 1 / 298.15));
+    }
+
+    function ntcVoltage(tempC) {
+      const r = ntcResistance(tempC);
+      return vRef * (r / (rSeries + r));
+    }
+
+    let lc;
+    zones.forEach((z) => {
+      addSlider(
+        shell.controls,
+        `${z.name} T`,
+        0,
+        135,
+        1,
+        z.temp,
+        (v) => `${Math.round(v)} C`,
+        (v) => {
+          z.temp = v;
+          lc.wake();
+        }
+      );
+      addSlider(
+        shell.controls,
+        `${z.name} LT`,
+        40,
+        130,
+        1,
+        z.limit,
+        (v) => `${Math.round(v)} C`,
+        (v) => {
+          z.limit = v;
+          lc.wake();
+        }
+      );
+    });
+
+    function render() {
+      const p = getPalette();
+      const { ctx } = shell;
+      const { w, h } = shell.getSize();
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = 12;
+      const leftW = Math.min(310, Math.floor(w * 0.44));
+      const rightX = pad + leftW + 10;
+      const rightW = w - rightX - pad;
+
+      // Left Panel: 3 Thermal Zone Cards
+      drawPanelFrame(ctx, pad, pad, leftW, h - pad * 2, 'THERMAL ZONES & FAULT STATUS', p);
+      let anyFault = false;
+      const cardX = pad + 10;
+      const cardW = leftW - 20;
+      const cardH = 74;
+
+      zones.forEach((z, idx) => {
+        const cy = pad + 32 + idx * (cardH + 10);
+        const fault = z.temp >= z.limit;
+        if (fault) anyFault = true;
+
+        ctx.save();
+        ctx.fillStyle = fault ? p.errFill : p.okFill;
+        ctx.strokeStyle = fault ? p.err : p.border;
+        ctx.lineWidth = fault ? 1.5 : 1;
+        ctx.fillRect(cardX, cy, cardW, cardH);
+        ctx.strokeRect(cardX + 0.5, cy + 0.5, cardW - 1, cardH - 1);
+
+        ctx.fillStyle = p.text;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${z.name} (${z.reg})`, cardX + 8, cy + 8);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = fault ? p.err : p.ok;
+        ctx.fillText(fault ? `OVER_TEMP (${z.bit})` : 'OK', cardX + cardW - 8, cy + 8);
+
+        // Bar from 0..140 C
+        const bx = cardX + 8;
+        const bw = cardW - 16;
+        const by = cy + 30;
+        const bh = 14;
+        ctx.fillStyle = p.panel;
+        ctx.strokeStyle = p.border;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+
+        const tFrac = clamp(z.temp / 140, 0, 1);
+        const lFrac = clamp(z.limit / 140, 0, 1);
+        ctx.fillStyle = fault ? p.err : p.c;
+        ctx.fillRect(bx + 1, by + 1, Math.max(2, (bw - 2) * tFrac), bh - 2);
+
+        // LT limit marker
+        const lx = bx + bw * lFrac;
+        ctx.strokeStyle = p.warn;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lx, by - 3);
+        ctx.lineTo(lx, by + bh + 3);
+        ctx.stroke();
+
+        ctx.fillStyle = p.muted;
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`T = ${z.temp.toFixed(0)} C`, bx, cy + 52);
+        ctx.textAlign = 'right';
+        ctx.fillText(`LT = ${z.limit.toFixed(0)} C`, bx + bw, cy + 52);
+        ctx.restore();
+      });
+
+      // HardwareErrorStatus summary bar
+      const sumY = pad + 32 + 3 * (cardH + 10);
+      const sumH = h - pad * 2 - (sumY - pad) - 8;
+      ctx.save();
+      ctx.fillStyle = anyFault ? p.errFill : p.okFill;
+      ctx.strokeStyle = anyFault ? p.err : p.ok;
+      ctx.fillRect(cardX, sumY, cardW, sumH);
+      ctx.strokeRect(cardX + 0.5, sumY + 0.5, cardW - 1, sumH - 1);
+      ctx.fillStyle = anyFault ? p.err : p.ok;
+      ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        anyFault ? 'FAULT 0x140 -> TorqueEnable = 0 (COAST)' : '0x140 CLEAR -> TorqueEnable = 1 (RUN)',
+        cardX + cardW * 0.5,
+        sumY + sumH * 0.5
+      );
+      ctx.restore();
+
+      // Right Panel: NTC V_ADC(T) & R_NTC(T) Curve
+      drawPanelFrame(ctx, rightX, pad, rightW, h - pad * 2, 'NTC THERMISTOR BETA=3950 CURVE (0..140 C)', p);
+      const gx = rightX + 42;
+      const gy = pad + 34;
+      const gw = rightW - 58;
+      const gh = h - pad * 2 - 74;
+
+      ctx.save();
+      ctx.fillStyle = p.bg;
+      ctx.strokeStyle = p.border;
+      ctx.fillRect(gx, gy, gw, gh);
+      ctx.strokeRect(gx + 0.5, gy + 0.5, gw - 1, gh - 1);
+
+      // Grid lines
+      ctx.strokeStyle = p.grid;
+      for (let i = 1; i < 4; i++) {
+        const yy = gy + (gh * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(gx, yy);
+        ctx.lineTo(gx + gw, yy);
+        ctx.stroke();
+      }
+
+      // Plot V_ADC(T) curve (0..3.3V)
+      ctx.strokeStyle = p.c;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let t = 0; t <= 140; t += 2) {
+        const px = gx + (t / 140) * gw;
+        const v = ntcVoltage(t);
+        const py = gy + gh - (v / vRef) * gh;
+        if (t === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = p.muted;
+      ctx.font = '9.5px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('3.3V', gx - 4, gy + 8);
+      ctx.fillText('1.65V', gx - 4, gy + gh * 0.5 + 3);
+      ctx.fillText('0.0V', gx - 4, gy + gh);
+      ctx.textAlign = 'center';
+      ctx.fillText('0 C', gx, gy + gh + 14);
+      ctx.fillText('70 C', gx + gw * 0.5, gy + gh + 14);
+      ctx.fillText('140 C', gx + gw, gy + gh + 14);
+
+      // Operating points for MOSFET and Motor NTC zones
+      [
+        { z: zones[0], col: p.accent, dy: -10 },
+        { z: zones[2], col: p.purple, dy: 14 },
+      ].forEach(({ z, col, dy }) => {
+        const px = gx + (clamp(z.temp, 0, 140) / 140) * gw;
+        const v = ntcVoltage(z.temp);
+        const rK = ntcResistance(z.temp) / 1000;
+        const py = gy + gh - (v / vRef) * gh;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, TAU);
+        ctx.fill();
+        ctx.font = '700 9.5px ui-monospace, monospace';
+        ctx.textAlign = px > gx + gw * 0.65 ? 'right' : 'left';
+        ctx.fillText(`${z.name}: ${v.toFixed(2)}V (${rK.toFixed(1)}k)`, px + (px > gx + gw * 0.65 ? -8 : 8), py + dy);
+      });
+      ctx.restore();
+
+      const rMos = ntcResistance(zones[0].temp) / 1000;
+      const rMot = ntcResistance(zones[2].temp) / 1000;
+      shell.stats.innerHTML =
+        `<span>MOSFET: <strong>${zones[0].temp} C (${rMos.toFixed(1)} kΩ)</strong></span>` +
+        `<span>MCU: <strong>${zones[1].temp} C</strong></span>` +
+        `<span>Motor: <strong>${zones[2].temp} C (${rMot.toFixed(1)} kΩ)</strong></span>` +
+        `<span>State: <strong>${anyFault ? 'FAULT COAST' : 'NORMAL'}</strong></span>`;
+    }
+
+    lc = attachLifecycle(shell, render, () => false);
+  }
+
 
   /* --------------------------------------------------------------------------
    * Registry & Auto-Mounting (Supports Static Load + MkDocs Material Instant Nav)
@@ -5969,6 +6827,9 @@
     stepper_driver_topology: mountStepperDriverTopology,
     dc_1pwm_vs_2pwm: mountDc1PwmVs2Pwm,
     smart_driver_spi_stage: mountSmartDriverSpiStage,
+    magnetic_encoder_3d: mountMagneticEncoder3d,
+    hall_3d_tmag: mountHall3dTmag,
+    thermal_zones: mountThermalZones,
   };
 
   function mountAll(scope = document) {

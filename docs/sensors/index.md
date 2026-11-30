@@ -18,19 +18,22 @@ Field Oriented Control requires continuous knowledge of rotor position to mainta
 1. [**The `Sensor` Trait**](/sensors/sensor_trait/):
    The zero-cost trait contract: `get_mechanical_angle()`, `get_angle()`, `get_velocity()`, `update()`, angle unwrapping, and velocity filtering.
 
-2. [**Magnetic Encoders**](/sensors/magnetic_sensors/):
+2. [**AnySensor Dynamic Dispatch**](/sensors/any_sensor/):
+   Zero-heap `AnySensor` enum dispatcher allowing runtime selection between I2C, SPI, QEI encoder, Hall, 3D Hall, and virtual sensors driven by `ControlTable`'s `REG_MOTORx_SENSOR_TYPE`.
+
+3. [**Magnetic Encoders**](/sensors/magnetic_sensors/):
    Absolute angle sensor ICs over I2C (AS5600), SPI (AS5048A, AS5047P), SSI (`MT6701` in `mt6xxx-rs`), and analog/PWM interfaces.
 
-3. [**Quadrature Encoders**](/sensors/quadrature_encoders/):
+4. [**Quadrature Encoders**](/sensors/quadrature_encoders/):
    Incremental optical and magnetic encoders with A/B/Z index channels. Explains software decoding and microcontroller hardware timer decoders (`Stm32Encoder`, `Esp32PcntSensor`).
 
-4. [**Hall Effect Sensors**](/sensors/hall_sensors/):
-   Digital 3-Hall commutation sensors and modern 3D Hall-effect flux sensors (`tmag-rs` with the TI TMAG5273).
+5. [**Hall Effect Sensors**](/sensors/hall_sensors/):
+   Digital 3-phase 60° commutation Hall sensors (`HallSensor`) with velocity-based sector interpolation.
 
-5. [**AnySensor Dynamic Dispatch**](/sensors/any_sensor/):
-   Zero-heap `AnySensor` enum dispatcher allowing runtime selection between I2C, SPI, QEI encoder, Hall, and virtual sensors driven by `ControlTable`'s `REG_MOTORx_SENSOR_TYPE`.
+6. [**3D Sensors**](/sensors/3d_sensors/):
+   Three-axis magnetic flux Hall sensors (`tmag-rs` with the TI TMAG5273) supporting `AxisConfig` plane selection (`XY`, `XZ`, `YZ`) and up to 20 kSPS 1-byte I2C streaming.
 
-6. [**Multi-Zone Temperature Sensing**](/sensors/temperature/):
+7. [**Multi-Zone Temperature Sensing**](/sensors/temperature/):
    `TemperatureSensor` trait, NTC thermistor and factory-calibrated MCU drivers, the MOSFET / MCU / motor register map, per-zone fault bits, and the `TM` / `TU` / `TW` / `LT` Commander commands.
 
 ---

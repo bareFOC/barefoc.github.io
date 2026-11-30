@@ -1,8 +1,9 @@
 ---
 layout: default
 title: "Configuration Reference"
-nav_order: 2
-parent: "BareBoot"
+nav_order: 1
+parent: "Getting Started"
+grand_parent: "BareBoot"
 permalink: /bareboot/config_reference/
 description: "Unified Klipper-style `.cfg` configuration reference shared by bareboot.cfg and barefoc.cfg"
 ---

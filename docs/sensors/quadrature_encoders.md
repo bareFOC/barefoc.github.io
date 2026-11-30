@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Quadrature Encoders"
-nav_order: 3
+nav_order: 4
 parent: "Sensors & Encoders"
 permalink: /sensors/quadrature_encoders/
 ---

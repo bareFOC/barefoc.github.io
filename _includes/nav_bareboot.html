@@ -2,7 +2,7 @@
   {%- assign pages_list = site.html_pages | sort: "nav_order" -%}
 
   <ul class="navigation-list">
-    <li class="navigation-list-item" data-url="{{ '/bareboot/' | relative_url }}">
+    <li class="navigation-list-item{% if page.url == '/bareboot/' %} active{% endif %}" data-url="{{ '/bareboot/' | relative_url }}">
       <a href="{{ '/bareboot/' | absolute_url }}" class="navigation-list-link">Overview</a>
     </li>
 
@@ -12,8 +12,10 @@
         {%- assign section_open = false -%}
         {%- if page.url == node.url -%}{%- assign section_open = true -%}{%- endif -%}
         {%- for child in children_list -%}
-          {%- if child.url contains '/bareboot/' and page.url == child.url -%}
-            {%- assign section_open = true -%}
+          {%- if child.url contains '/bareboot/' -%}
+            {%- if page.url == child.url or page.parent == child.title -%}
+              {%- assign section_open = true -%}
+            {%- endif -%}
           {%- endif -%}
         {%- endfor -%}
         <li class="navigation-list-item{% if section_open %} active{% endif %}" data-url="{{ node.url }}">
@@ -25,9 +27,30 @@
             <ul class="navigation-list-child-list {% if section_open %}nav-expanded{% else %}nav-collapsed{% endif %}" style="list-style-type: none;">
               {%- for child in children_list -%}
                 {%- if child.url contains '/bareboot/' -%}
-                <li class="navigation-list-item child-list" data-url="{{ child.url }}">
-                  <a href="{{ child.url | absolute_url }}" class="navigation-list-link">{{ child.title }}</a>
-                </li>
+                  {%- if child.has_children -%}
+                    {%- assign grand_children_list = pages_list | where: "parent", child.title -%}
+                    {%- assign sub_open = false -%}
+                    {%- if page.url == child.url or page.parent == child.title -%}{%- assign sub_open = true -%}{%- endif -%}
+                    <li class="navigation-list-item child-list{% if sub_open %} active{% endif %}" data-url="{{ child.url }}">
+                      <div class="nav-item-row">
+                        <a href="{{ child.url | absolute_url }}" class="navigation-list-link">{{ child.title }}</a>
+                        <button type="button" class="nav-collapse-btn" aria-expanded="{{ sub_open }}" aria-label="Toggle {{ child.title }}"></button>
+                      </div>
+                      <ul class="navigation-list-child-list {% if sub_open %}nav-expanded{% else %}nav-collapsed{% endif %}" style="list-style-type: none;">
+                        {%- for grand_child in grand_children_list -%}
+                          {%- if grand_child.url contains '/bareboot/' -%}
+                          <li class="navigation-list-item grand-child-list{% if page.url == grand_child.url %} active{% endif %}" data-url="{{ grand_child.url }}">
+                            <a href="{{ grand_child.url | absolute_url }}" class="navigation-list-link">{{ grand_child.title }}</a>
+                          </li>
+                          {%- endif -%}
+                        {%- endfor -%}
+                      </ul>
+                    </li>
+                  {%- else -%}
+                    <li class="navigation-list-item child-list{% if page.url == child.url %} active{% endif %}" data-url="{{ child.url }}">
+                      <a href="{{ child.url | absolute_url }}" class="navigation-list-link">{{ child.title }}</a>
+                    </li>
+                  {%- endif -%}
                 {%- endif -%}
               {%- endfor -%}
             </ul>

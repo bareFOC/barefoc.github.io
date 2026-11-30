@@ -35,30 +35,32 @@ Handsfree flashing allows updating device firmware over existing communication b
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Host as Flashing Host (bareboot-cli / flashtool)
+    actor Host as Flashing Host (bareboot-cli / bareConfig)
     participant App as User Application (Running)
-    participant RAM as SRAM Token Mailbox
+    participant RAM as SoftResetMailbox (SRAM)
     participant BL as BareBoot Bootloader
 
     Note over Host,App: Normal Application Runtime
-    Host->>App: Request Bootloader Entry (Bus Trigger: I2C, I3C, UART, USB, CAN)
-    App->>App: Detect BareBoot presence in Flash
-    App->>RAM: Write REQUEST_BOOTLOADER token (0x5984E3FA6CA1589B)
-    App->>App: Execute hardware system reset
+    Host->>App: Request Bootloader Entry (I2C 0xF0 / I3C RSTACT / UART / USB)
+    App->>RAM: Write REQUEST_BOOTLOADER magic (0x5984E3FA6CA1589B)
+    App->>App: NVIC_SystemReset()
     Note over RAM,BL: Hardware Reset (SRAM preserved)
-    BL->>RAM: Inspect token mailbox
-    alt Token == REQUEST_BOOTLOADER
-        BL->>RAM: Clear token (0x0)
-        BL->>BL: Cancel auto-boot timeout (Stay in bootloader indefinitely)
-        Host->>BL: CONNECT (0x11)
-        BL->>Host: ACK (protocol version, app_base, block_size, mcu)
-        Host->>BL: SEND_BLOCK (0x12) & REQUEST_BLOCK (0x14)
-        Host->>BL: COMPLETE (0x15)
-        BL->>App: Reboot / Jump to new App
-    else No Token (Normal Power Cycle)
-        BL->>BL: Run boot window countdown (e.g. 300 ms - 5000 ms)
-        Note over BL: If no host connects before timeout:
-        BL->>App: Jump to application at app_base
+    BL->>RAM: Bootloader magic check
+    alt Magic == REQUEST_BOOTLOADER
+        BL->>RAM: Clear mailbox magic (0x0)
+        BL->>BL: Cancel auto-boot window (Stay in recovery)
+        Host->>BL: CMD_CONNECT (0x11)
+        BL-->>Host: ACK (protocol version, app_base, block_size, mcu)
+        loop Flash Programming
+            Host->>BL: CMD_SEND_BLOCK (0x12)
+            BL-->>Host: ACK
+        end
+        Host->>BL: CMD_COMPLETE (0x15)
+        BL-->>Host: ACK (CommitStore = VALID)
+        BL->>App: Jump to App (VTOR / mtvec -> app_base)
+    else No Magic (Cold Boot)
+        BL->>BL: Run boot window countdown
+        BL->>App: Jump to App at app_base
     end
 ```
 

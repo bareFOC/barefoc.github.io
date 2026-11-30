@@ -2,7 +2,8 @@
 layout: default
 title: "GUI Workbench & bareConfig Flasher"
 nav_order: 1
-parent: "Tools & Utilities"
+parent: "Tools"
+grand_parent: "BareBoot"
 permalink: /bareboot/tools/tui/
 description: "Graphical workbench architecture, bareboot-engine headless pipeline, makeflash orchestration, and bareConfig integration"
 ---

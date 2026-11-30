@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Tools & Utilities"
+title: "Tools"
 nav_order: 6
 parent: "BareBoot"
 has_children: true
