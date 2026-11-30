@@ -1,14 +1,14 @@
 ---
 layout: default
-title: "UART Break & Stream"
+title: "UART"
 nav_order: 3
-parent: "Protocols & Transports"
+parent: "Protocols"
 grand_parent: "BareBoot"
 permalink: /bareboot/protocols/uart/
 description: "UART serial bootloader protocol: in-band magic tokens, framed break commands, and streaming flash transfers"
 ---
 
-# UART Serial Protocol & Break Entry
+# UART Serial
 
 The UART transport provides point-to-point firmware update capabilities over asynchronous serial interfaces (RS-232, RS-485, TTL logic levels, and USB-to-UART bridge ICs such as FTDI, CH340, CP2102, or WCH-LinkE).
 

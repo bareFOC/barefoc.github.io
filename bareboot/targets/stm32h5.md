@@ -2,13 +2,13 @@
 layout: default
 title: "STM32H503"
 nav_order: 1
-parent: "Target MCUs"
+parent: "Targets"
 grand_parent: "BareBoot"
 permalink: /bareboot/targets/stm32h5/
 description: "BareBoot target guide for STM32H503: memory layout, sectors, I2C/I3C pinouts, and RAM mailboxes"
 ---
 
-# STM32H503 Target Guide
+# STM32H503
 
 The **STM32H503KBU6** is an ARM Cortex-M33 microcontroller running up to 250 MHz, featuring 128 KB embedded dual-bank flash, 32 KB SRAM, and hardware support for MIPI I3C, high-speed I2C, and USB. It serves as a primary microcontroller target for real-time motor control and multi-drop actuator nodes in the BareFOC ecosystem.
 

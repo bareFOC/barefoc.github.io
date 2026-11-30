@@ -1,8 +1,8 @@
 ---
 layout: default
 title: "Control Table"
-parent: "Communication"
-nav_order: 8
+parent: "Cores & Protocol"
+nav_order: 2
 has_children: true
 permalink: /communication/control_table/
 ---

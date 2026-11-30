@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Configuration Reference"
+title: "Config Reference"
 nav_order: 1
 parent: "Getting Started"
 grand_parent: "BareBoot"
@@ -8,9 +8,12 @@ permalink: /bareboot/config_reference/
 description: "Unified Klipper-style `.cfg` configuration reference shared by bareboot.cfg and barefoc.cfg"
 ---
 
-# BareBoot Configuration Reference
+# Config Reference
 
 BareBoot and BareFOC share a single unified Klipper-style `.cfg` schema (`[board]`, `[memory]`, `[communication]`, `[bootloader]`) parsed identically by `bareConfig` and `bareboot-engine`:
+
+[Back to Getting Started](/bareboot/getting_started/){: .btn .btn-step }
+[Step 2: Handsfree Entry](/bareboot/handsfree/){: .btn .btn-step }
 
 - **Standalone `bareboot.cfg` (`configs/bareboot-*.cfg`)**: Contains `[board]`, `[memory]`, `[communication]`, and `[bootloader]`.
 - **Unified `barefoc.cfg`**: Contains the exact same four sections plus motor/driver/sensor sections. `bareConfig` and `bareboot-engine` automatically derive safe startup pins from `[gate_driver]` (`sleep_pin`, `en_pin`, `pwm_pin`, `high_pwm_pin`, `low_pwm_pin`, `cs_pin`) and merge/override with explicit `[board] initial_pins`.
@@ -125,7 +128,6 @@ initial_pins: !PA9, PB1, ^PB12
 #     ~PB1  -> input with pull-down
 #   When [gate_driver] is present, safe pin states are auto-derived and merged
 #   with [board] initial_pins (explicit entries override derived polarity).
-```
 ```
 
 ### Status LED Blink Patterns

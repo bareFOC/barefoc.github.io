@@ -1,16 +1,21 @@
 ---
 layout: default
-title: "Target MCUs"
-nav_order: 5
+title: "Targets"
+nav_order: 4
 parent: "BareBoot"
 has_children: true
 permalink: /bareboot/targets/
 description: "Hardware targets, memory layout partitions, vector offsets, and flashing contracts"
 ---
 
-# Target Microcontroller Guides
+# Target MCUs
 
 BareBoot provides optimized, hardware-specific bootloader builds tailored to specific silicon architectures and embedded bus controllers.
+
+[STM32H503](/bareboot/targets/stm32h5/){: .btn .btn-docs }
+[RP2350 / RP2040](/bareboot/targets/rp2350/){: .btn .btn-docs }
+[CH32V203](/bareboot/targets/ch32v203/){: .btn .btn-docs }
+[PY32F072](/bareboot/targets/py32f072/){: .btn .btn-docs }
 
 ---
 

@@ -1,14 +1,14 @@
 ---
 layout: default
-title: "I3C (CCC RSTACT)"
+title: "I3C"
 nav_order: 2
-parent: "Protocols & Transports"
+parent: "Protocols"
 grand_parent: "BareBoot"
 permalink: /bareboot/protocols/i3c/
 description: "MIPI I3C target bootloader protocol: dynamic address assignment, Common Command Code RSTACT, and SDR transfers"
 ---
 
-# MIPI I3C Protocol & CCC RSTACT Reset
+# I3C Target
 
 MIPI Improved Inter-Integrated Circuit (I3C) is a high-speed serial bus protocol providing up to 12.5 MHz Single Data Rate (SDR) communication, dynamic address assignment, and in-band Common Command Codes (CCC). In the BareFOC ecosystem, targets like the STM32H503 utilize I3C to accelerate firmware flashing while retaining backwards compatibility with standard I2C buses.
 

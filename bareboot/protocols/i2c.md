@@ -1,14 +1,14 @@
 ---
 layout: default
-title: "I2C (0xF0 Strobe)"
+title: "I2C"
 nav_order: 1
-parent: "Protocols & Transports"
+parent: "Protocols"
 grand_parent: "BareBoot"
 permalink: /bareboot/protocols/i2c/
 description: "I2C target bootloader protocol: 0xF0 entry strobe, NOSTRETCH compliance, framing, and CCITT-CRC16"
 ---
 
-# I2C Target Protocol & 0xF0 Entry Strobe
+# I2C Target
 
 The I2C transport allows flashing slave microcontrollers over standard two-wire bus lines (SCL and SDA) at 100 kHz (Standard Mode), 400 kHz (Fast Mode), or 1 MHz (Fast Mode Plus).
 

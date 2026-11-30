@@ -30,7 +30,7 @@ flowchart TD
     end
 
     subgraph Actuation ["Actuator & Storage Helpers"]
-        TABLE["Standardized 384-Byte Control Table<br/>Structured EEPROM/RAM register layout with 4-axis bank"]
+        TABLE["Standardized 512-Byte Control Table<br/>Structured EEPROM/RAM register layout with 4-axis bank"]
         FLASH["Dual-Slot Flash Storage (ConfigStorage)<br/>CRC32-verified ping-pong flash persistence"]
         KIN["Kinematic & Transmission Helpers<br/>Gear reductions, leadscrews, and differential joints"]
     end
@@ -54,8 +54,8 @@ flowchart TD
 2. **Trait-Based Monotonic `Clock` Abstraction**:
    Rather than relying on global Arduino `millis()` or `micros()` functions, timing is abstracted behind the `barefoc::traits::Clock` trait. This allows applications to use RTIC monotonic timers, Embassy async timers, or inject deterministic mock clocks for automated unit testing on the host without real hardware.
 
-3. **Standardized 384-Byte Control Table (`barefoc::control_table`)**:
-   Designed for multi-axis smart actuators and modular servos, this module provides a structured register layout with explicit boundaries between non-volatile configuration memory (EEPROM: `0x00..0xDF`, 224 bytes) and volatile operational telemetry (RAM: `0xE0..0x17F`, 160 bytes), including a dedicated 4-axis motor parameter bank (`0x60..0xDF`, 32 bytes per motor).
+3. **Standardized 512-Byte Control Table (`barefoc::control_table`)**:
+   Designed for multi-axis smart actuators and modular servos, this module provides a structured register layout with explicit boundaries between non-volatile configuration memory (EEPROM: `0x00..0xDF`, 224 bytes) and volatile operational telemetry (RAM: `0xE0..0x1FF`, 288 bytes), including a dedicated 4-axis motor parameter bank (`0x60..0xDF`, 32 bytes per motor).
 
 4. **Kinematic & Transmission Utilities (`barefoc::kinematics`)**:
    Supplementary helpers for common mechanical configurations, including gear reduction ratios, leadscrew translation, 1-DOF and 2-DOF differential joint kinematics, and continuous multi-turn shaft angle unwrapping (`MultiTurnAccumulator`).

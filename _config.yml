@@ -43,8 +43,3 @@ nav_external_links:
     hide_icon: false
     fa_icon: "fab fa-github"
     opens_in_new_tab: true
-  - title: "Crates.io"
-    url: https://crates.io/crates/barefoc
-    hide_icon: false
-    fa_icon: "fas fa-cube"
-    opens_in_new_tab: true

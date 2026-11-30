@@ -216,3 +216,15 @@ unsafe fn HardFault(_ef: &cortex_m_rt::ExceptionFrame) -> ! {
 6. **D-Cache Clean & Barriers**: Cleans D-Cache lines covering the mailboxes on Cortex-M7/M33 and executes Data Synchronization Barrier (`dsb()`) and Instruction Synchronization Barrier (`isb()`).
 7. **System Reset**: Writes `SYSRESETREQ` (`(0x05FA << 16) | (1 << 2)`) to `SCB_AIRCR`, resetting directly into BareBoot recovery mode for host inspection and reflashing.
 
+---
+
+## 8. 3-Strike `BootLoopGuard` & Watchdog Supervision
+
+All BareBoot + BareFOC targets combine `SoftResetMailbox` with a retained-SRAM `BootLoopGuard` strike counter and hardware `IWDG` supervision:
+
+- **Strike Counting**: BareBoot increments `BootLoopGuard` prior to jumping to the application. If an image faults or triggers an `IWDG` timeout three consecutive times before proving healthy execution, BareBoot stays in recovery mode on the next boot.
+- **Health-Gated Clearance**: Application firmware feeds `IWDG` only while the primary control bus is healthy and clears `BootLoopGuard` after 50 ms of stable control-loop + bus operation.
+- **Universal Entry Paths**: Single-byte `0xF0` strobe, I3C `EVR_RSTF` / `CCC RSTACT` (`0x02`), `REG_REBOOT_CMD` (`0xDE` = `0x02`), and `barefoc_failsafe_recovery()` all clear `BootLoopGuard` and populate `SoftResetMailbox` before resetting.
+
+[Hands-Free BareBoot Guide](/bareboot/handsfree/){: .btn .btn-docs }
+

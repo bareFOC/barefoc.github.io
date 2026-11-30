@@ -11,5 +11,5 @@ permalink: /cores_protocol/
 BareFOC's host communication protocols, universal control table, and `#![no_std]` platform/boot system services.
 
 [Communication](/communication/){: .btn .btn-docs }
-[Platform & Boot](/platforms/){: .btn .btn-docs }
 [Control Table](/communication/control_table/){: .btn .btn-docs }
+[Platform & Boot](/platforms/){: .btn .btn-docs }

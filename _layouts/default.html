@@ -41,11 +41,6 @@ layout: table_wrappers
                   <a href="https://github.com/bareFOC/bareFOC" target="_blank" rel="noopener"><i class="fa fa-github fa-lg"></i> GitHub</a>
                 {% endif %}
               </li>
-              {% unless page.url contains '/bareboot/' or page.bareboot %}
-              <li class="nav-item">
-                  <a href="https://crates.io/crates/barefoc" target="_blank" rel="noopener"><i class="fa fa-cube fa-lg"></i> Crates.io</a>
-              </li>
-              {% endunless %}
             </ul>
       </footer>
     </div>
@@ -62,11 +57,11 @@ layout: table_wrappers
           </div>
           {% endif %}
             <ul class="nav-custom">
-              <li class="nav-item portal-switcher-wrap">
-                <div class="portal-switcher">
-                  <a href="{{ site.url }}/" class="portal-pill {% unless page.url contains '/bareboot/' or page.bareboot %}active{% endunless %}">BareFOC</a>
-                  <a href="{{ site.url }}/bareboot/" class="portal-pill {% if page.url contains '/bareboot/' or page.bareboot %}active{% endif %}">BareBOOT</a>
-                </div>
+              <li class="nav-item portal-nav-item">
+                <a href="{{ '/' | relative_url }}" class="portal-nav-link{% unless page.url contains '/bareboot/' or page.bareboot %} active{% endunless %}">BareFOC</a>
+              </li>
+              <li class="nav-item portal-nav-item">
+                <a href="{{ '/bareboot/' | relative_url }}" class="portal-nav-link{% if page.url contains '/bareboot/' or page.bareboot %} active{% endif %}">BareBoot</a>
               </li>
               <li class="nav-item rm-md">
                 {% if page.url contains '/bareboot/' or page.bareboot %}
@@ -75,11 +70,6 @@ layout: table_wrappers
                   <a href="https://github.com/bareFOC/bareFOC" target="_blank" rel="noopener"><i class="fa fa-github fa-lg"></i> <span> GitHub</span> </a>
                 {% endif %}
               </li>
-              {% unless page.url contains '/bareboot/' or page.bareboot %}
-              <li class="nav-item rm-md">
-                  <a href="https://crates.io/crates/barefoc" target="_blank" rel="noopener"><i class="fa fa-cube fa-lg"></i> <span> Crates.io</span> </a>
-              </li>
-              {% endunless %}
             </ul>
         </div>
         <div class="page">

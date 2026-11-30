@@ -8,9 +8,14 @@ permalink: /bareboot/getting_started/
 description: "Quickstart guide for building, configuring, and flashing BareBoot"
 ---
 
-# Getting Started with BareBoot
+# Getting Started
 
 BareBoot is a single-slot, handsfree bootloader designed for zero-button, zero-probe firmware updates over **I2C, MIPI I3C, UART, CAN, and USB**.
+
+[Step 1: Config Reference](/bareboot/config_reference/){: .btn .btn-step }
+[Step 2: Handsfree Entry](/bareboot/handsfree/){: .btn .btn-step }
+[Targets](/bareboot/targets/){: .btn .btn-docs }
+[Tools](/bareboot/tools/){: .btn .btn-docs }
 
 ---
 

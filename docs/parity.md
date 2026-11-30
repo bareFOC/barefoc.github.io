@@ -30,7 +30,7 @@ The status of BareFOC features relative to upstream Arduino SimpleFOC is categor
 | **Current Sensing Systems** | **Parity** | Inline, Low-side, phase alignment, Clarke/Park current calculation |
 | **SimpleFOC Commander Grammar** | **Parity** | Full compatibility with SimpleFOC ASCII serial command syntax |
 | **Multi-Axis Kinematics & Transmissions** | **Exceeds Parity** | Reduction ratios, leadscrews, 2-DOF differential coupling, unwrapping |
-| **Universal Control Table & Motor Bank** | **Exceeds Parity** | Standardized 384-byte memory map with 4-axis motor parameter bank |
+| **Universal Control Table & Motor Bank** | **Exceeds Parity** | Standardized 512-byte memory map with 4-axis motor parameter bank |
 | **ODrive GUI & Fibre RPC Protocol** | **Exceeds Parity** | Binary RPC protocol natively compatible with ODrive Web GUI |
 | **MultiBus Protocol & Burst Telemetry** | **Exceeds Parity** | Register server for I2C/SPI with 32-byte burst read and hooks |
 | **Software-in-the-Loop (SIL) Engine** | **Exceeds Parity** | 4th-order ODE electromechanical simulation with mock peripherals |

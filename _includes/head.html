@@ -128,80 +128,16 @@
       color: white;
       border-color: rgba(76, 175, 80, 1);
     }
-    /* Portal Switcher Pill Styling */
-    .portal-switcher-wrap {
-      display: inline-flex;
-      align-items: center;
-    }
-    .portal-switcher {
-      display: inline-flex;
-      align-items: center;
-      background-color: #ebf0f5;
-      border: 1px solid #d0d7de;
-      border-radius: 20px;
-      padding: 2px;
-      margin-right: 0.75rem;
-    }
-    .portal-switcher .portal-pill {
-      display: inline-block;
-      font-size: 0.78rem;
+    /* Top-bar Portal Nav Links (Clean text + active underline matching theme) */
+    .portal-nav-link {
       font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 16px;
-      text-decoration: none;
-      color: #57606a;
-      transition: all 0.15s ease-in-out;
-      line-height: 1.2;
+      padding-bottom: 2px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
     }
-    .portal-switcher .portal-pill:hover {
-      color: #24292f;
-      background-color: rgba(0, 0, 0, 0.04);
-      text-decoration: none;
-    }
-    .portal-switcher .portal-pill.active {
-      background-color: #0366d6;
-      color: #ffffff;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-    }
-    /* Collapsible Sidebar Navigation */
-    .nav-item-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .nav-item-row > .navigation-list-link {
-      flex: 1;
-    }
-    .nav-collapse-btn {
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      width: 24px;
-      height: 24px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      margin-right: 4px;
-      color: #57606a;
-      border-radius: 4px;
-    }
-    .nav-collapse-btn:hover {
-      background-color: rgba(0, 0, 0, 0.06);
-      color: #24292f;
-    }
-    .nav-collapse-btn::before {
-      content: "";
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-right: 1.75px solid currentColor;
-      border-bottom: 1.75px solid currentColor;
-      transform: rotate(-45deg);
-      transition: transform 0.15s ease;
-    }
-    .nav-collapse-btn[aria-expanded="true"]::before {
-      transform: rotate(45deg);
+    .portal-nav-link.active {
+      color: #0366d6 !important;
+      border-bottom-color: #0366d6;
     }
     /* Clean Just-the-Docs / SimpleFOC Sidebar: 1 level uncollapsed by default, deeper levels expand when .active */
     .navigation-list > .navigation-list-item > .navigation-list-child-list {
@@ -213,12 +149,6 @@
     .navigation-list-item.active > .navigation-list-child-list,
     .navigation-list-item.external > .navigation-list-child-list {
       display: block;
-    }
-    .navigation-list-child-list.nav-collapsed {
-      display: none !important;
-    }
-    .navigation-list-child-list.nav-expanded {
-      display: block !important;
     }
     /* Clean indentation for nested sidebar levels (no tree guide lines) */
     .navigation-list-child-list {
@@ -314,7 +244,7 @@
         el.innerHTML = highlightCfg(el.textContent || "");
       });
 
-      /* Ensure active page's link and ancestor sections in navbar are marked active and expanded */
+      /* Ensure active page's link and ancestor sections in navbar are marked active */
       var curPath = window.location.pathname.replace(/\/+$/, "") || "/";
       document.querySelectorAll(".navigation-list-item[data-url]").forEach(function (item) {
         var itemPath = (item.getAttribute("data-url") || "").replace(/\/+$/, "") || "/";
@@ -324,48 +254,14 @@
           if (directLink) {
             directLink.classList.add("active");
           }
-          var directList = item.querySelector(":scope > .navigation-list-child-list");
-          if (directList) {
-            directList.classList.add("nav-expanded");
-            directList.classList.remove("nav-collapsed");
-          }
-          var directBtn = item.querySelector(":scope > .nav-item-row > .nav-collapse-btn");
-          if (directBtn) {
-            directBtn.setAttribute("aria-expanded", "true");
-          }
           var parentList = item.closest(".navigation-list-child-list");
           while (parentList) {
-            parentList.classList.add("nav-expanded");
-            parentList.classList.remove("nav-collapsed");
             var parentLi = parentList.closest(".navigation-list-item");
             if (!parentLi) break;
             parentLi.classList.add("active");
-            var parentBtn = parentLi.querySelector(":scope > .nav-item-row > .nav-collapse-btn");
-            if (parentBtn) {
-              parentBtn.setAttribute("aria-expanded", "true");
-            }
             parentList = parentLi.closest(".navigation-list-child-list");
           }
         }
-      });
-
-      /* Collapsible sidebar toggles */
-      document.querySelectorAll(".nav-collapse-btn").forEach(function (btn) {
-        btn.addEventListener("click", function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          var expanded = btn.getAttribute("aria-expanded") === "true";
-          var nextState = !expanded;
-          btn.setAttribute("aria-expanded", nextState ? "true" : "false");
-          var li = btn.closest(".navigation-list-item");
-          if (li) {
-            var childList = li.querySelector(":scope > .navigation-list-child-list");
-            if (childList) {
-              childList.classList.toggle("nav-expanded", nextState);
-              childList.classList.toggle("nav-collapsed", !nextState);
-            }
-          }
-        });
       });
     });
   </script>

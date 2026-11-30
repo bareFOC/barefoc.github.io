@@ -7,9 +7,17 @@ permalink: /bareboot/
 description: "Single-slot handsfree bootloader ecosystem for embedded microcontrollers"
 ---
 
-# BareBoot: Universal Handsfree Embedded Bootloader
+# BareBoot
 
 BareBoot is a lightweight, single-slot bootloader ecosystem engineered for deterministic, handsfree in-system firmware updates across multi-drop and point-to-point buses. Designed to operate alongside the BareFOC real-time motor control stack, BareBoot provides zero-probe, zero-button firmware deployment over I2C, MIPI I3C, UART, CAN/CAN-FD, SPI, and USB CDC/DFU.
+
+[Getting Started](/bareboot/getting_started/){: .btn .btn-primary }
+[Handsfree](/bareboot/handsfree/){: .btn .btn-docs }
+[Protocols](/bareboot/protocols/){: .btn .btn-docs }
+[Targets](/bareboot/targets/){: .btn .btn-docs }
+[Tools](/bareboot/tools/){: .btn .btn-docs }
+
+<div class="bfoc-viz" data-viz="bareboot_handoff"></div>
 
 BareBoot maintains protocol framing compatibility with upstream Katapult (formerly CanBoot) while introducing enhanced multi-architecture target support, non-volatile ping-pong configuration storage, blank-vector failsafe parking, and unified tooling across CLI and GUI environments.
 

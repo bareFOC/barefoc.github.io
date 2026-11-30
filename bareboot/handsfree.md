@@ -1,15 +1,22 @@
 ---
 layout: default
-title: "Handsfree Updates"
-nav_order: 3
+title: "Handsfree"
+nav_order: 2
 parent: "BareBoot"
 permalink: /bareboot/handsfree/
 description: "Universal architecture, memory contracts, and communication protocols for handsfree bootloader entry"
 ---
 
-# Handsfree Application Updates with BareBoot
+# Handsfree Entry
 
 This document specifies the universal architecture, memory contracts, communication protocols, and code implementations for **handsfree application updates** using the BareBoot bootloader across all supported hardware interfaces.
+
+<div class="bfoc-viz" data-viz="bareboot_handoff"></div>
+
+[I2C Target](/bareboot/protocols/i2c/){: .btn .btn-docs }
+[I3C Target](/bareboot/protocols/i3c/){: .btn .btn-docs }
+[UART Serial](/bareboot/protocols/uart/){: .btn .btn-docs }
+[USB CDC & DFU](/bareboot/protocols/usb/){: .btn .btn-docs }
 
 Supported Interfaces:
 1. **USB** (CDC 1200-baud touch, DFU Detach, Vendor Control Transfers)
@@ -254,3 +261,14 @@ flowchart TD
    The `0xF0` strobe is transmitted only within a transaction addressed to the target node's address. Unaddressed nodes ignore the transaction completely.
 4. **Indefinite Timeout Override**:
    When entered via the `0xF0` strobe, the node disables its autoboot countdown timer (`boot_window_active = 0`), remaining in bootloader mode until the flashing session completes.
+
+---
+
+## 7. 3-Strike `BootLoopGuard` & Watchdog (`IWDG`) Hardening
+
+To prevent a faulty or misconfigured application image from locking out bus recovery in an endless reset loop, BareBoot and BareFOC coordinate a persistent SRAM `BootLoopGuard` counter alongside the hardware Independent Watchdog (`IWDG`):
+
+1. **Boot-Count Latch (`BootLoopGuard`)**: Before jumping to the application slot, BareBoot increments a CRC-protected strike counter in retained SRAM (e.g. `0x2000_7FD0` on STM32H503).
+2. **Health-Gated Watchdog Feed & Clear**: The running BareFOC firmware feeds the hardware `IWDG` (~2.0 s timeout) only while the communication bus and control loop remain healthy, and clears `BootLoopGuard` only after sustained healthy execution (e.g. 50 ms / 50 control-loop ticks).
+3. **Automatic 3-Strike Recovery**: If the application crashes, panics, or triggers an `IWDG` reset three consecutive times before clearing `BootLoopGuard`, BareBoot intercepts the fourth boot and remains in recovery mode indefinitely for reflashing.
+4. **Intentional Reboot Bypass**: Intentional bootloader requests — single-byte `0xF0` strobe (`bootloader_write_hook`), MIPI I3C `EVR_RSTF` / `CCC RSTACT` (`0x2A`/`0x9A`/`0xAA`, defining byte `0x02`), `barefoc_failsafe_recovery()`, or writing `0x02` to `REG_REBOOT_CMD` (`0xDE`) — clear `BootLoopGuard` and write `SoftResetMailbox` before resetting so recovery entry is immediate.

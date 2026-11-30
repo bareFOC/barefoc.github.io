@@ -2,7 +2,7 @@
 layout: default
 title: "Platform & Boot"
 parent: "Cores & Protocol"
-nav_order: 2
+nav_order: 3
 has_children: true
 permalink: /platforms/
 ---

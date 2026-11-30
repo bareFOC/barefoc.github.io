@@ -1,16 +1,19 @@
 ---
 layout: default
 title: "Tools"
-nav_order: 6
+nav_order: 5
 parent: "BareBoot"
 has_children: true
 permalink: /bareboot/tools/
 description: "Graphical and command-line tools for building, configuring, and flashing BareBoot bootloaders and applications"
 ---
 
-# BareBoot Tools & Utilities
+# Tools
 
 BareBoot provides both a graphical workbench and command-line utilities for bootloader flashing and handsfree firmware deployment.
+
+[bareConfig GUI](/bareboot/tools/tui/){: .btn .btn-docs }
+[Flashtool](/bareboot/tools/flashtool/){: .btn .btn-docs }
 
 ---
 

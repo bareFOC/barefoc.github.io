@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "GUI Workbench & bareConfig Flasher"
+title: "bareConfig GUI"
 nav_order: 1
 parent: "Tools"
 grand_parent: "BareBoot"
@@ -8,7 +8,7 @@ permalink: /bareboot/tools/tui/
 description: "Graphical workbench architecture, bareboot-engine headless pipeline, makeflash orchestration, and bareConfig integration"
 ---
 
-# Graphical Workbench & bareConfig Flasher
+# bareConfig GUI
 
 > [!NOTE] Architecture Migration Notice
 > The standalone `bareboot-gui` desktop flasher has been absorbed and unified into the **`bareConfig`** workbench inside `bareFOC` (`bareFOC/bareConfig`).

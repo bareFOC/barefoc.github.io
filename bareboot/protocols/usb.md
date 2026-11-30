@@ -1,14 +1,14 @@
 ---
 layout: default
-title: "USB CDC & DFU Touch"
+title: "USB"
 nav_order: 4
-parent: "Protocols & Transports"
+parent: "Protocols"
 grand_parent: "BareBoot"
 permalink: /bareboot/protocols/usb/
 description: "USB bootloader transport: CDC 1200-baud touch reset, DFU Detach, and vendor control endpoints"
 ---
 
-# USB CDC & DFU Touch Protocols
+# USB CDC & DFU
 
 For microcontrollers equipped with native USB 2.0 Full-Speed or High-Speed peripherals (such as RP2350, RP2040, STM32, and CH32V203), BareBoot provides instant, driverless firmware update capabilities across Linux, macOS, and Windows.
 

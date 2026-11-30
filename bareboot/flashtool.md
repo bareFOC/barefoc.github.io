@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Host Flashtool Reference"
+title: "Flashtool"
 nav_order: 2
 parent: "Tools"
 grand_parent: "BareBoot"
@@ -8,7 +8,7 @@ permalink: /bareboot/tools/flashtool/
 description: "Command-line flashing reference for bareboot-cli and multidrop_flashtool.py across I2C, I3C, UART, and USB"
 ---
 
-# Host Flashtool Reference
+# Flashtool
 
 BareBoot provides command-line utilities for automated testing, CI/CD pipelines, and multi-node field deployments.
 

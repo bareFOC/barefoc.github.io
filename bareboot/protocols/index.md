@@ -1,16 +1,21 @@
 ---
 layout: default
-title: "Protocols & Transports"
-nav_order: 4
+title: "Protocols"
+nav_order: 3
 parent: "BareBoot"
 has_children: true
 permalink: /bareboot/protocols/
 description: "Wire framing, opcodes, CRC verification, and physical transports supported by BareBoot"
 ---
 
-# Protocols & Transports
+# Protocols
 
 BareBoot implements a lean, packet-oriented command protocol derived from Katapult, supporting multiple physical transport layers.
+
+[I2C](/bareboot/protocols/i2c/){: .btn .btn-docs }
+[I3C](/bareboot/protocols/i3c/){: .btn .btn-docs }
+[UART](/bareboot/protocols/uart/){: .btn .btn-docs }
+[USB](/bareboot/protocols/usb/){: .btn .btn-docs }
 
 ---
 

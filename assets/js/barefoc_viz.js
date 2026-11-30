@@ -12,7 +12,8 @@
  *     trapezoidal_6step, pole_pairs_angle, lpf_bode,
  *     bldc_3pwm_vs_6pwm, stepper_driver_topology,
  *     dc_1pwm_vs_2pwm, smart_driver_spi_stage,
- *     magnetic_encoder_3d, hall_3d_tmag, hall_3d_2dof_joint, thermal_zones
+ *     magnetic_encoder_3d, hall_3d_tmag, hall_3d_2dof_joint, thermal_zones,
+ *     bareboot_handoff
  */
 (() => {
   'use strict';
@@ -7141,6 +7142,255 @@
   }
 
 
+  /* ==========================================================================
+   * 26. BareBoot Handoff, SoftResetMailbox & BootLoopGuard (/bareboot/)
+   * ======================================================================= */
+  function mountBareBootHandoff(root) {
+    const shell = createShell(
+      root,
+      'BareBoot Handsfree Handoff & BootLoopGuard',
+      'Single-slot flash layout, SoftResetMailbox (0x5984E3FA6CA1589B), and 3-strike recovery',
+      310
+    );
+
+    const state = {
+      mode: 'app_running', // 'app_running' | 'recovery_mailbox' | 'recovery_bootloop'
+      mailbox: false,
+      strikes: 0,
+      trigger: 'Power-On Reset (250 ms boot window elapsed)',
+      phase: 0,
+    };
+
+    let lc;
+    const btns = {};
+
+    function setActiveBtn(key) {
+      Object.entries(btns).forEach(([k, b]) => b.classList.toggle('active', k === key));
+    }
+
+    btns.normal = addButton(shell.controls, 'Normal Boot', () => {
+      if (state.strikes >= 3) {
+        state.mode = 'recovery_bootloop';
+        state.mailbox = false;
+        state.trigger = 'BootLoopGuard >= 3: BareBoot intercepted boot';
+        setActiveBtn('crash');
+      } else {
+        state.mode = 'app_running';
+        state.mailbox = false;
+        state.trigger = 'Normal Boot -> BareBoot jumped to App Slot';
+        setActiveBtn('normal');
+      }
+      lc.wake();
+    }, true);
+
+    btns.f0 = addButton(shell.controls, '0xF0 Strobe', () => {
+      state.strikes = 0;
+      state.mailbox = true;
+      state.mode = 'recovery_mailbox';
+      state.trigger = 'I2C 0xF0 Strobe -> SoftResetMailbox -> BareBoot Parked';
+      setActiveBtn('f0');
+      lc.wake();
+    });
+
+    btns.i3c = addButton(shell.controls, 'I3C RSTACT', () => {
+      state.strikes = 0;
+      state.mailbox = true;
+      state.mode = 'recovery_mailbox';
+      state.trigger = 'I3C CCC RSTACT (0x02) -> SoftResetMailbox -> BareBoot Parked';
+      setActiveBtn('i3c');
+      lc.wake();
+    });
+
+    btns.crash = addButton(shell.controls, 'Simulate App Crash', () => {
+      state.mailbox = false;
+      if (state.strikes < 3) {
+        state.strikes += 1;
+      }
+      if (state.strikes >= 3) {
+        state.mode = 'recovery_bootloop';
+        state.trigger = 'Strike 3/3: BootLoopGuard locked into BareBoot Recovery';
+      } else {
+        state.mode = 'app_running';
+        state.trigger = `IWDG / Fault Reset #${state.strikes} -> Rebooted to App (Strike ${state.strikes}/3)`;
+      }
+      setActiveBtn('crash');
+      lc.wake();
+    });
+
+    btns.health = addButton(shell.controls, 'Health Clear (50ms)', () => {
+      if (state.mode === 'app_running') {
+        state.strikes = 0;
+        state.trigger = 'App healthy >= 50 ms: BootLoopGuard cleared to 0/3';
+        setActiveBtn('health');
+      } else {
+        state.trigger = 'Parked in BareBoot (flash valid app or Reset to exit)';
+      }
+      lc.wake();
+    });
+
+    btns.reset = addButton(shell.controls, 'Reset', () => {
+      state.mode = 'app_running';
+      state.mailbox = false;
+      state.strikes = 0;
+      state.trigger = 'Power-On Reset (250 ms boot window elapsed)';
+      setActiveBtn('normal');
+      lc.wake();
+    });
+
+    function drawBox(ctx, x, y, w, h, fill, stroke, label, sub, p, labelColor) {
+      ctx.save();
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      ctx.fillStyle = labelColor || p.text;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x + w / 2, sub ? y + h / 2 - 7 : y + h / 2);
+      if (sub) {
+        ctx.fillStyle = p.muted;
+        ctx.font = '500 10px ui-monospace, monospace';
+        ctx.fillText(sub, x + w / 2, y + h / 2 + 9);
+      }
+      ctx.restore();
+    }
+
+    function render(dt) {
+      state.phase = (state.phase + dt * 0.65) % 1;
+      const { ctx } = shell;
+      const { w, h } = shell.getSize();
+      const p = getPalette();
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = 12;
+      const gap = 12;
+      const topH = 144;
+      const halfW = (w - pad * 2 - gap) / 2;
+
+      // Left Panel: Flash Memory Layout
+      drawPanelFrame(ctx, pad, pad, halfW, topH, 'FLASH MEMORY MAP (SINGLE-SLOT)', p);
+      const fx = pad + 12;
+      const fw = halfW - 24;
+      const blActive = state.mode !== 'app_running';
+      const appActive = state.mode === 'app_running';
+
+      drawBox(
+        ctx, fx, pad + 28, fw, 32,
+        blActive ? p.amberFill : p.panel,
+        blActive ? p.accent : p.border,
+        'BareBoot (0x08000000)',
+        blActive ? 'ACTIVE: Recovery / Flashing' : '16 KB | 250 ms Boot Window',
+        p, blActive ? p.accent : p.text
+      );
+      drawBox(
+        ctx, fx, pad + 66, fw, 36,
+        appActive ? p.okFill : (state.mode === 'recovery_bootloop' ? p.errFill : p.panel),
+        appActive ? p.ok : (state.mode === 'recovery_bootloop' ? p.err : p.border),
+        'Application Slot (0x08004000)',
+        appActive ? 'ACTIVE: User App Running (VTOR)' : (state.mode === 'recovery_bootloop' ? 'LOCKED OUT (3-Strike Fault)' : 'Idle while BareBoot parked'),
+        p, appActive ? p.ok : (state.mode === 'recovery_bootloop' ? p.err : p.muted)
+      );
+      drawBox(
+        ctx, fx, pad + 108, fw, 26,
+        p.blueFill, p.c,
+        'Commit / Config (0x0801C000)',
+        'Ping-Pong NVM Preserved',
+        p, p.c
+      );
+
+      // Right Panel: Retained SRAM State
+      const rx = pad + halfW + gap;
+      drawPanelFrame(ctx, rx, pad, halfW, topH, 'RETAINED SRAM (PRESERVED ON RESET)', p);
+      const sx = rx + 12;
+      const sw = halfW - 24;
+
+      drawBox(
+        ctx, sx, pad + 28, sw, 42,
+        state.mailbox ? p.amberFill : p.panel,
+        state.mailbox ? p.accent : p.border,
+        'SoftResetMailbox',
+        state.mailbox ? '0x5984E3FA6CA1589B (REQUEST_BOOTLOADER)' : '0x0000000000000000 (Empty)',
+        p, state.mailbox ? p.accent : p.text
+      );
+
+      const guardColor = state.strikes >= 3 ? p.err : (state.strikes > 0 ? p.warn : p.ok);
+      const guardFill = state.strikes >= 3 ? p.errFill : (state.strikes > 0 ? p.amberFill : p.okFill);
+      drawBox(
+        ctx, sx, pad + 78, sw, 56,
+        guardFill, guardColor,
+        `BootLoopGuard: ${state.strikes} / 3 Strikes`,
+        state.strikes >= 3 ? 'AUTO-LOCKED -> BareBoot Recovery' : (state.strikes > 0 ? 'Pending 50 ms Health Clear' : 'Healthy (Cleared)'),
+        p, guardColor
+      );
+
+      // Strike indicator pips inside BootLoopGuard box
+      const pipW = 26;
+      const pipGap = 6;
+      const pipStartX = sx + sw - 12 - (3 * pipW + 2 * pipGap);
+      const pipY = pad + 85;
+      for (let i = 0; i < 3; i++) {
+        const lit = i < state.strikes;
+        ctx.fillStyle = lit ? guardColor : p.border;
+        ctx.fillRect(pipStartX + i * (pipW + pipGap), pipY, pipW, 6);
+      }
+
+      // Bottom Panel: Boot & Handoff Flow
+      const by = pad + topH + gap;
+      const bh = h - by - pad;
+      drawPanelFrame(ctx, pad, by, w - pad * 2, bh, 'BOOT & HANDOFF FLOW', p);
+
+      const nodeY = by + 32;
+      const nodeH = 44;
+      const nodeW = Math.min(148, (w - pad * 2 - 96) / 4);
+      const span = (w - pad * 2 - 24 - nodeW * 4) / 3;
+      const x0 = pad + 12;
+      const x1 = x0 + nodeW + span;
+      const x2 = x1 + nodeW + span;
+      const x3 = x2 + nodeW + span;
+      const midY = nodeY + nodeH / 2;
+
+      const hostActive = state.mode === 'recovery_mailbox';
+      drawBox(ctx, x0, nodeY, nodeW, nodeH, hostActive ? p.blueFill : p.panel, hostActive ? p.c : p.border, 'Host Bus', 'I2C / I3C / UART / USB', p);
+      drawBox(ctx, x1, nodeY, nodeW, nodeH, blActive ? p.amberFill : p.panel, blActive ? p.accent : p.border, 'BareBoot', 'Reset Entry Check', p);
+      drawBox(ctx, x2, nodeY, nodeW, nodeH, state.mailbox || state.strikes > 0 ? p.amberFill : p.panel, state.mailbox || state.strikes > 0 ? p.accent : p.border, 'Retained SRAM', 'Mailbox & Guard', p);
+      drawBox(ctx, x3, nodeY, nodeW, nodeH, appActive ? p.okFill : p.panel, appActive ? p.ok : p.border, 'App Slot', 'VTOR -> User App', p);
+
+      // Animated Flow Arrows
+      if (state.mode === 'app_running') {
+        drawFlowArrows(ctx, [[x1 + nodeW, midY], [x2, midY]], state.phase, p.ok, 24);
+        drawFlowArrows(ctx, [[x2 + nodeW, midY], [x3, midY]], state.phase, p.ok, 24);
+      } else if (state.mode === 'recovery_mailbox') {
+        drawFlowArrows(ctx, [[x0 + nodeW, midY], [x1, midY]], state.phase, p.c, 24);
+        drawFlowArrows(ctx, [[x2, midY + 8], [x1 + nodeW, midY + 8]], state.phase, p.accent, 24);
+        drawArrow(ctx, x2 + nodeW, midY, x3, midY, p.border, 1.5, 6);
+      } else {
+        drawFlowArrows(ctx, [[x2, midY], [x1 + nodeW, midY]], state.phase, p.err, 24);
+        drawFlowArrows(ctx, [[x1 + nodeW, midY - 12], [x0 + nodeW + 10, midY - 12]], state.phase, p.err, 28);
+      }
+
+      // Status banner
+      ctx.fillStyle = p.text;
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`Event: ${state.trigger}`, pad + 14, by + bh - 18);
+
+      const modeLabel =
+        state.mode === 'app_running' ? 'APP RUNNING' :
+        state.mode === 'recovery_mailbox' ? 'PARKED (MAILBOX)' : 'PARKED (3-STRIKE LOCK)';
+      shell.stats.innerHTML =
+        `<span>State: <strong>${modeLabel}</strong></span>` +
+        `<span>SoftResetMailbox: <strong>${state.mailbox ? '0x5984E3FA6CA1589B' : '0x0'}</strong></span>` +
+        `<span>BootLoopGuard: <strong>${state.strikes}/3</strong></span>` +
+        `<span>CommitStore: <strong>Preserved</strong></span>`;
+    }
+
+    lc = attachLifecycle(shell, render, () => true);
+  }
+
   /* --------------------------------------------------------------------------
    * Registry & Auto-Mounting (Supports Static Load + MkDocs Material Instant Nav)
    * ----------------------------------------------------------------------- */
@@ -7170,6 +7420,7 @@
     hall_3d_tmag: mountHall3dTmag,
     hall_3d_2dof_joint: mountHall3d2DofJoint,
     thermal_zones: mountThermalZones,
+    bareboot_handoff: mountBareBootHandoff,
   };
 
   function mountAll(scope = document) {
