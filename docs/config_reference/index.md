@@ -43,16 +43,20 @@ Defines the board identity and silicon target.
 
 ```ini
 [board]
-name = "fishyservo-stm32h5"
+name: fishyservo-stm32h5
 #   Human-readable board identifier. Required.
-description = "FishyServo Quad H-Bridge Multi-Topology Servo (STM32H503KB)"
+description: FishyServo Quad H-Bridge Multi-Topology Servo (STM32H503KB)
 #   Short description shown in bareConfig and build metadata. Optional.
-mcu = "stm32h503kbu6"
+mcu: stm32h503kbu6
 #   Target MCU part number (used to auto-derive family, system_clock_hz, and [memory]). Required.
-#family = "stm32h5"
+#family: stm32h5
 #   HAL family identifier (auto-inferred from mcu when omitted).
-#system_clock_hz = 250000000
+#system_clock_hz: 250000000
 #   Core system clock frequency in Hz (auto-inferred from mcu when omitted).
+#initial_pins: !PB15, ^!PC13
+#   Optional Klipper-style safe boot pins applied at bootloader and app startup.
+#   Auto-derived from [gate_driver] (sleep_pin, en_pin, pwm_pin, high_pwm_pin,
+#   low_pwm_pin, cs_pin) and merged with explicit entries (explicit overrides derived).
 ```
 
 ---
@@ -125,10 +129,8 @@ boot_window_ms = 250
 #   Bootloader wait window before jumping to app, in milliseconds. Default: 250.
 preserve_nvm = true
 #   Whether flashing preserves the application NVM sectors. Default: true.
-#initial_safe_pins = ["!PA9", "^PB12"]
-#   Optional Klipper-style safe startup pins (auto-derived from [gate_driver] if omitted).
-#status_led = "!PA1"
-#   Optional Klipper-style single status LED pin ("!<PIN>" for active-low, "<PIN>" for active-high).
+#status_led: !PA1
+#   Optional Klipper-style single status LED pin (!<PIN> for active-low, <PIN> for active-high).
 mailbox_address = 0x20007FE0
 #   SRAM address of the soft-reset / boot-loop mailbox. Default: 0x20007FF8.
 mailbox_magic = 0x5984E3FA6CA1589B

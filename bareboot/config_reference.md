@@ -12,7 +12,7 @@ description: "Unified Klipper-style `.cfg` configuration reference shared by bar
 BareBoot and BareFOC share a single unified Klipper-style `.cfg` schema (`[board]`, `[memory]`, `[communication]`, `[bootloader]`) parsed identically by `bareConfig` and `bareboot-engine`:
 
 - **Standalone `bareboot.cfg` (`configs/bareboot-*.toml`)**: Contains `[board]`, `[memory]`, `[communication]`, and `[bootloader]`.
-- **Unified `barefoc.cfg`**: Contains the exact same four sections plus motor/driver/sensor sections. When `[bootloader].initial_safe_pins` is omitted, `bareboot-engine` auto-derives safe startup pins from `[gate_driver]`.
+- **Unified `barefoc.cfg`**: Contains the exact same four sections plus motor/driver/sensor sections. `bareConfig` and `bareboot-engine` automatically derive safe startup pins from `[gate_driver]` (`sleep_pin`, `en_pin`, `pwm_pin`, `high_pwm_pin`, `low_pwm_pin`, `cs_pin`) and merge/override with explicit `[board] initial_pins`.
 
 ---
 
@@ -92,32 +92,40 @@ address = 0x40
 
 ## `[bootloader]`
 
-Configures boot window, NVM preservation, Klipper-style safe startup pins, and soft-reset mailbox:
+Configures boot window, NVM preservation, and soft-reset mailbox (safe startup pins are configured in `[board] initial_pins` and auto-derived from `[gate_driver]`):
 
 ```ini
 [bootloader]
-enabled = true
+enabled: true
 #   Whether the application links behind a bootloader slot. Default: true.
-type = "bareboot"
-#   Bootloader type: "bareboot" or "katapult". Default: "bareboot".
-boot_window_ms = 250
+type: bareboot
+#   Bootloader type: bareboot or katapult. Default: bareboot.
+boot_window_ms: 250
 #   Startup wait window before auto-booting the application (ms). Default: 250.
-preserve_nvm = true
+preserve_nvm: true
 #   Whether flashing preserves the application NVM sectors. Default: true.
-initial_safe_pins = ["!PA9", "PB1", "^PB12"]
-#   Klipper-style pin states applied immediately at bootloader startup before
-#   any bus wait window:
-#     "PA9"   -> drive high
-#     "!PA9"  -> drive low (e.g., keep gate driver nSLEEP / enable inactive)
-#     "^PB12" -> input with pull-up
-#     "~PB1"  -> input with pull-down
-status_led = "!PA1"
-#   Optional Klipper-style single status LED pin ("!<PIN>" for active-low,
-#   "<PIN>" for active-high). Omit if no status LED is attached (zero-cost no-op).
-mailbox_address = 0x20007FE0
+status_led: !PA1
+#   Optional Klipper-style single status LED pin (!<PIN> for active-low,
+#   <PIN> for active-high). Omit if no status LED is attached (zero-cost no-op).
+mailbox_address: 0x20007FE0
 #   SRAM address of the soft-reset / boot-loop mailbox. Optional.
-mailbox_magic = 0x5984E3FA6CA1589B
+mailbox_magic: 0x5984E3FA6CA1589B
 #   64-bit magic signature requesting bootloader entry. Optional.
+```
+
+Safe boot pin states are declared under `[board] initial_pins` (matching Katapult's `CONFIG_INITIAL_PINS`):
+
+```ini
+[board]
+initial_pins: !PA9, PB1, ^PB12
+#   Klipper-style pin states applied immediately at bootloader & app startup:
+#     PA9   -> output high
+#     !PA9  -> output low (e.g., keep gate driver nSLEEP / enable inactive)
+#     ^PB12 -> input with pull-up
+#     ~PB1  -> input with pull-down
+#   When [gate_driver] is present, safe pin states are auto-derived and merged
+#   with [board] initial_pins (explicit entries override derived polarity).
+```
 ```
 
 ### Status LED Blink Patterns
