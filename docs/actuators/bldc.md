@@ -107,3 +107,32 @@ motor.loop_foc(driver, sensor, clock);
 // Outer motion loop (call at 1 kHz - 5 kHz or inside loop_foc)
 motor.move_motor(driver, sensor, clock, target_value);
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[safety]
+max_voltage: 24.0
+max_current: 8.0
+max_velocity_rad: 100.0
+
+[defaults]
+pole_pairs: 7
+voltage_limit: 6.0
+velocity_limit: 50.0
+
+[gate_driver]
+type: drv8316
+high_pwm_pin: PA10, PA9, PA8
+low_pwm_pin: PB15, PB14, PB13
+cs_pin: !PC4
+spi_bus: SPI3
+```
+
+### Expert: `barefoc-core` Rust
+
+Instantiate `BLDCMotor` and drive `loop_foc` / `move_motor` directly in your control loop as shown above.

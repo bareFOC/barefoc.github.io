@@ -66,3 +66,36 @@ flowchart TD
 | **Inline Current Sensing** | In series with phase wires | None (Continuous reading at any point in PWM period) | High (Requires high common-mode rejection amplifiers, e.g. INA240) | Precision robotics, wide duty cycle range |
 | **Low-Side Shunt Sensing** | Between low-side FET source and ground | Must sample strictly during PWM low-side conduction window | Moderate (Standard op-amps, requires timer ADC synchronization) | High-volume industrial ESCs, e-bikes |
 | **Current Mirror Sensing** | Integrated into Smart Driver IC (e.g. DRV8316, DRV8311) | Samples during low-side FET conduction | Low (Zero external shunt resistors or op-amps needed) | Ultra-compact robotic actuators, micro-drones |
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Enable current sensing in `[gate_driver]` and set `[safety] max_current` (A):
+
+```ini
+[safety]
+max_voltage: 12.6
+max_current: 5.0
+
+[gate_driver]
+type: drv8411a
+high_pwm_pin: PA9, PA8, PA6, PA15
+low_pwm_pin: PB0, PB15, PA7, PB5
+current_sense: lowside
+current_adc_pin: PA5, PA3, PA4, PA2
+ripropi_ohms: 1000.0
+```
+
+### Expert: `barefoc-core` Rust
+
+```rust,no_run
+use barefoc_core::traits::CurrentSense;
+
+fn read_torque_current<CS: CurrentSense>(cs: &mut CS, electrical_angle: f32) -> f32 {
+    let dq = cs.get_fo_currents(electrical_angle);
+    dq.q
+}
+```

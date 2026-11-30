@@ -591,3 +591,21 @@ table.set_present_position(unwrapped_angle);
 table.write_i32(REG_MULTI_TURN_REVOLUTIONS, full_revolutions);
 table.write_f32(REG_MULTI_TURN_ANGLE, unwrapped_angle);
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Configure gear ratio or multi-axis linkage topology in `[kinematics]`:
+
+```ini
+[kinematics]
+topology: four_1dof
+sensor_map: 0, 1, 2, 3
+```
+
+### Expert: `barefoc-core` Rust
+
+Use `barefoc_core::kinematics::{Actuator1DOF, ActuatorAssembly, MultiTurnAccumulator}` directly as shown above.

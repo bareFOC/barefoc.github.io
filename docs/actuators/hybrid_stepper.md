@@ -37,3 +37,24 @@ hybrid.holding_current_factor = 0.3; // Reduce current to 30% when stationary
 hybrid.init(driver, sensor);
 hybrid.init_foc(driver, sensor, clock);
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[safety]
+max_voltage: 24.0
+max_current: 3.0
+max_velocity_rad: 120.0
+
+[defaults]
+pole_pairs: 50
+voltage_limit: 12.0
+```
+
+### Expert: `barefoc-core` Rust
+
+Instantiate `HybridStepperMotor` and configure `transition_velocity` and `holding_current_factor` directly as shown above.

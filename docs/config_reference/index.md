@@ -18,13 +18,28 @@ BareFOC uses a Klipper-style INI `.cfg` format (`[section name]`, `key: value`, 
 | :--- | :--- | :--- |
 | `[board]` | MCU target, board name, `status_leds`, `vbus_adc_*`, and shared `initial_pins` | [Bootloader & Flashing](/getting_started/bareboot/) / [BareBoot Config](/bareboot/config_reference/) |
 | `[memory]` | Optional flash/RAM/app/NVM overrides (auto-derived from `board.mcu` + `[bootloader]`) | [BareBoot Config Reference](/bareboot/config_reference/) |
-| `[bootloader]` | `enabled`, `type` (`bareboot` / `katapult`), `boot_window_ms`, `mailbox_address` | [BareBoot Config Reference](/bareboot/config_reference/) |
+| `[bootloader]` | Optional BareBoot overrides (`enabled`, `boot_window_ms`, `mailbox_address`, `status_led` — all auto-inferred) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[communication <name>]` | Host & internal buses (`uart1`, `i2c1`, `i3c2`, `fdcan1`, `spi1`) | [Communication & GUI](/communication/) |
-| `[gate_driver]` | Inverter topology, PWM/enable/sleep/fault pins, auto-solved timers | [Drivers & Inverters](/drivers/) |
+| `[gate_driver]` | Inverter `type`, optional `topology` (inferred for `drv8311`/`drv8316`/`drv8411a`), PWM/enable/sleep/fault pins | [Drivers & Inverters](/drivers/) |
 | `[sensor <name>]` | Rotary angle sensors (`mt6701_ssi`, `tmag5273`, `as5048`, shared SPI/I2C) | [Sensors & Encoders](/sensors/) |
-| `[safety]` | Hard voltage, current, velocity, and MOSFET thermal bounds | [Actuators & Motors](/actuators/) |
-| `[defaults]` | Factory node ID, pole pairs, PID gains, and LPF time constants | [Actuators & Motors](/actuators/) |
+| `[safety]` | Required safety bounds: mandatory `max_voltage`, optional `max_current`, `max_velocity` (RPM) or `max_velocity_rad` (rad/s), `temp_limit_mosfet` | [Actuators & Motors](/actuators/) |
+| `[defaults]` | Optional factory overrides (`node_id`, `pole_pairs`, PID gains, LPF time constants) | [Actuators & Motors](/actuators/) |
 | `[kinematics]` | Optional gear ratio and transmission presets | [Actuators & Motors](/actuators/) |
+
+---
+
+## BareBoot-Only Model & Safe Inference
+
+`bare-bsp` standardizes on the **BareBoot** 16 KiB bootloader layout (`app_origin = 0x08004000`, 16 KiB ping-pong NVM, 8 KiB CommitStore) whenever a bootloader is enabled. Legacy `bootloader.type` and `alt_i2c_peripheral` fields have been removed.
+
+| Field | Inference / Requirement |
+| :--- | :--- |
+| `[bootloader] enabled` | Auto-inferred `true` if any `[communication ...]` sets `bootloader: true`; otherwise `false`. |
+| `[bootloader] mailbox_address` | Auto-inferred as `ram_origin + ram_size - 8` (e.g. `0x20007FF8` for 32 KiB STM32H5/G4). |
+| `[bootloader] status_led` | Auto-inferred from `board.status_leds[0]`. |
+| `[gate_driver] topology` | Auto-inferred from `type`: `drv8411a` -> `h_bridge`; `drv8311`, `drv8316`, `generic_3pwm`, `generic_6pwm` -> `half_bridge`. |
+| `[safety]` | **Required section** with **mandatory `max_voltage`** (V). `max_current` defaults to `5.0` A, `temp_limit_mosfet` defaults to `85.0` C. Velocity limit accepts either `max_velocity` (RPM) or `max_velocity_rad` (rad/s), defaulting to `200.0` rad/s. |
+| `[defaults]` | **Optional section**. Omit entirely for safe defaults, or override only the fields that differ (`node_id`, `pole_pairs`, `voltage_limit`, `current_limit`, `velocity_limit`, PID/LPF gains). |
 
 ---
 
@@ -49,40 +64,23 @@ status_leds: PC14, PB8
 
 [communication uart1]
 bootloader: true
-alt_i2c_peripheral: I2C1
 tx_pin: PB6
 rx_pin: PB7
 bitrate: 250000
 
-[bootloader]
-type: katapult
-mailbox_address: 0x20007FF8
+# [bootloader] is omitted: enabled=true, mailbox_address=0x20007FF8, status_led=PC14 are auto-inferred
 
 [safety]
-max_voltage_v: 12.6
-max_current_a: 5.0
-max_velocity_rad_s: 200.0
-temp_limit_mosfet_c: 85.0
+max_voltage: 12.6
+max_current: 5.0
+max_velocity_rad: 200.0
+temp_limit_mosfet: 85.0
 
 [defaults]
-node_id: 1
-pole_pairs: 7
-voltage_limit: 6.0
-current_limit: 2.0
-velocity_limit: 100.0
-pid_velocity_p: 0.25
-pid_velocity_i: 3.5
-pid_velocity_d: 0.001
-pid_velocity_output_ramp: 100.0
 pid_angle_p: 25.0
-pid_angle_i: 0.0
-pid_angle_d: 0.05
-lpf_velocity_tf: 0.015
-lpf_angle_tf: 0.0
 
 [gate_driver]
 type: drv8311
-topology: half_bridge
 pwm_pin: PB5, PA9, PA8
 en_pin: PB1, PB0, PA7
 sleep_pin: PB15

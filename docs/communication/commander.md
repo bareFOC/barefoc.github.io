@@ -204,3 +204,28 @@ assert_eq!(value, -12.345);
 | `barefoc_commander::parse_f32` | $\approx 380\ \text{bytes}$ | **Zero ($0\ \text{bytes}$)** | 64-bit mantissa scaled to `f32` |
 
 By replacing `FromStr` with `parse_f32`, applications reclaim over **14 KiB** of flash storage with identical setpoint accuracy.
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Declare a `[communication uart*]` port (optionally with `bootloader: true` for BareBoot hand-off):
+
+```ini
+[communication uart1]
+bootloader: true
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 250000
+```
+
+### Expert: `barefoc-core` Rust
+
+```rust,no_run
+use barefoc_commander::SmartServoCommander;
+
+let mut commander = SmartServoCommander::new();
+commander.process(&mut uart_stream, &mut table);
+```

@@ -59,3 +59,21 @@ let mut encoder = Esp32PcntSensor::new(pcnt_unit, pin_a, pin_b, 1024);
 ## 2. Software Encoder Fallback (`barefoc::sensors::Encoder`)
 
 For microcontrollers lacking free hardware encoder timer channels, BareFOC includes `barefoc::sensors::Encoder` which updates position counters via external GPIO edge interrupts (`EXTI`).
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[sensor motor]
+type: encoder
+pin_a: PA0
+pin_b: PA1
+cpr: 4096
+```
+
+### Expert: `barefoc-core` Rust
+
+Bind `Stm32Encoder` (hardware QEI timer), `Esp32PcntSensor`, or `barefoc_core::sensors::Encoder` directly as shown above.

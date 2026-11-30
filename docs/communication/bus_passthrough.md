@@ -224,6 +224,30 @@ implementations. No test requires hardware.
 
 ---
 
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Declare the downstream bus (`i2c1`) and upstream host link (`uart1` / USB) in `barefoc.cfg` on the passthrough bridge board:
+
+```ini
+[communication uart1]
+tx_pin: PA9
+rx_pin: PA10
+bitrate: 115200
+
+[communication i2c1]
+role: master
+scl_pin: PB6
+sda_pin: PB7
+```
+
+### Expert: `barefoc-core` Rust
+
+Bind `barefoc_passthrough` to your `embedded_io` USB/USART stream and `embedded_hal::i2c::I2c` master directly in custom flight-controller firmware.
+
+---
+
 ## Related pages
 
 - [Master Controller SDK](/tools/master/)

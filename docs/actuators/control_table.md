@@ -479,4 +479,28 @@ All active communication transports (MultiBus, Fibre, Commander, RTT) route regi
 - **Hands-Free Bootloader Entry**: Writing `0x01` to Register `0x0B` (`CMD_REBOOT_BOOTLOADER`) disarms PWM, writes the cross-reset SRAM cookie (`0x5984E3FA6CA1589B`), and executes warm reset into BareBoot.
 - **Autonomous Flash Persistence**: Writing `0x55` to Register `0x123` (`REG_SAVE_CONFIG_CMD`) commits the non-volatile EEPROM section to flash.
 
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Seed the control table's compile-time defaults and safety bounds via `[safety]` and optional `[defaults]` (only override fields that differ from safe defaults):
+
+```ini
+[safety]
+max_voltage: 12.6
+max_current: 5.0
+max_velocity_rad: 200.0
+temp_limit_mosfet: 85.0
+
+[defaults]
+node_id: 1
+pid_angle_p: 25.0
+```
+
+### Expert: `barefoc-core` Rust
+
+Construct and mutate `ControlTable` directly in custom firmware via `barefoc_core::control_table::ControlTable::new()`.
+
 

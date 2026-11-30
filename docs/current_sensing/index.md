@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Current Sensing"
-nav_order: 11
+parent: "Supported Hardware"
+nav_order: 3
 has_children: true
 permalink: /current_sensing/
 ---

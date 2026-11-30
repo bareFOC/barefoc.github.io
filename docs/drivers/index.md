@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Drivers & Inverters"
-nav_order: 10
+parent: "Supported Hardware"
+nav_order: 1
 has_children: true
 permalink: /drivers/
 ---

@@ -98,3 +98,21 @@ if rx_id == CAN_ID_REBOOT_BOOTLOADER && decode_can_reboot_frame(&rx_payload) {
     bootloader.enter_bootloader();
 }
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[communication fdcan1]
+tx_pin: PB9
+rx_pin: PB8
+can_enable_pin: PC13
+bitrate: 1000000
+```
+
+### Expert: `barefoc-core` Rust
+
+Encode/decode deterministic 8-byte CAN frames with `barefoc_core::communication::can` as shown above.

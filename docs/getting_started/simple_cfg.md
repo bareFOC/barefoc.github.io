@@ -29,20 +29,15 @@ rx_pin: PB8
 bitrate: 1000000
 
 [safety]
-max_voltage_v: 24.0
-max_current_a: 8.0
-max_velocity_rad_s: 100.0
+max_voltage: 24.0
+max_current: 8.0
+max_velocity_rad: 100.0
 
 [defaults]
-node_id: 1
-pole_pairs: 7
-voltage_limit: 6.0
-current_limit: 2.0
 velocity_limit: 50.0
 
 [gate_driver]
 type: drv8316
-topology: half_bridge
 high_pwm_pin: PA10, PA9, PA8
 low_pwm_pin: PB15, PB14, PB13
 cs_pin: !PC4

@@ -50,3 +50,37 @@ let mut drv = DRV8311::new(spi_device, nsleep_pin, SpiMode::Mode24Bit);
 drv.wake();
 drv.clear_faults();
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Specialized smart gate drivers (`drv8311`, `drv8316`, `drv8411a`) auto-infer `topology` (`half_bridge` for `drv8311`/`drv8316`; `h_bridge` for `drv8411a`):
+
+```ini
+[gate_driver]
+type: drv8316
+high_pwm_pin: PA10, PA9, PA8
+low_pwm_pin: PB15, PB14, PB13
+cs_pin: !PC4
+spi_bus: SPI3
+spi_sck_pin: PB3
+spi_mosi_pin: PB5
+spi_miso_pin: PB4
+```
+
+### Expert: `barefoc-core` Rust
+
+Use `drv83xx-rs` directly for custom register-level configuration of CSA gain, slew rate, and fault diagnostics:
+
+```rust,no_run
+use drv83xx_rs::drv8316::{DRV8316, CsaGain, PwmMode};
+
+let mut drv = DRV8316::new(spi_device, nsleep_pin);
+drv.init();
+drv.set_pwm_mode(PwmMode::Mode6xPwm);
+drv.set_csa_gain(CsaGain::Gain300mV_A);
+drv.enable();
+```

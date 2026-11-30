@@ -18,6 +18,24 @@ Smart gate drivers and modern monolithic H-bridge ICs often include integrated c
 - **Proportional Voltage Output**: Generates an analog voltage directly proportional to instantaneous phase current.
 - **`CurrentMirrorSense`**: BareFOC provides the `CurrentMirrorSense` struct in `barefoc-drivers` to normalize current mirror voltage curves directly into the standard `CurrentSense` trait.
 
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+For drivers with integrated `IPROPI` current mirrors (such as `drv8411a`), configure `current_sense: lowside`, ADC pins, and `ripropi_ohms` directly in `[gate_driver]`:
+
+```ini
+[gate_driver]
+type: drv8411a
+high_pwm_pin: PA9, PA8, PA6, PA15
+low_pwm_pin: PB0, PB15, PA7, PB5
+current_sense: lowside
+current_adc_pin: PA5, PA3, PA4, PA2
+ripropi_ohms: 1000.0
+```
+
+### Expert: `barefoc-core` Rust
+
 ```rust,no_run
 use barefoc_drivers::dc::current_mirror::CurrentMirrorSense;
 

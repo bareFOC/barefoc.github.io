@@ -162,3 +162,31 @@ if cur_ma > 600.0 && motors[i].enabled != 0 {
 - **Sub-2 ms Intervention**: Current sensing runs inside the 1 ms control interrupt loop. An overcurrent event triggers immediate motor disarming and zero-duty output within at most 2 loop cycles (< 2 ms).
 - **High-Impedance Coast**: The bridge is placed in Coast mode rather than active brake mode, preventing regenerative overvoltage back into the DC power rail.
 - **Visual & Register Signaling**: The active fault sets `error_flags::OVERCURRENT` in register `0x140` (`HARDWARE_ERROR_STATUS`) and illuminates the active-low red error LED.
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Declare the target bus, mandatory `[safety] max_voltage`, and optional `[defaults] node_id`:
+
+```ini
+[communication i3c2]
+bootloader: true
+scl_pin: PB3
+sda_pin: PB4
+bitrate: 1000000
+address: 0x40
+
+[safety]
+max_voltage: 6.0
+max_current: 2.0
+
+[defaults]
+node_id: 64
+```
+
+### Expert: `barefoc-core` Rust
+
+Implement the 1 ms overcurrent trip and `SHARED_CONTROL_TABLE` fault flagging directly as shown in the loop snippet above.

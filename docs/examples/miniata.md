@@ -86,6 +86,54 @@ On cold boot, the firmware inspects Sector 15. If valid, calibration parameters 
 
 ---
 
+## Board Manifest (`barefoc.cfg`)
+
+`examples/miniata/barefoc.cfg` uses `bare-bsp` safe inference (`bootloader.enabled`, `mailbox_address`, `status_led`, `gate_driver.topology`, and `[defaults]` are inferred when omitted):
+
+```ini
+[board]
+name: miniata-stm32h5
+description: Miniata Ultra-Compact Integrated FOC Actuator (STM32H503KB)
+mcu: stm32h503kbu6
+status_leds: PC14, PB8
+
+[communication uart1]
+bootloader: true
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 250000
+
+[safety]
+max_voltage: 12.6
+max_current: 5.0
+max_velocity_rad: 200.0
+temp_limit_mosfet: 85.0
+
+[defaults]
+pid_angle_p: 25.0
+
+[gate_driver]
+type: drv8311
+pwm_pin: PB5, PA9, PA8
+en_pin: PB1, PB0, PA7
+sleep_pin: PB15
+fault_pin: ^!PB12
+
+[sensor motor]
+type: mt6701_ssi
+bus: SPI2
+clk_pin: PA12
+data_pin: PA15
+cs_pin: !PA11
+
+[sensor output]
+type: mt6701_ssi
+bus: SPI2
+cs_pin: !PC15
+```
+
+---
+
 ## Building and Flashing
 
 ### Standalone Build (Origin 0x08000000)
@@ -101,9 +149,9 @@ Flash directly with probe-rs over SWD:
 BAREFOC_BOARD=examples/miniata/barefoc.cfg cargo run --release --target thumbv8m.main-none-eabihf --features stm32h5
 ```
 
-### Katapult / BareBoot Relocated Build (Origin 0x08002000)
+### BareBoot Relocated Build (Origin 0x08004000)
 
-When operating behind a resident Katapult or BareBoot bootloader occupying sector 0:
+When operating behind a resident 16 KiB BareBoot bootloader occupying sectors 0–1:
 
 ```sh
 cd bareFOC

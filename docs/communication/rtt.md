@@ -34,3 +34,21 @@ let mut stream = RttStream::new();
 // Pass directly into Commander or logging utilities
 commander.process(&mut stream);
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+RTT telemetry and console channels are enabled automatically by the `bareFOC` runner when built with `--features defmt` (no pin declarations required in `barefoc.cfg`):
+
+```ini
+[board]
+name: microspora-stm32g4
+mcu: stm32g431cbu6
+```
+
+### Expert: `barefoc-core` Rust
+
+Wrap `barefoc_rtt::RttStream` directly in custom firmware as shown in the `embedded_io` example above.

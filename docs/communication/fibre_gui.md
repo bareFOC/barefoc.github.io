@@ -184,7 +184,7 @@ This schema exposes:
 - **`ram` Object**: `torque_enable`, `goal_position`, `goal_velocity`, `goal_current`, `present_position`, `present_velocity`, `present_current`, `present_voltage`, `present_temp`, `hardware_error_status`.
 - **RPC Functions**:
   - `save_configuration()`: Commits active EEPROM settings to on-chip Flash storage.
-  - `reboot_bootloader()`: Hands off execution to the Katapult bootloader for over-the-air firmware update.
+  - `reboot_bootloader()`: Hands off execution to the BareBoot bootloader for over-the-air firmware update.
 
 ```rust,no_run
 use barefoc_fibre::servo::{create_smart_servo_schema, create_smart_servo_endpoints, SmartServoFibreContext};
@@ -198,3 +198,20 @@ let schema_handler = Endpoint0Handler::new(schema.as_str());
 
 let mut server = FibreServer::new(&endpoints, schema_handler);
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[communication uart1]
+tx_pin: PA9
+rx_pin: PA10
+bitrate: 115200
+```
+
+### Expert: `barefoc-core` Rust
+
+Instantiate `FibreServer` and `SmartServoFibreContext` directly against `ControlTable` as shown above.

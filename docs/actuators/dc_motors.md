@@ -68,3 +68,30 @@ loop {
     dc_motor.move_motor(&mut driver, &mut sensor, &clock, target_angle_rad);
 }
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Using `drv8411a` auto-infers `topology: h_bridge` and binds the `dc_quad` runner:
+
+```ini
+[safety]
+max_voltage: 6.0
+max_current: 2.0
+max_velocity_rad: 50.0
+
+[gate_driver]
+type: drv8411a
+high_pwm_pin: PA9, PA8, PA6, PA15
+low_pwm_pin: PB0, PB15, PA7, PB5
+current_sense: lowside
+current_adc_pin: PA5, PA3, PA4, PA2
+ripropi_ohms: 1000.0
+```
+
+### Expert: `barefoc-core` Rust
+
+Instantiate `DCDriver2PWM` and `DCMotor` directly as shown in the Rust example above.

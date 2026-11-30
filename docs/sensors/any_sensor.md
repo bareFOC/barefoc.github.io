@@ -120,3 +120,29 @@ let encoder = Stm32Encoder::new(tim3, ch1_pin, ch2_pin, 1000);
 any_sensor.switch_variant(AnySensor::from_encoder(encoder));
 assert_eq!(any_sensor.sensor_type(), Some(SensorType::EncoderQei));
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Declare multiple `[sensor <name>]` sections in `barefoc.cfg` and `bare-bsp` binds each axis to an `AnySensor` slot automatically:
+
+```ini
+[sensor motor]
+type: mt6701_ssi
+bus: SPI2
+clk_pin: PA12
+data_pin: PA15
+cs_pin: !PA11
+
+[sensor output]
+type: mt6701_ssi
+bus: SPI2
+cs_pin: !PC15
+```
+
+### Expert: `barefoc-core` Rust
+
+Construct and swap `AnySensor` variants directly in firmware code as shown in the runtime switching example above.

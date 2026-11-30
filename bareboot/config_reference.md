@@ -97,18 +97,17 @@ Configures boot window, NVM preservation, and soft-reset mailbox (safe startup p
 ```ini
 [bootloader]
 enabled: true
-#   Whether the application links behind a bootloader slot. Default: true.
-type: bareboot
-#   Bootloader type: bareboot or katapult. Default: bareboot.
+#   Whether the application links behind a BareBoot 16 KiB slot (app_origin = 0x08004000).
+#   Auto-inferred true if any [communication] sets bootloader: true.
 boot_window_ms: 250
 #   Startup wait window before auto-booting the application (ms). Default: 250.
 preserve_nvm: true
 #   Whether flashing preserves the application NVM sectors. Default: true.
 status_led: !PA1
 #   Optional Klipper-style single status LED pin (!<PIN> for active-low,
-#   <PIN> for active-high). Omit if no status LED is attached (zero-cost no-op).
-mailbox_address: 0x20007FE0
-#   SRAM address of the soft-reset / boot-loop mailbox. Optional.
+#   <PIN> for active-high). Auto-inferred from board.status_leds[0] if omitted.
+mailbox_address: 0x20007FF8
+#   SRAM address of the soft-reset mailbox. Auto-inferred as ram_origin + ram_size - 8 if omitted.
 mailbox_magic: 0x5984E3FA6CA1589B
 #   64-bit magic signature requesting bootloader entry. Optional.
 ```

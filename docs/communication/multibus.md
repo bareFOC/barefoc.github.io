@@ -348,5 +348,28 @@ To flash one servo on a populated bus without disturbing sibling servos, `flash_
 - **Unified `SafetySupervisor` (`bareFOC::safety`)**: Evaluates soft travel limits (pre-drive clamping), kinematic stall with startup/reversal breakaway grace (distinguishing heavy moving loads from hard-stop/gear-slip stalls), enable-edge target step guard (`max_enable_step_rad`), single-tick angle jump guard (`max_angle_jump_rad`, disarming with `SENSOR_FAULT`), sustained wrong-direction runaway guard (`runaway_timeout_ms`), `I²t` + instantaneous overcurrent, bus-voltage derating, `OVERVOLTAGE`/`UNDERVOLTAGE`/`OVERHEAT` disarm, `DRIVER_FAULT`, `SENSOR_FAULT` (`SensorStatus`), stepper `DESYNC`, and host `COMM_TIMEOUT` watchdog in `O(1)` per 1 kHz tick.
 - **Sensor Sample Validation (`Sensor::update`)**: `Sensor::update()` rejects non-finite (`NaN`/infinite), out-of-`[0, 2π)`, and faulted (`SensorStatus != Ok`) samples before updating `angle_prev` or `full_rotations`, preventing transient bus glitches from corrupting multi-turn wrap counts.
 
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[communication i3c2]
+bootloader: true
+scl_pin: PB3
+sda_pin: PB4
+bitrate: 1000000
+address: 0x40
+```
+
+### Expert: `barefoc-core` Rust
+
+```rust,no_run
+use barefoc_multibus::{RegMap, simplefoc_profile};
+
+let map = RegMap::new(simplefoc_profile(&mut bridge));
+```
+
 
 

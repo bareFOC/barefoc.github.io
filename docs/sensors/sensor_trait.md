@@ -102,3 +102,29 @@ flowchart LR
 
 - **`SensorBusControl`**: Inspects and reconfigures sensor bus clock frequency (`bus_frequency_hz`, `set_bus_frequency_hz`) and recovers stuck bus states (`recover_bus`). Implemented on STM32H5/G4 via `barefoc_stm32::Stm32I2cBusControl` (which updates `TIMINGR` with `PE=0/1` sequencing and provides `probe_max_frequency_hz`).
 - **`SensorRuntimeConfig`**: Reads and applies portable `SensorConfig` (`range`, `averaging`, `power_mode`, `crc_enabled`, `glitch_filter`) in-place via `sensor_config` and `apply_sensor_config`. Implemented by `tmag_rs::barefoc::Tmag5273Sensor` (backed by `Tmag5273::reconfigure` and per-field setters) and `mt6xxx_rs::Mt6701`.
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[sensor motor]
+type: mt6701_ssi
+bus: SPI2
+clk_pin: PA12
+data_pin: PA15
+cs_pin: !PA11
+```
+
+### Expert: `barefoc-core` Rust
+
+```rust,no_run
+use barefoc_core::traits::sensor::Sensor;
+
+fn read_rotor<S: Sensor>(sensor: &mut S) -> (f32, f32) {
+    sensor.update();
+    (sensor.get_angle(), sensor.get_velocity())
+}
+```

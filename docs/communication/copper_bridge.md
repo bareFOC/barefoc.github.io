@@ -219,6 +219,30 @@ conversion, capacity error propagation and emergency disarm.
 
 ---
 
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Each downstream actuator node declares its bus address and optional `[defaults] node_id`:
+
+```ini
+[communication i3c2]
+bootloader: true
+scl_pin: PB3
+sda_pin: PB4
+bitrate: 1000000
+address: 0x40
+
+[defaults]
+node_id: 64
+```
+
+### Expert: `barefoc-core` Rust
+
+Connect `cu_barefoc::CuBridge` in your Copper task graph to dispatch synchronous `INST_SYNC_WRITE` frames to `barefoc-core` actuator nodes.
+
+---
+
 ## Related pages
 
 - [Master Controller SDK](/tools/master/)

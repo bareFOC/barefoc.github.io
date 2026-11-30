@@ -98,3 +98,26 @@ let sensor = Tmag5273Sensor::new(driver);
 ```
 
 When `crc_enabled` is `true`, `Tmag5273` appends the TI TMAG5273 CRC-8 byte (`0x07` polynomial, `0xFF` init) to register writes and verifies the trailing CRC-8 byte on `read_register`, `read_registers`, and `read_angle`, returning `Error::CrcMismatch` on bus corruption so `Tmag5273Sensor` preserves its last valid angle.
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[communication spi1]
+role: master
+sck_pin: PA5
+miso_pin: PA6
+mosi_pin: PA7
+
+[sensor motor]
+type: mt6701
+bus: spi1
+cs_pin: !PA4
+```
+
+### Expert: `barefoc-core` Rust
+
+Construct `Mt6701`, `MagneticSensorSPI`, or `Tmag5273Sensor` directly against `embedded-hal` SPI/I2C traits as shown in the driver sections above.

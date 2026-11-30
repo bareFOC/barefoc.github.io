@@ -10,7 +10,7 @@ permalink: /platforms/bootloader/
 
 Compact robotics actuators often lack physical reset buttons, tactile switches, or exposed SWD programming headers once mechanically enclosed.
 
-The `barefoc::traits::bootloader` module and `barefoc-stm32` HAL drivers coordinate hands-free over-the-air (OTA) bootloader hand-offs between running application firmware and embedded recovery bootloaders (such as **Katapult** or **BareBoot**) using persistent SRAM mailbox tokens.
+The `barefoc::traits::bootloader` module and `barefoc-stm32` HAL drivers coordinate hands-free over-the-air (OTA) bootloader hand-offs between running application firmware and **BareBoot** (the standard 16 KiB recovery bootloader at `0x0800_0000`, `app_origin = 0x0800_4000`) using persistent SRAM mailbox tokens.
 
 ---
 

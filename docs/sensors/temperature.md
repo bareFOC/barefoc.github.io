@@ -188,3 +188,30 @@ A zone violation sets the zone flag, the aggregate flag, and clears `REG_TORQUE_
 | `LT M <deg>` / `LT W <deg>` / `LT TW <deg>` | Set motor winding limit |
 
 `LT` accepts values in $(0, 200]\,^\circ\mathrm{C}$; out-of-range or malformed arguments return an error string. The MultiBus `control_table_profile` exposes the thermal telemetry as read-only registers and the limits as read/write registers at the canonical 16-bit offsets listed above. A register pointer is latched as two big-endian bytes (`[ptr_hi, ptr_lo]`), so a host addresses `0x16A` directly; read/write payloads are little-endian and the pointer auto-increments across bytes. See [MultiBus](/communication/multibus/) for the wire protocol.
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Set the MOSFET thermal trip threshold in `[safety]` using the unitless `temp_limit_mosfet` key (deg C; defaults to `85.0` if omitted):
+
+```ini
+[safety]
+max_voltage: 12.6
+temp_limit_mosfet: 85.0
+```
+
+### Expert: `barefoc-core` Rust
+
+```rust,no_run
+use barefoc_core::control_table::ThermalReadings;
+
+let readings = ThermalReadings {
+    mosfet_c: 42.5,
+    motor_c: 55.0,
+    mcu_c: 38.0,
+};
+table.evaluate_errors_zones(phase_current, vbus, readings);
+```

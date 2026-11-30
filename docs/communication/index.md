@@ -77,12 +77,11 @@ flowchart TD
 
 ## Configuring Host & Peripheral Buses in `barefoc.cfg`
 
-Declare `[communication <name>]` sections for host links (`uart1`, `i2c1`, `i3c2`, `fdcan1`) and internal sensor/driver buses (`spi1`, `i2c2`). Marking `bootloader: true` designates the port for BareBoot / Katapult hand-off:
+Declare `[communication <name>]` sections for host links (`uart1`, `i2c1`, `i3c2`, `fdcan1`) and internal sensor/driver buses (`spi1`, `i2c2`). Marking `bootloader: true` designates the port for BareBoot hand-off and auto-infers `[bootloader] enabled = true`:
 
 ```ini
 [communication uart1]
 bootloader: true
-alt_i2c_peripheral: I2C1
 tx_pin: PB6
 rx_pin: PB7
 bitrate: 250000

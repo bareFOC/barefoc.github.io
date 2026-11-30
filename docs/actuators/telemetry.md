@@ -168,3 +168,28 @@ assert!(!table.torque_enable());
 ```
 
 See the [Control Table reference](/actuators/control_table/) for the complete legacy map and [MultiBus](/communication/multibus/) for the transport framing.
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+Enable bus voltage and phase current telemetry by declaring `vbus_adc_*` in `[board]` and `current_sense` in `[gate_driver]`:
+
+```ini
+[board]
+name: telemetry-node
+mcu: stm32g431cbu6
+vbus_adc_peripheral: ADC1
+vbus_adc_pin: PB11
+vbus_divider_scale: 11.0
+
+[safety]
+max_voltage: 24.0
+max_current: 8.0
+```
+
+### Expert: `barefoc-core` Rust
+
+Update `ControlTable` power, energy, and watchdog channels directly as shown in the snippet above.

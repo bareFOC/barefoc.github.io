@@ -63,3 +63,35 @@ pub trait StepperDriver: FOCDriver {
     fn set_pwm(&mut self, u_a: f32, u_b: f32);
 }
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+When using the declarative runner, `bare-bsp` synthesizes the `FOCDriver` / `BLDCDriver` implementation from `[gate_driver]` and enforces `[safety] max_voltage`:
+
+```ini
+[safety]
+max_voltage: 12.6
+
+[gate_driver]
+type: drv8311
+pwm_pin: PB5, PA9, PA8
+en_pin: PB1, PB0, PA7
+sleep_pin: PB15
+```
+
+### Expert: `barefoc-core` Rust
+
+Implement `FOCDriver` and `BLDCDriver` directly when writing custom firmware against `barefoc-core`:
+
+```rust,no_run
+use barefoc_core::traits::{BLDCDriver, FOCDriver, PhaseState};
+
+fn apply_coast<D: BLDCDriver>(driver: &mut D) {
+    driver.set_phase_state(PhaseState::PhaseOff, PhaseState::PhaseOff, PhaseState::PhaseOff);
+    driver.disable();
+}
+```

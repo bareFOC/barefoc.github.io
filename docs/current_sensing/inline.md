@@ -27,7 +27,22 @@ Inverter Phase A ────[ Shunt Resistor ]────► Motor Winding A
 
 ---
 
-## Rust Usage:
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[gate_driver]
+type: generic_3pwm
+pwm_pin: PA8, PA9, PA10
+current_sense: inline
+current_adc_pin: PA0, PA1
+shunt_ohms: 0.010
+csa_gain: 50.0
+```
+
+### Expert: `barefoc-core` Rust
+
 ```rust,no_run
 use barefoc_core::current_sense::inline::InlineCurrentSense;
 

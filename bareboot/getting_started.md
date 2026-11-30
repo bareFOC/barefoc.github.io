@@ -31,8 +31,6 @@ bitrate: 1000000
 address: 0x40
 
 [bootloader]
-enabled: true
-type: bareboot
 boot_window_ms: 250
 preserve_nvm: true
 status_led: !PA1

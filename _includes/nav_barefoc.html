@@ -22,13 +22,15 @@
               <ul class="navigation-list-child-list {% if section_open %}nav-expanded{% else %}nav-collapsed{% endif %}" style="list-style-type: none;">
                 {%- for child in children_list -%}
                   {%- unless child.url contains '/bareboot/' -%}
-                  <li class="navigation-list-item child-list" data-url="{{ child.url }}">
-                    <a href="{{ child.url | absolute_url }}" class="navigation-list-link">{{ child.title }}</a>
-                    
-                    {%- if child.has_children -%}
-                      {%- assign grand_children_list = pages_list | where: "parent", child.title -%}
-                      {%- assign sub_open = false -%}
-                      {%- if page.url == child.url or page.parent == child.title -%}{%- assign sub_open = true -%}{%- endif -%}
+                  {%- if child.has_children -%}
+                    {%- assign grand_children_list = pages_list | where: "parent", child.title -%}
+                    {%- assign sub_open = false -%}
+                    {%- if page.url == child.url or page.parent == child.title -%}{%- assign sub_open = true -%}{%- endif -%}
+                    <li class="navigation-list-item child-list{% if sub_open %} active{% endif %}" data-url="{{ child.url }}">
+                      <div class="nav-item-row">
+                        <a href="{{ child.url | absolute_url }}" class="navigation-list-link">{{ child.title }}</a>
+                        <button type="button" class="nav-collapse-btn" aria-expanded="{{ sub_open }}" aria-label="Toggle {{ child.title }}"></button>
+                      </div>
                       <ul class="navigation-list-child-list {% if sub_open %}nav-expanded{% else %}nav-collapsed{% endif %}" style="list-style-type: none;">
                         {%- for grand_child in grand_children_list -%}
                           <li class="navigation-list-item grand-child-list" data-url="{{ grand_child.url }}">
@@ -36,8 +38,12 @@
                           </li>
                         {%- endfor -%}
                       </ul>
-                    {%- endif -%}
-                  </li>
+                    </li>
+                  {%- else -%}
+                    <li class="navigation-list-item child-list" data-url="{{ child.url }}">
+                      <a href="{{ child.url | absolute_url }}" class="navigation-list-link">{{ child.title }}</a>
+                    </li>
+                  {%- endif -%}
                   {%- endunless -%}
                 {%- endfor -%}
               </ul>

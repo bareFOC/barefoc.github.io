@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Sensors & Encoders"
-nav_order: 9
+parent: "Supported Hardware"
+nav_order: 2
 has_children: true
 permalink: /sensors/
 ---

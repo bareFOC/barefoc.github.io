@@ -80,3 +80,35 @@ tmag.init();
 tmag.update();
 let shaft_angle = tmag.get_angle();
 ```
+
+---
+
+## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+
+### Simple: `barefoc.cfg`
+
+```ini
+[communication i2c1]
+role: master
+scl_pin: PB6
+sda_pin: PB7
+
+[sensor rotor]
+type: tmag5273
+bus: i2c1
+motor: 0
+```
+
+Or for digital 3-phase Hall latches:
+
+```ini
+[sensor rotor]
+type: hall
+pin_a: PA0
+pin_b: PA1
+pin_c: PA2
+```
+
+### Expert: `barefoc-core` Rust
+
+Instantiate `HallSensor` or `TMAG5273` directly via `barefoc_core::sensors::hall::HallSensor` or `tmag_rs::TMAG5273` as shown above.
