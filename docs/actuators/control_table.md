@@ -252,7 +252,7 @@ The ASCII `SmartServoCommander` exposes the legacy thermal queries `TM` (MOSFET 
 The Control Table provides zero-allocation (`#![no_std]`) accessors for multi-axis configurations:
 
 ```rust,no_run
-use barefoc::control_table::ControlTable;
+use barefoc_core::control_table::ControlTable;
 
 let mut table = ControlTable::new();
 
@@ -298,8 +298,8 @@ All board and joint names are stored as fixed 15-byte slices. When setting names
 `ActuatorAssembly` synchronizes joint identifiers and addresses directly with `ControlTable`:
 
 ```rust,no_run
-use barefoc::kinematics::assembly::ActuatorAssembly;
-use barefoc::control_table::ControlTable;
+use barefoc_core::kinematics::assembly::ActuatorAssembly;
+use barefoc_core::control_table::ControlTable;
 
 let mut assembly = ActuatorAssembly::<4, 4>::new();
 let mut table = ControlTable::new();
@@ -376,9 +376,9 @@ flowchart TD
 ```
 
 ```rust,no_run
-use barefoc::control_table::ControlTable;
-use barefoc::motor::bldc::BLDCMotor;
-use barefoc::motor::enums::FOCMotorStatus;
+use barefoc_core::control_table::ControlTable;
+use barefoc_core::motor::bldc::BLDCMotor;
+use barefoc_core::motor::enums::FOCMotorStatus;
 
 // 1. Hydrate from ControlTable
 motor.hydrate_from_control_table(&table, 0);
@@ -450,7 +450,7 @@ flowchart TD
 The `barefoc_app!` macro and `UnifiedTransportBridge` reduce board setup boilerplate from over 1,000 lines of manual Embassy code to under 25 lines of clean, declarative Rust.
 
 ```rust,no_run
-use barefoc::barefoc_app;
+use barefoc_core::barefoc_app;
 
 barefoc_app! {
     driver: {

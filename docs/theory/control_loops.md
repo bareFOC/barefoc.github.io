@@ -77,7 +77,7 @@ u[k] &= \text{clamp\_ramp}(u_{\text{raw}}, u[k-1], \text{ramp\_limit} \cdot \Del
 
 ### Rust Usage:
 ```rust
-use barefoc::common::pid::PIDController;
+use barefoc_core::common::pid::PIDController;
 
 let mut pid = PIDController::new();
 pid.P = 0.1;
@@ -109,7 +109,7 @@ $$\alpha = \frac{\Delta t}{T_f + \Delta t}$$
 
 ### Rust Usage:
 ```rust
-use barefoc::common::lowpass_filter::LowPassFilter;
+use barefoc_core::common::lowpass_filter::LowPassFilter;
 
 let mut lpf = LowPassFilter::new();
 lpf.Tf = 0.005; // 5 millisecond time constant

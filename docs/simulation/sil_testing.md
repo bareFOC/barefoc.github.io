@@ -16,8 +16,8 @@ permalink: /simulation/sil_testing/
 
 ```rust,no_run
 use barefoc_sim::{MotorParams, SimClock, SimRunner};
-use barefoc::motor::enums::MotionControlType;
-use barefoc::motor::base::FOCMotor;
+use barefoc_core::motor::enums::MotionControlType;
+use barefoc_core::motor::base::FOCMotor;
 
 #[test]
 fn test_velocity_convergence() {

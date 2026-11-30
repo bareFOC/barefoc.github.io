@@ -27,12 +27,12 @@ A BareFOC application connects three primary hardware components via Rust traits
 #![no_std]
 #![no_main]
 
-use barefoc::motor::bldc::BLDCMotor;
-use barefoc::motor::enums::MotionControlType;
-use barefoc::motor::base::FOCMotor;
-use barefoc::traits::driver::BLDCDriver;
-use barefoc::traits::sensor::Sensor;
-use barefoc::traits::Clock;
+use barefoc_core::motor::bldc::BLDCMotor;
+use barefoc_core::motor::enums::MotionControlType;
+use barefoc_core::motor::base::FOCMotor;
+use barefoc_core::traits::driver::BLDCDriver;
+use barefoc_core::traits::sensor::Sensor;
+use barefoc_core::traits::Clock;
 
 /// Main motor control task
 pub fn motor_task<D, S, C>(driver: &mut D, sensor: &mut S, clock: &C) -> !

@@ -110,7 +110,7 @@ let node_id = uid.derive_bus_node_id(0x10, 32);
 ### STM32 (`barefoc-stm32`)
 
 ```rust
-use barefoc::traits::HardwareUid;
+use barefoc_core::traits::HardwareUid;
 use barefoc_stm32::Stm32Uid;
 
 let uid = Stm32Uid::new();
@@ -122,7 +122,7 @@ let len = uid.format_hex(&mut hex);
 ### RP2350 (`barefoc-rp`)
 
 ```rust
-use barefoc::traits::HardwareUid;
+use barefoc_core::traits::HardwareUid;
 use barefoc_rp::Rp2350Uid;
 
 let uid = Rp2350Uid::new();
@@ -133,7 +133,7 @@ let bytes = uid.uid_bytes(); // Bytes 0..8 valid, bytes 8..12 zero-padded
 ### ESP32 (`barefoc-esp32`)
 
 ```rust
-use barefoc::traits::HardwareUid;
+use barefoc_core::traits::HardwareUid;
 use barefoc_esp32::Esp32Uid;
 
 let uid = Esp32Uid::new();
@@ -144,7 +144,7 @@ let mac = uid.mac_bytes(); // 6-byte EUI-48 base MAC
 ### CH32 RISC-V (`barefoc-ch32`)
 
 ```rust
-use barefoc::traits::HardwareUid;
+use barefoc_core::traits::HardwareUid;
 use barefoc_ch32::Ch32Uid;
 
 let uid = Ch32Uid::new();

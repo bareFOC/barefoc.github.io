@@ -21,7 +21,7 @@ For a comprehensive feature breakdown, SimpleFOC parity matrix, and BareFOC-excl
 | Path | Best For | What You Write | How It Works |
 |---|---|---|---|
 | **Simple: Declarative `barefoc.cfg`** | Bringing up supported/custom PCBs, tuning motors, multi-axis actuators | One Klipper-style `barefoc.cfg` file (no Rust code) | `bareFOC/build.rs` + `bareConfig` synthesize `memory.x`, pinouts, and timers at compile time; tune live via **bareConfig** |
-| **Expert: Custom Rust (`barefoc-core`)** | Writing custom control loops, bespoke state machines, or integrating FOC into your own app | `#![no_std]` Rust firmware using `BLDCMotor`, `init_foc()`, `loop_foc()`, `move_motor()` | Import `barefoc` (`barefoc-core`), `barefoc-drivers`, and `barefoc-hal` directly (analogous to Arduino SimpleFOC) |
+| **Expert: Custom Rust (`barefoc-core`)** | Writing custom control loops, bespoke state machines, or integrating FOC into your own app | `#![no_std]` Rust firmware using `BLDCMotor`, `init_foc()`, `loop_foc()`, `move_motor()` | Import `barefoc-core`, `barefoc-drivers`, and `barefoc-hal` directly (analogous to Arduino SimpleFOC) |
 
 See [Getting Started](/getting_started/) for step-by-step guides for both paths.
 
@@ -65,7 +65,7 @@ graph TD
         TABLE["barefoc::control_table<br/>Universal 512-Byte Control Table • EEPROM/RAM Partitioning"]
     end
 
-    subgraph Core ["barefoc-core (crate: barefoc — #![no_std])"]
+    subgraph Core ["barefoc-core (#![no_std])"]
         MOTOR["barefoc::motor<br/>BLDCMotor • StepperMotor • Hybrid • DCMotor"]
         MATH["barefoc::math<br/>Clarke • Park • SVPWM • SinePWM"]
         COMMON["barefoc::common<br/>PIDController • LowPassFilter • Clock"]
@@ -154,12 +154,12 @@ The following snippet demonstrates configuring a 3-phase BLDC motor with an SSI 
 #![no_std]
 #![no_main]
 
-use barefoc::motor::bldc::BLDCMotor;
-use barefoc::motor::enums::MotionControlType;
-use barefoc::motor::base::FOCMotor;
-use barefoc::traits::driver::BLDCDriver;
-use barefoc::traits::sensor::Sensor;
-use barefoc::traits::Clock;
+use barefoc_core::motor::bldc::BLDCMotor;
+use barefoc_core::motor::enums::MotionControlType;
+use barefoc_core::motor::base::FOCMotor;
+use barefoc_core::traits::driver::BLDCDriver;
+use barefoc_core::traits::sensor::Sensor;
+use barefoc_core::traits::Clock;
 
 pub fn run_foc_loop<D, S, C>(driver: &mut D, sensor: &mut S, clock: &C) -> !
 where

@@ -8,7 +8,7 @@ permalink: /examples/fishyservo/
 
 # FishyServo Reference Example (STM32H503KB)
 
-The FishyServo board (`examples/fishyservo/barefoc.cfg`) is the canonical BareFOC reference implementation for 4-axis multi-topology closed-loop brushed DC servo control, built via the unified `bareFOC` firmware runner crate (`barefoc-firmware`). It runs on the [FishyServo hardware platform](https://github.com/rambros3d/FishyServo), pairing an STM32H503KBU6 microcontroller with dual Texas Instruments DRV8411A dual H-bridge motor drivers.
+The FishyServo board (`examples/fishyservo/barefoc.cfg`) is the canonical BareFOC reference implementation for 4-axis multi-topology closed-loop brushed DC servo control, built via the unified `bareFOC` firmware runner crate (`barefoc`). It runs on the [FishyServo hardware platform](https://github.com/rambros3d/FishyServo), pairing an STM32H503KBU6 microcontroller with dual Texas Instruments DRV8411A dual H-bridge motor drivers.
 
 ---
 
@@ -126,7 +126,7 @@ Extract the raw binary image:
 
 ```sh
 arm-none-eabi-objcopy -O binary \
-  target/thumbv8m.main-none-eabihf/release/barefoc-firmware \
+  target/thumbv8m.main-none-eabihf/release/barefoc \
   examples/fishyservo/fishyservo_stm32h5_i3c.bin
 ```
 

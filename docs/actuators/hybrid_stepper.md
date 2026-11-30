@@ -25,8 +25,8 @@ The `HybridStepperMotor` struct in `barefoc::motor::hybrid_stepper` implements d
 ## Configuration Example
 
 ```rust,no_run
-use barefoc::motor::hybrid_stepper::HybridStepperMotor;
-use barefoc::motor::enums::MotionControlType;
+use barefoc_core::motor::hybrid_stepper::HybridStepperMotor;
+use barefoc_core::motor::enums::MotionControlType;
 
 let mut hybrid = HybridStepperMotor::new(50);
 

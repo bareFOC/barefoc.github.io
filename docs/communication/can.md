@@ -73,12 +73,12 @@ Administrative trigger commanding the actuator to disarm PWM and reset into Kata
 ## 3. Rust Encoding & Decoding APIs
 
 ```rust,no_run
-use barefoc::communication::can::{
+use barefoc_core::communication::can::{
     encode_can_position_frame, decode_can_position_frame,
     encode_can_telemetry_frame, decode_can_reboot_frame,
     CAN_ID_SETPOINT_BASE, CAN_ID_TELEMETRY_BASE, CAN_ID_REBOOT_BOOTLOADER,
 };
-use barefoc::control_table::ControlTable;
+use barefoc_core::control_table::ControlTable;
 
 // 1. Host encoding a setpoint frame for motor 0
 let frame_data = encode_can_position_frame(3.14159, 25.0);

@@ -77,7 +77,7 @@ i_\beta &= \frac{1}{\sqrt{3}} (i_a + 2 i_b) = \frac{1}{\sqrt{3}} i_a + \frac{2}{
 
 ### Rust Signature:
 ```rust
-use barefoc::math::clarke;
+use barefoc_core::math::clarke;
 
 let (i_alpha, i_beta) = clarke(i_a, i_b);
 ```
@@ -95,7 +95,7 @@ i_q &= -i_\alpha \sin(\theta_e) + i_\beta \cos(\theta_e)
 
 ### Rust Signature:
 ```rust
-use barefoc::math::park;
+use barefoc_core::math::park;
 
 let (i_d, i_q) = park(i_alpha, i_beta, theta_e);
 ```
@@ -113,7 +113,7 @@ V_\beta &= V_d \sin(\theta_e) + V_q \cos(\theta_e)
 
 ### Rust Signature:
 ```rust
-use barefoc::math::inv_park;
+use barefoc_core::math::inv_park;
 
 let (v_alpha, v_beta) = inv_park(v_d, v_q, theta_e);
 ```
@@ -137,7 +137,7 @@ V_c &= -\frac{1}{2} V_\alpha - \frac{\sqrt{3}}{2} V_\beta
 All trigonometric operations require angle inputs bounded within $[0, 2\pi)$. BareFOC provides a branchless normalization utility in `barefoc::math::normalize_angle`:
 
 ```rust
-use barefoc::math::normalize_angle;
+use barefoc_core::math::normalize_angle;
 
 let bounded_theta = normalize_angle(raw_angle); // Returns angle in [0, 2π)
 ```

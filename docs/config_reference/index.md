@@ -10,7 +10,7 @@ permalink: /config_reference/
 
 This document is a reference for all Klipper `.cfg` configuration sections used in BareFOC:
 
-1. **Board Hardware Configuration (`barefoc.cfg`)**: Declarative PCB definition read at compile time by `build.rs` and `bareConfig` (`bareconfig::bsp::schema`).
+1. **Board Hardware Configuration (`barefoc.cfg`)**: Declarative PCB definition read at compile time by `build.rs` and `bareConfig` (`barefoc_bsp::schema`).
 2. **Runtime Commissioning Configuration (`servo.toml`)**: Declarative joint/kinematics profile applied over MIPI I3C via `configure_fishyservo_i3c.py --config <file.toml> --save` and persisted in flash (Bank 2 Sectors 14 & 15).
 
 > **Note:** Key names and types below match `bareConfig/src/bsp/schema.rs` and `configure_fishyservo_i3c.py`. Sections marked **optional** use safe defaults or are auto-derived if omitted.
@@ -19,7 +19,7 @@ This document is a reference for all Klipper `.cfg` configuration sections used 
 
 ## Compile-Time BSP Codegen (`bareFOC/build.rs`)
 
-When building the `bareFOC` firmware runner, `bareFOC/build.rs` reads the manifest specified by `BAREFOC_BOARD` (defaulting to `examples/microspora/barefoc.cfg`) via `bareconfig::bsp::schema::parse_barefoc_cfg()` and generates three compile-time artifacts:
+When building the `bareFOC` firmware runner, `bareFOC/build.rs` reads the manifest specified by `BAREFOC_BOARD` (defaulting to `examples/microspora/barefoc.cfg`) via `barefoc_bsp::schema::parse_barefoc_cfg()` and generates three compile-time artifacts:
 
 1. **`$OUT_DIR/memory.x`**: Linker script with `FLASH`, `RAM`, and NVM sector bounds derived from `[board]` and `[memory]` (using `flash_origin` for standalone builds or `app_origin` when `bootloader = true` or `--features bootloader`).
 2. **`$OUT_DIR/bsp_generated.rs`**: Included as `crate::bsp` in `bareFOC/src/main.rs`, containing:

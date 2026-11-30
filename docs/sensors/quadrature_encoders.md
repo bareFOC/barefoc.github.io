@@ -37,7 +37,7 @@ BareFOC offloads decoding to microcontroller hardware timer quadrature decoder p
 ### STM32 Advanced & General-Purpose Timers (`barefoc-stm32`):
 ```rust,no_run
 use barefoc_stm32::encoder::Stm32Encoder;
-use barefoc::traits::sensor::Sensor;
+use barefoc_core::traits::sensor::Sensor;
 
 // Connect to hardware timer (e.g. TIM2, TIM3, TIM4) configured in encoder mode
 let mut encoder = Stm32Encoder::new(timer_channel, 1024 /* PPR */);

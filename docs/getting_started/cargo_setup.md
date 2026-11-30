@@ -19,7 +19,7 @@ In your project's `Cargo.toml`, add `barefoc` (from the `bareFOC/barefoc-core` r
 ```toml
 [dependencies]
 # Core FOC algorithms, transforms, and motor models (repo: bareFOC/barefoc-core)
-barefoc = { git = "https://github.com/bareFOC/barefoc-core", default-features = false }
+barefoc-core = { git = "https://github.com/bareFOC/barefoc-core", default-features = false }
 
 # Optional: Specialized sensors (AS5600, MT6701) and smart gate drivers (DRV8316, DRV8311)
 barefoc-drivers = { git = "https://github.com/bareFOC/barefoc-drivers", default-features = false }

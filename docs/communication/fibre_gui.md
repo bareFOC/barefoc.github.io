@@ -189,7 +189,7 @@ This schema exposes:
 ```rust,no_run
 use barefoc_fibre::servo::{create_smart_servo_schema, create_smart_servo_endpoints, SmartServoFibreContext};
 use barefoc_fibre::{Endpoint0Handler, FibreServer};
-use barefoc::control_table::ControlTable;
+use barefoc_core::control_table::ControlTable;
 
 let mut table = ControlTable::new();
 let endpoints = create_smart_servo_endpoints();

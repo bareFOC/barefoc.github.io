@@ -121,7 +121,7 @@ K[SubCommand] [JointIndex] [Value]\n
 
 ```rust,no_run
 use barefoc_commander::Commander4Axis;
-use barefoc::motor::base::NullClock;
+use barefoc_core::motor::base::NullClock;
 
 let clock = NullClock;
 let mut cmd4 = Commander4Axis::new_with_clock(&clock);

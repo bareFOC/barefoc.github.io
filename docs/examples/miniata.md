@@ -8,7 +8,7 @@ permalink: /examples/miniata/
 
 # Miniata Reference Example (STM32H503KB)
 
-The Miniata board (`examples/miniata/barefoc.cfg`) is the canonical BareFOC reference implementation for high-performance brushless DC (BLDC) Field-Oriented Control (FOC) smart servos, built via the unified `bareFOC` firmware runner crate (`barefoc-firmware`). It runs on the [Miniata robotic joint platform](https://github.com/rambros3d/Miniata), combining an STM32H503KBU6 microcontroller with a Texas Instruments DRV8311H 3-phase gate driver, dual absolute magnetic encoders, and compound reduction gearing.
+The Miniata board (`examples/miniata/barefoc.cfg`) is the canonical BareFOC reference implementation for high-performance brushless DC (BLDC) Field-Oriented Control (FOC) smart servos, built via the unified `bareFOC` firmware runner crate (`barefoc`). It runs on the [Miniata robotic joint platform](https://github.com/rambros3d/Miniata), combining an STM32H503KBU6 microcontroller with a Texas Instruments DRV8311H 3-phase gate driver, dual absolute magnetic encoders, and compound reduction gearing.
 
 ---
 
@@ -114,7 +114,7 @@ Extract the raw binary image:
 
 ```sh
 arm-none-eabi-objcopy -O binary \
-  target/thumbv8m.main-none-eabihf/release/barefoc-firmware \
+  target/thumbv8m.main-none-eabihf/release/barefoc \
   examples/miniata/miniata_stm32h5_bootloader.bin
 ```
 

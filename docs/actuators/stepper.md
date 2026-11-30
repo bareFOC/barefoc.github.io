@@ -33,9 +33,9 @@ $$\theta_e = 50 \cdot \theta_m$$
 ## Configuration Example
 
 ```rust,no_run
-use barefoc::motor::stepper::StepperMotor;
-use barefoc::motor::enums::MotionControlType;
-use barefoc::motor::base::FOCMotor;
+use barefoc_core::motor::stepper::StepperMotor;
+use barefoc_core::motor::enums::MotionControlType;
+use barefoc_core::motor::base::FOCMotor;
 
 // 1. Standard 1.8° stepper motor has 50 pole pairs (200 full steps/rev)
 let mut stepper = StepperMotor::new(50);

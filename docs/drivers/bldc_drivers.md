@@ -47,8 +47,8 @@ flowchart LR
 
 ### Rust Usage:
 ```rust,no_run
-use barefoc::drivers::bldc_3pwm::BLDCDriver3PWM;
-use barefoc::traits::driver::BLDCDriver;
+use barefoc_core::drivers::bldc_3pwm::BLDCDriver3PWM;
+use barefoc_core::traits::driver::BLDCDriver;
 
 let mut driver = BLDCDriver3PWM::new(pwm_a, pwm_b, pwm_c, Some(enable_pin));
 driver.voltage_power_supply = 12.0;

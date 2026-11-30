@@ -110,7 +110,7 @@ pub trait Transmission<const MOTORS: usize, const JOINTS: usize> {
 Models planetary gearboxes, harmonic drives, belt pulleys, and lead screws. Includes active compensation for **mechanical backlash** and **structural torsional compliance**.
 
 ```rust,no_run
-use barefoc::kinematics::transmission::LinearGear;
+use barefoc_core::kinematics::transmission::LinearGear;
 
 let gearbox = LinearGear::new(50.0)             // 50:1 reduction ratio
     .with_inverted(false)                       // Preserve direction
@@ -162,7 +162,7 @@ flowchart LR
 ```
 
 ```rust,no_run
-use barefoc::kinematics::transmission::CoupledDifferential;
+use barefoc_core::kinematics::transmission::CoupledDifferential;
 
 // Symmetric differential wrist with 10:1 bevel gear reduction
 let diff = CoupledDifferential::symmetric(10.0);
@@ -190,7 +190,7 @@ Where the Freudenstein constants are:
 $$K_1 = \frac{L_1}{L_2}, \quad K_2 = \frac{L_1}{L_4}, \quad K_3 = \frac{L_1^2 + L_2^2 - L_3^2 + L_4^2}{2 L_2 L_4}$$
 
 ```rust,no_run
-use barefoc::kinematics::transmission::{FourBarLinkage, FourBarBranch};
+use barefoc_core::kinematics::transmission::{FourBarLinkage, FourBarBranch};
 
 // Construct 4-bar linkage: L1=100mm (ground), L2=30mm (crank), L3=90mm (coupler), L4=50mm (follower)
 let linkage = FourBarLinkage::new(0.100, 0.030, 0.090, 0.050, FourBarBranch::Open);
@@ -206,7 +206,7 @@ let instantaneous_gear_ratio = linkage.jacobian_1d(crank_angle);
 When linkage geometries, non-circular cams, or tendon routings lack convenient closed-form expressions, `LutTransmission<const N: usize>` provides $\mathcal{O}(1)$ table lookups with linear interpolation:
 
 ```rust,no_run
-use barefoc::kinematics::transmission::LutTransmission;
+use barefoc_core::kinematics::transmission::LutTransmission;
 
 // 65-point empirical transmission curve over [0, π] radians
 const N: usize = 65;
@@ -244,7 +244,7 @@ pub enum DynamicTransmission<const LUT_N: usize> {
 `DynamicTransmission` implements both `Transmission<1, 1>` and `Transmission<2, 2>`, delegating forward kinematics, inverse kinematics, and Jacobian matrix evaluations with inline static pattern matching:
 
 ```rust,no_run
-use barefoc::kinematics::transmission::{
+use barefoc_core::kinematics::transmission::{
     DynamicTransmission, LinearGear, FourBarLinkage, FourBarBranch, Transmission
 };
 
@@ -305,8 +305,8 @@ Normalizing the outer position loop gain by the instantaneous transmission Jacob
 ### Actuator Integration Example:
 
 ```rust,no_run
-use barefoc::kinematics::actuator::Actuator1DOF;
-use barefoc::common::pid::PIDController;
+use barefoc_core::kinematics::actuator::Actuator1DOF;
+use barefoc_core::common::pid::PIDController;
 
 let mut actuator = Actuator1DOF::new(motor, transmission, joint_sensor, pid_position)
     .with_downsample(10); // Run outer position loop once every 10 FOC steps
@@ -359,7 +359,7 @@ pub struct TopologyConfig {
 This mapping allows any sensor channel in the assembly's sensor pool to feed any motor axis:
 
 ```rust,no_run
-use barefoc::kinematics::assembly::{ActuatorAssembly, TopologyPreset};
+use barefoc_core::kinematics::assembly::{ActuatorAssembly, TopologyPreset};
 
 let mut assembly = ActuatorAssembly::<4, 4>::new();
 
@@ -408,7 +408,7 @@ stateDiagram-v2
 ### Autonomous Limit Discovery (`AutonomousCalibrator`):
 
 ```rust,no_run
-use barefoc::kinematics::calibration::{AutonomousCalibrator, CalibrationConfig};
+use barefoc_core::kinematics::calibration::{AutonomousCalibrator, CalibrationConfig};
 
 let config = CalibrationConfig {
     sweep_velocity: 1.0,           // 1.0 rad/s safe search speed
@@ -475,7 +475,7 @@ pub struct FlashCalibrationData {
 Data integrity is protected with the standard IEEE 802.3 CRC32 polynomial (`0xEDB8_8320` reversed / `0x04C1_1DB7` forward), computed strictly over the 60 payload bytes (`0x00..=0x3B`).
 
 ```rust,no_run
-use barefoc::kinematics::calibration::storage::{FlashCalibrationData, save_to_flash, load_from_flash};
+use barefoc_core::kinematics::calibration::storage::{FlashCalibrationData, save_to_flash, load_from_flash};
 
 // 1. Prepare calibration parameters
 let mut data = FlashCalibrationData::default();
@@ -528,7 +528,7 @@ flowchart LR
 ### Rust Usage Example:
 
 ```rust,no_run
-use barefoc::kinematics::trajectory::TrapezoidalTrajectory;
+use barefoc_core::kinematics::trajectory::TrapezoidalTrajectory;
 
 // Configure profile limits: 20 rad/s max velocity, 50 rad/s² max acceleration
 let mut trajectory = TrapezoidalTrajectory::new(20.0, 50.0);
@@ -578,7 +578,7 @@ $$\theta_{\text{continuous}} = 2\pi \cdot \text{rev} + \theta_k$$
 ### Rust Usage Example:
 
 ```rust,no_run
-use barefoc::kinematics::trajectory::MultiTurnAccumulator;
+use barefoc_core::kinematics::trajectory::MultiTurnAccumulator;
 
 let mut tracker = MultiTurnAccumulator::new();
 

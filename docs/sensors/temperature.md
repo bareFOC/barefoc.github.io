@@ -42,7 +42,7 @@ flowchart LR
 The shared contract is `barefoc::traits::temperature::TemperatureSensor`:
 
 ```rust,no_run
-use barefoc::traits::temperature::TemperatureSensor;
+use barefoc_core::traits::temperature::TemperatureSensor;
 
 fn sample<S: TemperatureSensor>(sensor: &mut S) -> Result<f32, S::Error> {
     sensor.read_temperature() // degrees Celsius or a typed driver error
@@ -73,8 +73,8 @@ Two conversion models are available:
 $T_{25} = 298.15\,\mathrm{K}$. All transcendental math uses `libm::logf` and `libm::powf`; the driver is feature-gated by `barefoc-drivers/temperature`.
 
 ```rust,no_run
-use barefoc::traits::adc::AdcPin;
-use barefoc::traits::temperature::TemperatureSensor;
+use barefoc_core::traits::adc::AdcPin;
+use barefoc_core::traits::temperature::TemperatureSensor;
 use barefoc_drivers::{NtcThermistor, ThermistorModel};
 
 struct DividerPin(u16);
@@ -125,8 +125,8 @@ $$
 A non-increasing pair (`TS_CAL2 <= TS_CAL1`) indicates a corrupt calibration region and yields `f32::NAN`. The driver is enabled by the `internal-temp` feature, which the `stm32f4`, `stm32g4`, and `stm32h5` family features enable automatically.
 
 ```rust,no_run
-use barefoc::traits::adc::AdcPin;
-use barefoc::traits::temperature::TemperatureSensor;
+use barefoc_core::traits::adc::AdcPin;
+use barefoc_core::traits::temperature::TemperatureSensor;
 use barefoc_stm32::Stm32InternalTemp;
 
 struct InternalChannel(u16);

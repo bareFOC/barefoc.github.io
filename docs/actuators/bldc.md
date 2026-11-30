@@ -15,7 +15,7 @@ The `BLDCMotor` struct in `barefoc::motor::bldc` is the core controller for 3-ph
 ## Motor Parameter Configuration
 
 ```rust,no_run
-use barefoc::motor::bldc::BLDCMotor;
+use barefoc_core::motor::bldc::BLDCMotor;
 
 // Pole pairs: number of rotor magnetic pole pairs (Rotor Magnets / 2)
 let mut motor = BLDCMotor::new(7); // e.g., 14-pole drone motor
@@ -48,7 +48,7 @@ BareFOC supports multiple motion control modes configured via `motor.controller`
 | `angle_openloop` | Open-loop positioning without sensor feedback | Radians |
 
 ```rust,no_run
-use barefoc::motor::enums::MotionControlType;
+use barefoc_core::motor::enums::MotionControlType;
 
 // Select velocity mode
 motor.controller = MotionControlType::velocity;
@@ -99,7 +99,7 @@ stateDiagram-v2
 ## Real-Time Execution
 
 ```rust,no_run
-use barefoc::motor::base::FOCMotor;
+use barefoc_core::motor::base::FOCMotor;
 
 // High frequency loop (call as fast as possible, typically 10 kHz - 40 kHz)
 motor.loop_foc(driver, sensor, clock);

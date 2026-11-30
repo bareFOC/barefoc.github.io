@@ -29,7 +29,7 @@ Inverter Phase A ────[ Shunt Resistor ]────► Motor Winding A
 
 ## Rust Usage:
 ```rust,no_run
-use barefoc::current_sense::inline::InlineCurrentSense;
+use barefoc_core::current_sense::inline::InlineCurrentSense;
 
 // Shunt: 10 mOhm, CSA Gain: 50 V/V -> Total gain = 50 / 0.010 = 5000 V/A
 let mut cs = InlineCurrentSense::new(0.010, 50.0, adc_pin_a, adc_pin_b, None);

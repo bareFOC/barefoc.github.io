@@ -40,7 +40,7 @@ Space Vector PWM synthesizes the target voltage vector by selecting adjacent inv
 
 ### Rust Implementation:
 ```rust
-use barefoc::math::svpwm;
+use barefoc_core::math::svpwm;
 
 // Computes duty cycles (Ta, Tb, Tc) normalized to [0.0, 1.0]
 let (duty_a, duty_b, duty_c) = svpwm(v_alpha, v_beta, v_bus);

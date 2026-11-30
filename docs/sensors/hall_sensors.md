@@ -17,8 +17,8 @@ Hall effect sensors detect rotor magnet polarity, providing discrete or continuo
 Standard BLDC motors often feature three digital Hall sensors placed at 120° electrical intervals inside the stator slots.
 
 ```rust,no_run
-use barefoc::sensors::hall::HallSensor;
-use barefoc::traits::sensor::Sensor;
+use barefoc_core::sensors::hall::HallSensor;
+use barefoc_core::traits::sensor::Sensor;
 
 // Initialize with GPIO pins connected to Hall A, B, C
 let mut hall = HallSensor::new(pin_a, pin_b, pin_c, 7 /* pole pairs */);
@@ -71,7 +71,7 @@ For high-resolution contactless angle measurement without external diametric dis
 
 ```rust,no_run
 use tmag_rs::{TMAG5273, AxisConfig, SamplingRate};
-use barefoc::traits::sensor::Sensor;
+use barefoc_core::traits::sensor::Sensor;
 
 let mut tmag = TMAG5273::new(i2c_bus, AxisConfig::XY, SamplingRate::Sps10k);
 tmag.init();

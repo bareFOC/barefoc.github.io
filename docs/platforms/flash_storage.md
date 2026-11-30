@@ -87,7 +87,7 @@ pub trait ConfigStorage {
 ## 4. Hardware Implementation (`H5FlashStorage`)
 
 ```rust,no_run
-use barefoc::traits::storage::ConfigStorage;
+use barefoc_core::traits::storage::ConfigStorage;
 use barefoc_stm32::stm32h5::H5FlashStorage;
 use embassy_stm32::flash::Flash;
 use embassy_stm32::mode::Blocking;

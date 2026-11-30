@@ -80,7 +80,7 @@ The `ControlTable` register `REG_MOTORx_SENSOR_TYPE` (`0x13` relative to motor b
 
 ```rust,no_run
 use barefoc_stm32::{AnySensor, SensorType, Stm32Encoder};
-use barefoc::traits::sensor::Sensor;
+use barefoc_core::traits::sensor::Sensor;
 
 // Initialize board peripherals
 let i2c = // board I2C peripheral ...

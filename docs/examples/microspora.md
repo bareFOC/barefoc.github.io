@@ -8,7 +8,7 @@ permalink: /examples/microspora/
 
 # MicroSpora Reference Example (STM32G431CB)
 
-The **MicroSpora** board (`examples/microspora/barefoc.cfg`) targets the **officially recommended hardware platform for BareFOC and SimpleFOC**, built via the unified `bareFOC` firmware runner crate (`barefoc-firmware`). Designed as a compact, high-performance brushless DC (BLDC) Field-Oriented Control (FOC) driver, MicroSpora pairs an `STM32G431CBU6` microcontroller with a Texas Instruments `DRV8316` 3-phase smart gate driver, an `MT6701` 14-bit magnetic encoder, onboard `FDCAN1` transceiver, and bus voltage sensing.
+The **MicroSpora** board (`examples/microspora/barefoc.cfg`) targets the **officially recommended hardware platform for BareFOC and SimpleFOC**, built via the unified `bareFOC` firmware runner crate (`barefoc`). Designed as a compact, high-performance brushless DC (BLDC) Field-Oriented Control (FOC) driver, MicroSpora pairs an `STM32G431CBU6` microcontroller with a Texas Instruments `DRV8316` 3-phase smart gate driver, an `MT6701` 14-bit magnetic encoder, onboard `FDCAN1` transceiver, and bus voltage sensing.
 
 - **Hardware Design (OSHWLab)**: [Nano-8316 Motor Driver (MicroSpora)](https://oshwlab.com/rambros/nano-8316-motor-driver)
 - **Available for Purchase**: [Makerfabs SimpleFOC MicroSpora](https://www.makerfabs.com/simplefoc-microspora.html)
@@ -131,5 +131,5 @@ BAREFOC_BOARD=examples/microspora/barefoc.cfg cargo run --release --target thumb
 Or flash the compiled ELF directly:
 
 ```sh
-probe-rs run --chip STM32G431CBUx target/thumbv7em-none-eabihf/release/barefoc-firmware
+probe-rs run --chip STM32G431CBUx target/thumbv7em-none-eabihf/release/barefoc
 ```

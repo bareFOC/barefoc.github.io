@@ -35,7 +35,7 @@ The MT6701 is an optimal sensor for high-performance BLDC servos due to its low 
 
 ```rust,no_run
 use mt6xxx_rs::{MT6701, SsiConfig};
-use barefoc::traits::sensor::Sensor;
+use barefoc_core::traits::sensor::Sensor;
 
 // Initialize SPI peripheral in mode 1 or mode 2
 let mut encoder = MT6701::new_ssi(spi_device, SsiConfig::default());
@@ -54,7 +54,7 @@ The AS5047P includes DAEC (Dynamic Angle Error Compensation) which internally ca
 
 ```rust,no_run
 use barefoc_drivers::encoders::AS5047P;
-use barefoc::traits::sensor::Sensor;
+use barefoc_core::traits::sensor::Sensor;
 
 let mut sensor = AS5047P::new(spi_device);
 sensor.init();

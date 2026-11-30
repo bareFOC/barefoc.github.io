@@ -153,7 +153,7 @@ MultiBus register pointers widened from `u8` to `u16` (`RegEntry::offset`, `RegM
 The ASCII `SmartServoCommander` adds `CUR`, `PWR`, `NRG`, `TRQ`, `ACC`, `MAG`, `ODOM`, `WDT`, `CPU`, `CAP` and `ERRX` queries. The legacy `TM` / `TU` / `TW` thermal queries and `LT <zone> <deg>` limit command are unchanged.
 
 ```rust,no_run
-use barefoc::control_table::{ControlTable, capabilities, error_flags_ext};
+use barefoc_core::control_table::{ControlTable, capabilities, error_flags_ext};
 
 let mut table = ControlTable::new();
 table.set_hardware_capabilities(capabilities::CURRENT_SENSE | capabilities::POWER_TELEMETRY);

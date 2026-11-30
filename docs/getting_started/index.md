@@ -13,7 +13,7 @@ BareFOC offers two distinct ways to build motor-control firmware. Pick the path 
 | Path | Who It Is For | Entry Point |
 |---|---|---|
 | **1. Simple: Declarative `barefoc.cfg`** | Zero-code board bring-up, tuning, and multi-axis actuators | Write a Klipper-style `barefoc.cfg` and build/flash with `BAREFOC_BOARD=...` or **bareConfig** -> [Simple: `barefoc.cfg` Quickstart](/getting_started/simple_cfg/) |
-| **2. Expert: Custom Rust (`barefoc-core`)** | Custom `#![no_std]` Rust firmware, bespoke control loops, or direct `BLDCMotor` APIs | Import `barefoc` (`barefoc-core`), `barefoc-drivers`, and `barefoc-hal` -> [Expert: Cargo Setup](/getting_started/cargo_setup/) |
+| **2. Expert: Custom Rust (`barefoc-core`)** | Custom `#![no_std]` Rust firmware, bespoke control loops, or direct `BLDCMotor` APIs | Import `barefoc-core`, `barefoc-drivers`, and `barefoc-hal` -> [Expert: Cargo Setup](/getting_started/cargo_setup/) |
 
 ---
 

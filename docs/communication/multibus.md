@@ -171,7 +171,7 @@ Writing calibration tables of 65 to 257 points individually would incur severe b
 ```rust,no_run
 use barefoc_multibus::profile::{multi_motor_profile, refresh_telemetry_multi};
 use barefoc_multibus::transport::RegServer;
-use barefoc::motor::base::{MotorConfig, NullClock};
+use barefoc_core::motor::base::{MotorConfig, NullClock};
 
 let clock = NullClock;
 let motor0 = MotorConfig::new(&clock);
@@ -248,7 +248,7 @@ sequenceDiagram
 ```rust,no_run
 use barefoc_multibus::{control_table_profile, ControlTableContext};
 use barefoc_multibus::transport::RegServer;
-use barefoc::control_table::ControlTable;
+use barefoc_core::control_table::ControlTable;
 
 // The context owns the live Control Table and optional persistence/boot drivers.
 let ctx = ControlTableContext::new(ControlTable::new(), None::<()>, None::<()>);
@@ -287,7 +287,7 @@ When a `SYNC_WRITE` (`0x83`) frame arrives on the bus, `parse_sync_write_setpoin
 
 ```rust
 use barefoc_multibus::{StreamingServoParser, MultiIdRouter, apply_sync_write_to_assembly};
-use barefoc::kinematics::ActuatorAssembly;
+use barefoc_core::kinematics::ActuatorAssembly;
 
 let router = MultiIdRouter::new(0x40, [1, 2, 3, 4]);
 let mut assembly = ActuatorAssembly::<4, 4>::new();

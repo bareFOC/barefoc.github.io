@@ -123,7 +123,7 @@ pub trait BootloaderHandoff {
 ## 4. Hardware Implementation on STM32H5
 
 ```rust,no_run
-use barefoc::traits::bootloader::BootloaderHandoff;
+use barefoc_core::traits::bootloader::BootloaderHandoff;
 use barefoc_stm32::stm32h5::bootloader::Stm32H5Bootloader;
 
 // Create bootloader handler for STM32H5 (optionally passing gate driver enable/fault pins)

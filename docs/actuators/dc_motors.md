@@ -48,7 +48,7 @@ driver.set_pwm(6.0);
 ```rust,no_run
 use barefoc_drivers::dc::driver_2pwm::DCDriver2PWM;
 use barefoc_drivers::dc::motor::DCMotor;
-use barefoc::motor::enums::MotionControlType;
+use barefoc_core::motor::enums::MotionControlType;
 
 // 1. Initialize 2-PWM H-Bridge driver
 let mut driver = DCDriver2PWM::new(pwm_pin_a, pwm_pin_b);
