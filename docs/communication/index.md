@@ -1,12 +1,13 @@
 ---
 layout: default
 title: "Communication"
-nav_order: 12
+parent: "Cores & Protocol"
+nav_order: 1
 has_children: true
 permalink: /communication/
 ---
 
-# Communication & GUI
+# Communication
 
 The `barefoc-comms` workspace provides `#![no_std]` serial command parsing, memory-mapped bus tables, and binary RPC protocols for live motor tuning and telemetry.
 

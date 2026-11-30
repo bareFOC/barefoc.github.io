@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "STM32 Bridge"
+title: "STM32"
 nav_order: 1
 parent: "Microcontrollers"
 permalink: /microcontrollers/stm32/
 ---
 
-# STM32 Hardware Bridge (`barefoc-stm32`)
+# STM32
 
 `barefoc-stm32` bridges the `embassy-stm32` HAL to BareFOC traits across STM32F4, STM32G4, and STM32H5 microcontrollers.
 

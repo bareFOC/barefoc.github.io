@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Flash Persistence"
+title: "Flash Storage"
 nav_order: 2
 parent: "Platform & Boot"
 permalink: /platforms/flash_storage/
 ---
 
-# Flash Configuration Persistence (`barefoc::traits::storage`)
+# Flash Storage
 
 The `barefoc::traits::storage` module and `barefoc-stm32` platform drivers provide power-loss-resilient, ping-pong Flash storage for actuator configuration, PID gains, soft limits, and calibration offsets.
 

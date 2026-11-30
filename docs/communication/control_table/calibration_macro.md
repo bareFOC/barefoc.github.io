@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Guided Calibration & App Macro"
-parent: "Universal Control Table"
+title: "Calibration Macro"
+parent: "Control Table"
 nav_order: 3
 permalink: /communication/control_table/calibration_macro/
 ---
 
-# Guided Calibration & App Macro
+# Calibration Macro
 
 BareFOC implements a "Flash Once and Forget" runtime calibration pipeline that decouples compile-time constants from runtime hardware characteristics, ensuring safety on cold boot and allowing single-command calibration over serial bus protocols.
 

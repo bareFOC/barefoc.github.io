@@ -2,13 +2,15 @@
 layout: default
 title: "Magnetic Encoders"
 nav_order: 3
-parent: "Sensors & Encoders"
+parent: "Sensors"
 permalink: /sensors/magnetic_sensors/
 ---
 
 # Magnetic Encoders
 
 Magnetic angle sensors measure the orientation of a diametrically magnetized disc attached to the motor shaft. They provide absolute position across power cycles and withstand vibration and dust.
+
+<div class="bfoc-viz" data-viz="magnetic_encoder_3d"></div>
 
 <svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diametric magnetic encoder acquisition and interface pipeline into BareFOC Sensor trait" style="max-width: 100%; height: auto; display: block; margin: 1rem 0;">
   <defs>
@@ -57,8 +59,6 @@ Magnetic angle sensors measure the orientation of a diametrically magnetized dis
   <text x="579" y="99" font-family="ui-monospace, monospace" font-size="9.5" fill="#10b981" text-anchor="middle">get_angle()</text>
   <text x="579" y="114" font-family="ui-monospace, monospace" font-size="9.5" fill="#10b981" text-anchor="middle">get_velocity()</text>
 </svg>
-
-<div class="bfoc-viz" data-viz="magnetic_encoder_3d"></div>
 
 ---
 
@@ -177,39 +177,8 @@ let agc_gain = sensor.get_agc(); // Gain verification for magnet air gap
 
 ---
 
-## 4. Texas Instruments TMAG5273 via I2C (`tmag-rs`)
+## 4. 3D Hall-Effect Angle Sensors (TMAG5273)
 
-The TMAG5273 is a 3D Hall-effect sensor with integrated CORDIC processing, multi-channel burst reads, and zero-config address auto-discovery:
+The TI **TMAG5273** (`tmag-rs`) can also operate as a 16-bit I2C rotary angle encoder via its integrated CORDIC and selectable `XY` / `XZ` / `YZ` planes, in addition to full 3-axis ($B_X, B_Y, B_Z$) 2-DOF joint sensing.
 
-**barefoc.cfg:**
-
-```ini
-[communication i2c1]
-role: master
-sda_pin: PB7
-scl_pin: PB6
-
-[sensor motor]
-type: tmag5273
-bus: i2c1
-```
-
-**Rust (`barefoc-core`):**
-
-```rust,no_run
-use tmag_rs::{discover, discover_with_frequencies, CANDIDATE_FREQUENCIES_HZ, Tmag5273};
-use tmag_rs::barefoc::Tmag5273Sensor;
-
-// 1. Auto-discover sensor address and silicon variant (A1..D2)
-let (addr, variant) = discover(&mut i2c_bus).expect("TMAG5273 not found");
-
-// 2. Initialize driver (with optional I2C CRC-8 integrity) and wrap with BareFOC Sensor adapter
-let driver = Tmag5273::builder(i2c_bus, addr)
-    .variant(variant)
-    .crc_enabled(true) // Appends CRC-8 (poly 0x07, init 0xFF) on writes & verifies reads
-    .build()
-    .unwrap();
-let sensor = Tmag5273Sensor::new(driver);
-```
-
-When `crc_enabled` is `true`, `Tmag5273` appends the TI TMAG5273 CRC-8 byte (`0x07` polynomial, `0xFF` init) to register writes and verifies the trailing CRC-8 byte on `read_register`, `read_registers`, and `read_angle`, returning `Error::CrcMismatch` on bus corruption so `Tmag5273Sensor` preserves its last valid angle.
+[Read full TMAG5273 & 3D Sensors documentation](/sensors/3d_sensors/){: .btn .btn-docs }

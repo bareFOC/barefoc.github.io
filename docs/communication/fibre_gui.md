@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Fibre RPC & ODrive GUI"
+title: "Fibre RPC"
 nav_order: 2
 parent: "Communication"
 permalink: /communication/fibre_gui/
 ---
 
-# Fibre RPC & ODrive GUI (`barefoc-fibre`)
+# Fibre RPC
 
 `barefoc-fibre` implements a zero-allocation, `#![no_std]` server for the **Fibre RPC protocol**, allowing any BareFOC device to connect natively to the official [ODrive Web GUI](https://gui.odriverobotics.com) and the `odrivetool` Python CLI.
 

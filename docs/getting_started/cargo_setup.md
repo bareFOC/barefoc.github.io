@@ -2,13 +2,13 @@
 layout: default
 title: "Cargo Setup"
 nav_order: 1
-parent: "Expert: Rust Core"
+parent: "Rust Core"
 permalink: /getting_started/cargo_setup/
 ---
 
-# Expert (`barefoc-core`): Cargo Configuration & Features
+# Cargo Setup
 
-BareFOC uses Cargo feature flags to remain lightweight, enabling only the hardware peripherals, motor topologies, and math implementations required for your specific application.
+Cargo configuration and feature flags for `barefoc-core`. BareFOC uses Cargo feature flags to remain lightweight, enabling only the hardware peripherals, motor topologies, and math implementations required for your specific application.
 
 ---
 
@@ -69,3 +69,5 @@ use panic_probe as _; // Formats panics over SWD RTT
 
 - **Stack Allocation**: All motor models, PID controllers, and filter structs are statically sized. A complete `BLDCMotor` with cascaded PID, low-pass filter, and state variables occupies less than 600 bytes of memory.
 - **Heap Allocation**: Zero. BareFOC never calls dynamic memory allocators (`alloc`, `Box`, `Vec`).
+
+[Step 2: Minimal Example](/getting_started/quickstart/){: .btn .btn-step }

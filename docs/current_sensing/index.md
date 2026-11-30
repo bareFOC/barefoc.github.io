@@ -1,13 +1,13 @@
 ---
 layout: default
-title: "Current Sensing"
+title: "Current Sense"
 parent: "Supported Hardware"
 nav_order: 4
 has_children: true
 permalink: /current_sensing/
 ---
 
-# Current Sensing
+# Current Sense
 
 True torque control and high-bandwidth closed-loop Field Oriented Control require measuring the electrical phase currents flowing through the motor windings.
 

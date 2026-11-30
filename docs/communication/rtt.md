@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "SEGGER RTT Transport"
+title: "RTT"
 nav_order: 4
 parent: "Communication"
 permalink: /communication/rtt/
 ---
 
-# SEGGER RTT Transport (`barefoc-rtt`)
+# RTT
 
 SEGGER Real-Time Transfer (RTT) allows bidirectional communication between a host computer and an embedded target over standard J-Link or CMSIS-DAP/SWD debug probes without consuming physical UART pins or hardware timers.
 

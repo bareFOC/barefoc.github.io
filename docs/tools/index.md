@@ -1,12 +1,12 @@
 ---
 layout: default
 title: "Tools"
-nav_order: 14
+nav_order: 6
 has_children: true
 permalink: /tools/
 ---
 
-# Tools & Utilities
+# Tools
 
 BareFOC provides developer utilities and graphical tools for configuration, tuning, calibration, and flashing.
 

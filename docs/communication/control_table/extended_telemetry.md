@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Extended Telemetry (0x180..0x1FF)"
-parent: "Universal Control Table"
+title: "Extended Telemetry"
+parent: "Control Table"
 nav_order: 2
 permalink: /communication/control_table/extended_telemetry/
 ---
 
-# Extended Telemetry & Control Registers (`0x180..0x1FF`)
+# Extended Telemetry
 
 The `extended-telemetry-controls` expansion grows the Control Table from 384 to 512 bytes (`CONTROL_TABLE_SIZE = 0x200`). The EEPROM area stays at 224 bytes (`0x00..0xDF`); the volatile RAM area grows from 160 to 288 bytes (`0xE0..0x1FF`). The expansion is additive: every existing offset, including the [multi-zone thermal registers](/sensors/temperature/), keeps its address and meaning.
 

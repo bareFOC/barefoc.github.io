@@ -1,13 +1,13 @@
 ---
 layout: default
-title: "Actuators & Motors"
+title: "Motors"
 parent: "Supported Hardware"
 nav_order: 1
 has_children: true
 permalink: /actuators/
 ---
 
-# Actuators & Motors
+# Motors
 
 BareFOC supports multiple electromagnetic actuator topologies through unified motor traits and decoupled state machines.
 

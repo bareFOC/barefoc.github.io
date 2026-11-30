@@ -2,7 +2,7 @@
 layout: default
 title: "AnySensor"
 nav_order: 2
-parent: "Sensors & Encoders"
+parent: "Sensors"
 permalink: /sensors/any_sensor/
 ---
 

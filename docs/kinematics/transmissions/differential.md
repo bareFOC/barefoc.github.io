@@ -10,6 +10,8 @@ permalink: /kinematics/transmissions/differential/
 
 Coordinates 2-motor to 2-joint coupled mechanisms ($2 \to 2$) such as robotic pitch/roll differential wrists and spherical camera gimbals.
 
+<div class="bfoc-viz" data-viz="coupled_diff"></div>
+
 ```mermaid
 flowchart LR
     subgraph Motors ["Actuator Inputs"]
@@ -31,8 +33,6 @@ flowchart LR
     Coupling --> J1
     Coupling --> J2
 ```
-
-<div class="bfoc-viz" data-viz="coupled_diff"></div>
 
 ---
 

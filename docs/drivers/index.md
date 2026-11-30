@@ -1,13 +1,13 @@
 ---
 layout: default
-title: "Drivers & Inverters"
+title: "Drivers"
 parent: "Supported Hardware"
 nav_order: 2
 has_children: true
 permalink: /drivers/
 ---
 
-# Drivers & Inverters
+# Drivers
 
 Power inverters convert low-voltage microcontroller logic signals into high-current switching waveforms capable of driving motor windings. BareFOC supports multiple gate drive architectures.
 

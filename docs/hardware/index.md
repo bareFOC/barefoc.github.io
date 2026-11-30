@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Supported Hardware"
-nav_order: 9
+nav_order: 3
 has_children: true
 permalink: /hardware/
 description: "Supported gate drivers, inverters, position sensors, encoders, and current sensing topologies in BareFOC."
@@ -10,6 +10,12 @@ description: "Supported gate drivers, inverters, position sensors, encoders, and
 # Supported Hardware
 
 BareFOC decouples core Field Oriented Control algorithms from silicon-specific peripherals via `embedded-hal` v1.0 traits and `bare-bsp` board manifests. Use the hardware tree below to explore supported power stages, position sensors, and current-sensing topologies.
+
+[Motors](/actuators/){: .btn .btn-docs }
+[Drivers](/drivers/){: .btn .btn-docs }
+[Sensors](/sensors/){: .btn .btn-docs }
+[Current Sense](/current_sensing/){: .btn .btn-docs }
+[Microcontrollers](/microcontrollers/){: .btn .btn-docs }
 
 ## Hardware Support Tree
 

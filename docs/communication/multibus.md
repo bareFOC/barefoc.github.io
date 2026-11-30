@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Multibus Register Protocol"
+title: "Multibus"
 nav_order: 3
 parent: "Communication"
 permalink: /communication/multibus/
 ---
 
-# Multibus Register Protocol (`barefoc-multibus`)
+# Multibus
 
 `barefoc-multibus` provides a descriptor-driven, `#![no_std]` control table framework for address-based buses such as I2C, SPI, and I3C. It is modeled after industrial memory-mapped register tables, enabling master controllers to read telemetry, adjust PID parameters, command setpoints, and reconfigure kinematics over physical buses without custom serial parsing.
 

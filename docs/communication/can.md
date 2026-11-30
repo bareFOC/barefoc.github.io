@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "CAN Bus Protocol"
+title: "CAN"
 nav_order: 5
 parent: "Communication"
 permalink: /communication/can/
 ---
 
-# CAN Bus Protocol (`barefoc::communication::can`)
+# CAN
 
 The `barefoc::communication::can` module defines standardized 8-byte Controller Area Network (CAN 2.0A/B) frame structures for high-speed deterministic robotic buses. It enables host controllers to stream motion targets, monitor high-rate telemetry, and trigger bootloader hand-offs with zero dynamic allocation.
 

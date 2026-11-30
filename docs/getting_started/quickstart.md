@@ -2,13 +2,13 @@
 layout: default
 title: "Minimal Example"
 nav_order: 2
-parent: "Expert: Rust Core"
+parent: "Rust Core"
 permalink: /getting_started/quickstart/
 ---
 
-# Expert (`barefoc-core`): Minimal Working Example
+# Minimal Example
 
-This guide demonstrates setting up a complete closed-loop velocity control application using a Brushless DC motor, an absolute rotary encoder, and a 3-PWM gate driver.
+Minimal working example for `barefoc-core`. This guide demonstrates setting up a complete closed-loop velocity control application using a Brushless DC motor, an absolute rotary encoder, and a 3-PWM gate driver.
 
 ---
 
@@ -102,3 +102,6 @@ FOC requires precise knowledge of the rotor magnet position relative to the stat
 In the infinite runtime loop:
 - `loop_foc()` must be called as fast as possible (ideally $\ge 10\text{ kHz}$) to ensure smooth magnetic flux rotation.
 - `move_motor()` executes the motion PID controller, updating target voltages according to the current velocity error.
+
+[Step 3: Supported Hardware](/hardware/){: .btn .btn-step }
+[Examples](/examples/){: .btn .btn-docs }

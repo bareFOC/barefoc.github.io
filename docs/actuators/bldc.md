@@ -2,7 +2,7 @@
 layout: default
 title: "BLDC Motors"
 nav_order: 1
-parent: "Actuators & Motors"
+parent: "Motors"
 permalink: /actuators/bldc/
 ---
 

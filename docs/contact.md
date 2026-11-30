@@ -1,13 +1,13 @@
 ---
 layout: default
-title: "Contributing & Community"
+title: "Contributing"
 parent: "About Project"
 nav_order: 1
 description: "Community, issues, and contributing to BareFOC."
 permalink: /contact/
 ---
 
-# Contributing & Community
+# Contributing
 
 BareFOC is an open-source project developed for the embedded Rust and motor control communities.
 

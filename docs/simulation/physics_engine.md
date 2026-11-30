@@ -2,7 +2,7 @@
 layout: default
 title: "Physics Engine"
 nav_order: 1
-parent: "Simulation & Testing"
+parent: "Simulation"
 permalink: /simulation/physics_engine/
 ---
 

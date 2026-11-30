@@ -2,7 +2,7 @@
 layout: default
 title: "DC Drivers"
 nav_order: 4
-parent: "Drivers & Inverters"
+parent: "Drivers"
 permalink: /drivers/dc_drivers/
 ---
 

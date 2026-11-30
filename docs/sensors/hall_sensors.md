@@ -2,13 +2,15 @@
 layout: default
 title: "Hall Effect Sensors"
 nav_order: 5
-parent: "Sensors & Encoders"
+parent: "Sensors"
 permalink: /sensors/hall_sensors/
 ---
 
 # Hall Effect Sensors
 
 Hall effect sensors detect rotor magnet polarity, providing discrete or continuous position feedback.
+
+<div class="bfoc-viz" data-viz="hall_sectors"></div>
 
 ---
 
@@ -70,8 +72,6 @@ stateDiagram-v2
 Because three digital Hall sensors provide only 6 discrete state transitions per electrical revolution (60° electrical resolution), BareFOC continuously measures the elapsed time $\Delta t_{\text{sector}}$ between Hall transitions and interpolates the intermediate electrical angle:
 
 $$\theta_e(t) = \theta_{e,\text{sector}} + \omega_e \cdot (t - t_{\text{transition}})$$
-
-<div class="bfoc-viz" data-viz="hall_sectors"></div>
 
 ---
 

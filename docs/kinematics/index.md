@@ -1,12 +1,12 @@
 ---
 layout: default
 title: "Kinematics"
-nav_order: 10
+nav_order: 4
 has_children: true
 permalink: /kinematics/
 ---
 
-# Kinematics & Transmissions (`barefoc::kinematics`)
+# Kinematics
 
 The `barefoc::kinematics` module provides `#![no_std]` coordinate transformations, transmission models, multi-axis coupled joint decoupling, cascaded dual-loop controllers, and on-device auto-calibration routines for robotic mechanisms.
 

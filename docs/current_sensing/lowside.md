@@ -1,14 +1,16 @@
 ---
 layout: default
-title: "Low-Side Current Sensing"
+title: "Low-Side"
 nav_order: 3
-parent: "Current Sensing"
+parent: "Current Sense"
 permalink: /current_sensing/lowside/
 ---
 
-# Low-Side Current Sensing
+# Low-Side
 
 Low-side current sensing places shunt resistors between the source of each low-side MOSFET and power ground.
+
+<div class="bfoc-viz" data-viz="lowside_adc"></div>
 
 <svg viewBox="0 0 460 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Half-bridge inverter leg with low-side shunt resistor to ground" style="max-width: 100%; height: auto; display: block; margin: 1rem 0;">
   <defs>
@@ -57,8 +59,6 @@ Current flows through a low-side shunt **only when the corresponding low-side MO
 - When the low-side FET is ON, phase current returns to ground through the shunt.
 
 Therefore, the ADC conversion trigger **must be strictly synchronized** to the timer counter midpoint when all low-side FETs are turned on simultaneously (center of the bottom PWM switching period).
-
-<div class="bfoc-viz" data-viz="lowside_adc"></div>
 
 Microcontroller hardware timer triggers (e.g., STM32 `TIM1_TRGO` firing ADC injected conversions) are supported natively in `barefoc-hal`.
 

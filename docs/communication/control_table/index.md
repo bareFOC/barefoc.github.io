@@ -1,13 +1,13 @@
 ---
 layout: default
-title: "Universal Control Table"
+title: "Control Table"
 parent: "Communication"
 nav_order: 8
 has_children: true
 permalink: /communication/control_table/
 ---
 
-# Universal Control Table (`barefoc::control_table`)
+# Control Table
 
 The `barefoc::control_table` module provides a standardized 512-byte (`0x200`) register map and configuration engine for Dynamixel-grade smart servos and multi-axis actuator modules. It models high-performance industrial actuators with strict separation between non-volatile configuration parameters (EEPROM) and high-speed operational registers (RAM).
 

@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Flash Once & Play"
+title: "Flash & Play"
 nav_order: 4
 parent: "Platform & Boot"
 permalink: /platforms/flash_once_play/
 ---
 
-# Flash-Once-and-Play Autonomous Actuator Architecture
+# Flash & Play
 
 The BareFOC Flash-Once-and-Play architecture enables embedded motion controllers (such as FishyServo and multi-axis robotics modules) to deploy deterministically directly from manufacturing flashing without requiring host setup scripts, manual address assignment, or external calibration sequences.
 

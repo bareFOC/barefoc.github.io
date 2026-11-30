@@ -2,7 +2,7 @@
 layout: default
 title: "Stepper Motors"
 nav_order: 2
-parent: "Actuators & Motors"
+parent: "Motors"
 permalink: /actuators/stepper/
 ---
 

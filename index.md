@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Overview"
+title: "Home"
 nav_order: 1
 has_children: true
 description: "Embedded Rust Field Oriented Control (FOC) Library Documentation"
@@ -10,6 +10,13 @@ permalink: /
 # BareFOC: Embedded Rust Field Oriented Control
 
 BareFOC is a `#![no_std]` Rust implementation of Field Oriented Control (FOC) algorithms for Brushless DC (BLDC), Stepper, and brushed DC motors. Designed for real-time embedded systems, BareFOC operates within the `embedded-hal` 1.0 trait ecosystem, providing deterministic, zero-allocation motor commutation and motion control.
+
+[Get Started with Quick Config](/getting_started/simple_cfg/){: .btn .btn-primary }
+[Getting Started](/getting_started/){: .btn .btn-docs }
+[Rust Core](/getting_started/rust_core/){: .btn .btn-docs }
+[Supported Hardware](/hardware/){: .btn .btn-docs }
+[Examples](/examples/){: .btn .btn-docs }
+[Theory](/theory/){: .btn .btn-docs }
 
 The project is ported directly from and semantically aligned with [Arduino SimpleFOC](https://simplefoc.com), preserving its modular architecture and mathematical rigor while taking full advantage of Rust's compile-time memory safety, trait abstraction, and async execution models (such as Embassy and RTIC).
 

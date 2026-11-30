@@ -10,6 +10,8 @@ permalink: /kinematics/transmissions/linear_gear/
 
 Models planetary gearboxes, harmonic drives, belt pulleys, and lead screws ($1 \to 1$). Includes active compensation for **mechanical backlash** and **structural torsional compliance**.
 
+<div class="bfoc-viz" data-viz="linear_gear_backlash"></div>
+
 ---
 
 ## 1. Transmission Configuration
@@ -47,8 +49,6 @@ $$\Delta\theta_{\text{flex}} = \frac{\tau_j}{K_{\text{gear}}}$$
 The compensated joint output angle is evaluated as:
 
 $$\theta_j = \frac{\theta_m - \theta_0 - \Delta\theta_{\text{backlash}}}{R} - \Delta\theta_{\text{flex}}$$
-
-<div class="bfoc-viz" data-viz="linear_gear_backlash"></div>
 
 ---
 

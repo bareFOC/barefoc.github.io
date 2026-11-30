@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Feature Catalog"
-parent: "Overview"
+parent: "Home"
 nav_order: 1
 description: "Comprehensive feature catalog of BareFOC and exclusive embedded Rust architectural additions."
 permalink: /features/

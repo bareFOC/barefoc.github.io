@@ -203,34 +203,26 @@
     .nav-collapse-btn[aria-expanded="true"]::before {
       transform: rotate(45deg);
     }
+    /* Clean Just-the-Docs / SimpleFOC Sidebar: 1 level uncollapsed by default, deeper levels expand when .active */
+    .navigation-list > .navigation-list-item > .navigation-list-child-list {
+      display: block;
+    }
+    .navigation-list-child-list .navigation-list-child-list {
+      display: none;
+    }
+    .navigation-list-item.active > .navigation-list-child-list,
+    .navigation-list-item.external > .navigation-list-child-list {
+      display: block;
+    }
     .navigation-list-child-list.nav-collapsed {
       display: none !important;
     }
     .navigation-list-child-list.nav-expanded {
       display: block !important;
     }
-    /* Sidebar Tree Guide Lines */
+    /* Clean indentation for nested sidebar levels (no tree guide lines) */
     .navigation-list-child-list {
-      position: relative;
       padding-left: 0.75rem !important;
-      margin-left: 0.45rem;
-      border-left: 1px solid #d0d7de;
-    }
-    .navigation-list-child-list > .navigation-list-item {
-      position: relative;
-    }
-    .navigation-list-child-list > .navigation-list-item::before {
-      content: "";
-      position: absolute;
-      left: -0.75rem;
-      top: 0.95rem;
-      width: 0.5rem;
-      height: 1px;
-      background-color: #d0d7de;
-    }
-    .navigation-list-child-list > .navigation-list-item > .navigation-list-link,
-    .navigation-list-child-list > .navigation-list-item > .nav-item-row > .navigation-list-link {
-      padding-left: 0.25rem;
     }
     /* Match inline monospace code size inside headings instead of fixed 12px */
     h1 code, h2 code, h3 code, h4 code, h5 code, h6 code {
@@ -322,12 +314,16 @@
         el.innerHTML = highlightCfg(el.textContent || "");
       });
 
-      /* Ensure active page's ancestor sections in navbar are uncollapsed */
+      /* Ensure active page's link and ancestor sections in navbar are marked active and expanded */
       var curPath = window.location.pathname.replace(/\/+$/, "") || "/";
       document.querySelectorAll(".navigation-list-item[data-url]").forEach(function (item) {
         var itemPath = (item.getAttribute("data-url") || "").replace(/\/+$/, "") || "/";
         if (itemPath === curPath) {
           item.classList.add("active");
+          var directLink = item.querySelector(":scope > .navigation-list-link");
+          if (directLink) {
+            directLink.classList.add("active");
+          }
           var directList = item.querySelector(":scope > .navigation-list-child-list");
           if (directList) {
             directList.classList.add("nav-expanded");

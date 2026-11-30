@@ -2,7 +2,7 @@
 layout: default
 title: "Smart Drivers"
 nav_order: 5
-parent: "Drivers & Inverters"
+parent: "Drivers"
 permalink: /drivers/smart_gate_drivers/
 ---
 

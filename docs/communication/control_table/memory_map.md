@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Memory Map (0x00..0x17F)"
-parent: "Universal Control Table"
+title: "Memory Map"
+parent: "Control Table"
 nav_order: 1
 permalink: /communication/control_table/memory_map/
 ---
 
-# Memory Map (`0x00..0x17F`)
+# Memory Map
 
 This page documents the core 384-byte register layout (`0x00..0x17F`) — comprising the non-volatile EEPROM configuration area (`0x00..0xDF`) and the primary volatile RAM area (`0xE0..0x17F`) — along with multi-axis management and cold-boot hydration. For the upper `0x180..0x1FF` expansion, see [Extended Telemetry (0x180..0x1FF)](/communication/control_table/extended_telemetry/).
 

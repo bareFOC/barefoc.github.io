@@ -7,9 +7,9 @@ has_children: true
 permalink: /microcontrollers/
 ---
 
-# Microcontrollers (`barefoc-hal`)
+# Microcontrollers
 
-BareFOC maintains portable core algorithms by delegating silicon-specific peripheral control to hardware bridge crates in `barefoc-hal`.
+Hardware abstraction bridges in `barefoc-hal`. BareFOC maintains portable core algorithms by delegating silicon-specific peripheral control to target HAL bridge crates.
 
 ---
 

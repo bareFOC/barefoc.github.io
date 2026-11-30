@@ -1,15 +1,15 @@
 ---
 layout: default
-title: "Configuration Reference"
-parent: "Simple: Quick Config"
+title: "Config Reference"
+parent: "Quick Config"
 nav_order: 1
 has_children: false
 permalink: /config_reference/
 ---
 
-# `barefoc.cfg` Quick Reference
+# Config Reference
 
-BareFOC uses a Klipper-style INI `.cfg` format (`[section name]`, `key: value`, `#` comments, unquoted pin modifiers `^` / `~` / `!`, and comma-separated lists). It is parsed at compile time by [`bare-bsp`](https://github.com/bareFOC/barefoc-project) (`bareFOC/build.rs`) and at runtime by `bareConfig` and `bareBoot`.
+Quick reference for the Klipper-style INI `.cfg` format (`barefoc.cfg` / `bareboot.cfg`: `[section name]`, `key: value`, `#` comments, unquoted pin modifiers `^` / `~` / `!`, and comma-separated lists). It is parsed at compile time by [`bare-bsp`](https://github.com/bareFOC/barefoc-project) (`bareFOC/build.rs`) and at runtime by `bareConfig` and `bareBoot`.
 
 ---
 

@@ -1,12 +1,13 @@
 ---
 layout: default
 title: "Platform & Boot"
-nav_order: 13
+parent: "Cores & Protocol"
+nav_order: 2
 has_children: true
 permalink: /platforms/
 ---
 
-# Platform & Boot Architecture
+# Platform & Boot
 
 BareFOC provides portable `#![no_std]` system services for bootloader hand-off, power-loss-resilient Flash configuration persistence, silicon unique IDs, and zero-host-setup autonomous deployment.
 

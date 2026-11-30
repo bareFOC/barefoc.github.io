@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "bareConfig Workbench"
+title: "bareConfig"
 parent: "Tools"
 nav_order: 1
 permalink: /tools/bareconfig/
 ---
 
-# bareConfig User Guide
+# bareConfig
 
 `bareConfig` is the desktop and web workbench for flashing, calibrating, tuning, and monitoring BareFOC motor controllers and BareBoot bootloaders.
 

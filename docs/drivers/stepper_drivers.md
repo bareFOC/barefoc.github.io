@@ -2,7 +2,7 @@
 layout: default
 title: "Stepper Drivers"
 nav_order: 3
-parent: "Drivers & Inverters"
+parent: "Drivers"
 permalink: /drivers/stepper_drivers/
 ---
 

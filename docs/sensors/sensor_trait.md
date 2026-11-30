@@ -2,7 +2,7 @@
 layout: default
 title: "The Sensor Trait"
 nav_order: 1
-parent: "Sensors & Encoders"
+parent: "Sensors"
 permalink: /sensors/sensor_trait/
 ---
 

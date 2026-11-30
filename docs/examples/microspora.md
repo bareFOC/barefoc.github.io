@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "MicroSpora (STM32G431)"
+title: "MicroSpora"
 nav_order: 3
 parent: "Examples"
 permalink: /examples/microspora/
 ---
 
-# MicroSpora Reference Example (STM32G431CB)
+# MicroSpora
 
 The **MicroSpora** board (`examples/microspora/barefoc.cfg`) targets the **officially recommended hardware platform for BareFOC and SimpleFOC**, built via the unified `bareFOC` firmware runner crate (`barefoc`). Designed as a compact, high-performance brushless DC (BLDC) Field-Oriented Control (FOC) driver, MicroSpora pairs an `STM32G431CBU6` microcontroller with a Texas Instruments `DRV8316` 3-phase smart gate driver, an `MT6701` 14-bit magnetic encoder, onboard `FDCAN1` transceiver, and bus voltage sensing.
 

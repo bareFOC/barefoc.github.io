@@ -1,13 +1,13 @@
 ---
 layout: default
-title: "Simulation & Testing"
+title: "Simulation"
 parent: "Tools"
 nav_order: 3
 has_children: true
 permalink: /simulation/
 ---
 
-# Simulation & Testing (`barefoc-sim`)
+# Simulation
 
 `barefoc-sim` provides a pure-Rust, host-side Software-in-the-Loop (SIL) simulation environment for the BareFOC ecosystem.
 

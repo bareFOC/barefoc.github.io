@@ -2,7 +2,7 @@
 layout: default
 title: "Hybrid Steppers"
 nav_order: 3
-parent: "Actuators & Motors"
+parent: "Motors"
 permalink: /actuators/hybrid_stepper/
 ---
 

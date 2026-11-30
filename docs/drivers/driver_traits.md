@@ -2,7 +2,7 @@
 layout: default
 title: "Driver Traits"
 nav_order: 1
-parent: "Drivers & Inverters"
+parent: "Drivers"
 permalink: /drivers/driver_traits/
 ---
 

@@ -6,7 +6,7 @@ parent: "Communication"
 permalink: /communication/bus_passthrough/
 ---
 
-# Bus Passthrough (`barefoc-passthrough`)
+# Bus Passthrough
 
 Bus passthrough lets a PC running the [Master Controller SDK](/tools/master/) reach
 downstream BareFOC actuator nodes through a flight controller's (FC) existing

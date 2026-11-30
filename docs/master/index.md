@@ -6,7 +6,7 @@ nav_order: 2
 permalink: /tools/master/
 ---
 
-# Master Controller SDK (`barefoc-master`)
+# Master SDK
 
 `barefoc-master` is a `#![no_std]`, zero-heap host-side SDK for discovering,
 synchronizing, and commanding multi-axis BareFOC actuator nodes over multidrop

@@ -12,7 +12,7 @@
  *     trapezoidal_6step, pole_pairs_angle, lpf_bode,
  *     bldc_3pwm_vs_6pwm, stepper_driver_topology,
  *     dc_1pwm_vs_2pwm, smart_driver_spi_stage,
- *     magnetic_encoder_3d, hall_3d_tmag, thermal_zones
+ *     magnetic_encoder_3d, hall_3d_tmag, hall_3d_2dof_joint, thermal_zones
  */
 (() => {
   'use strict';
@@ -6801,6 +6801,345 @@
     lc = attachLifecycle(shell, render, () => false);
   }
 
+  function mountHall3d2DofJoint(root) {
+    const shell = createShell(
+      root,
+      'TMAG5273 2-DOF Spherical Joint 3D Sensing',
+      'Drag the joint or use sliders: Pitch = atan2(Bx, Bz), Roll = atan2(By, Bz)',
+      370
+    );
+
+    const state = {
+      playing: true,
+      t: 0,
+      pitchDeg: 18,
+      rollDeg: -14,
+      airGapMm: 2.2,
+      dragging: false,
+    };
+
+    let lc;
+    const playBtn = addButton(
+      shell.controls,
+      'Pause',
+      () => {
+        state.playing = !state.playing;
+        playBtn.textContent = state.playing ? 'Pause' : 'Play';
+        playBtn.classList.toggle('active', state.playing);
+        lc.wake();
+      },
+      true
+    );
+
+    const pitchSlider = addSlider(
+      shell.controls,
+      'Pitch (X)',
+      -45,
+      45,
+      1,
+      state.pitchDeg,
+      (v) => `${Math.round(v)} deg`,
+      (v) => {
+        state.playing = false;
+        playBtn.textContent = 'Play';
+        playBtn.classList.remove('active');
+        state.pitchDeg = v;
+        lc.wake();
+      }
+    );
+
+    const rollSlider = addSlider(
+      shell.controls,
+      'Roll (Y)',
+      -45,
+      45,
+      1,
+      state.rollDeg,
+      (v) => `${Math.round(v)} deg`,
+      (v) => {
+        state.playing = false;
+        playBtn.textContent = 'Play';
+        playBtn.classList.remove('active');
+        state.rollDeg = v;
+        lc.wake();
+      }
+    );
+
+    addSlider(
+      shell.controls,
+      'Air-Gap Z',
+      1.0,
+      5.0,
+      0.1,
+      state.airGapMm,
+      (v) => `${v.toFixed(1)} mm`,
+      (v) => {
+        state.airGapMm = v;
+        lc.wake();
+      }
+    );
+
+    addButton(shell.controls, 'Zero', () => {
+      state.playing = false;
+      playBtn.textContent = 'Play';
+      playBtn.classList.remove('active');
+      state.pitchDeg = 0;
+      state.rollDeg = 0;
+      pitchSlider.set(0);
+      rollSlider.set(0);
+      lc.wake();
+    });
+
+    function updateFromPointer(e) {
+      const rect = shell.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const { w, h } = shell.getSize();
+      const pad = 12;
+      const leftW = Math.min(300, Math.floor(w * 0.44));
+      const cx = pad + leftW * 0.5;
+      const cy = pad + (h - pad * 2) * 0.56;
+      const maxR = Math.min(leftW * 0.36, 90);
+      const dx = clamp((x - cx) / maxR, -1, 1);
+      const dy = clamp((y - cy) / maxR, -1, 1);
+      state.playing = false;
+      playBtn.textContent = 'Play';
+      playBtn.classList.remove('active');
+      state.pitchDeg = Math.round(dx * 45);
+      state.rollDeg = Math.round(-dy * 45);
+      pitchSlider.set(state.pitchDeg);
+      rollSlider.set(state.rollDeg);
+      lc.wake();
+    }
+
+    shell.canvas.addEventListener('pointerdown', (e) => {
+      const rect = shell.canvas.getBoundingClientRect();
+      const { w } = shell.getSize();
+      const leftW = Math.min(300, Math.floor(w * 0.44));
+      if (e.clientX - rect.left <= leftW + 16) {
+        state.dragging = true;
+        shell.canvas.setPointerCapture(e.pointerId);
+        updateFromPointer(e);
+      }
+    });
+    shell.canvas.addEventListener('pointermove', (e) => {
+      if (state.dragging) updateFromPointer(e);
+    });
+    shell.canvas.addEventListener('pointerup', (e) => {
+      if (state.dragging) {
+        state.dragging = false;
+        try {
+          shell.canvas.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+      }
+    });
+
+    function render(dt) {
+      if (state.playing && dt > 0) {
+        state.t += dt;
+        state.pitchDeg = Math.round(32 * Math.cos(state.t * 1.1));
+        state.rollDeg = Math.round(28 * Math.sin(state.t * 1.65));
+        pitchSlider.set(state.pitchDeg);
+        rollSlider.set(state.rollDeg);
+      }
+
+      const pitch = rad(state.pitchDeg);
+      const roll = rad(state.rollDeg);
+      // Dipole-like 3D flux vector from an axial magnet tilted by (pitch, roll)
+      const b0 = 84 * Math.exp(-0.28 * (state.airGapMm - 1.0));
+      const nx = Math.sin(pitch) * Math.cos(roll);
+      const ny = Math.sin(roll);
+      const nz = Math.cos(pitch) * Math.cos(roll);
+      const bx = b0 * nx;
+      const by = b0 * ny;
+      const bz = b0 * nz;
+      const bMag = Math.hypot(bx, by, bz);
+
+      const estPitch = deg(Math.atan2(bx, bz));
+      const estRoll = deg(Math.atan2(by, Math.hypot(bx, bz)));
+      const tiltTotal = deg(Math.acos(clamp(nz, -1, 1)));
+
+      const p = getPalette();
+      const { ctx } = shell;
+      const { w, h } = shell.getSize();
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = 12;
+      const leftW = Math.min(300, Math.floor(w * 0.44));
+      const rightX = pad + leftW + 10;
+      const rightW = w - rightX - pad;
+
+      // Left Panel: 2-DOF Ball-and-Socket Joint + Axial Magnet + TMAG5273 IC
+      drawPanelFrame(ctx, pad, pad, leftW, h - pad * 2, '2-DOF SPHERICAL JOINT (DRAG)', p);
+      const cx = pad + leftW * 0.5;
+      const icY = h - pad - 44;
+      const gapPx = 14 + (state.airGapMm - 1.0) * 9;
+      const pivotY = icY - gapPx - 34;
+
+      ctx.save();
+      // Socket cup under pivot
+      ctx.strokeStyle = p.axis;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, pivotY, 44, 0.22 * Math.PI, 0.78 * Math.PI);
+      ctx.stroke();
+
+      // TMAG5273 IC package on PCB below socket
+      ctx.fillStyle = p.panel;
+      ctx.strokeStyle = p.cyan;
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(cx - 28, icY - 10, 56, 20);
+      ctx.strokeRect(cx - 28, icY - 10, 56, 20);
+      ctx.fillStyle = p.text;
+      ctx.font = 'bold 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('TMAG5273', cx, icY + 4);
+
+      // Ball joint sphere
+      ctx.fillStyle = p.blueFill;
+      ctx.strokeStyle = p.c;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, pivotY, 32, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Projected 2-DOF stem & axial magnet tip
+      const stemLen = 78;
+      const tipX = cx + Math.sin(pitch) * stemLen;
+      const tipY = pivotY - Math.cos(pitch) * Math.cos(roll) * stemLen * 0.72 - Math.sin(roll) * 28;
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, pivotY);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+
+      // End-effector knob
+      ctx.fillStyle = p.accent;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 9, 0, TAU);
+      ctx.fill();
+
+      // Embedded axial magnet N/S inside bottom of sphere pointing toward IC
+      const magX = cx - nx * 22;
+      const magY = pivotY + nz * 22 - ny * 8;
+      ctx.fillStyle = p.err;
+      ctx.beginPath();
+      ctx.arc(magX, magY, 6, 0, TAU);
+      ctx.fill();
+
+      // 3D flux arrow from magnet toward IC
+      ctx.strokeStyle = p.ok;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(magX, magY);
+      ctx.lineTo(cx, icY - 12);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Air-gap label
+      ctx.fillStyle = p.muted;
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`z = ${state.airGapMm.toFixed(1)} mm`, cx + 34, (pivotY + icY) * 0.5 + 10);
+      ctx.restore();
+
+      // Right Panel Top: 3-Axis Flux Bars (Bx, By, Bz)
+      const topH = 140;
+      drawPanelFrame(ctx, rightX, pad, rightW, topH, '3-AXIS MAGNETIC FLUX (mT)', p);
+      const axes = [
+        { label: 'Bx (Pitch)', val: bx, color: p.a },
+        { label: 'By (Roll)', val: by, color: p.b },
+        { label: 'Bz (Axial)', val: bz, color: p.c },
+      ];
+      const barLeft = rightX + 86;
+      const barW = Math.max(80, rightW - 156);
+      const midBarX = barLeft + barW * 0.5;
+      axes.forEach((ax, i) => {
+        const y = pad + 42 + i * 32;
+        ctx.fillStyle = p.text;
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(ax.label, rightX + 12, y + 4);
+
+        ctx.fillStyle = p.grid;
+        ctx.fillRect(barLeft, y - 7, barW, 14);
+        ctx.strokeStyle = p.axis;
+        ctx.beginPath();
+        ctx.moveTo(midBarX, y - 9);
+        ctx.lineTo(midBarX, y + 9);
+        ctx.stroke();
+
+        const norm = clamp(ax.val / 85, -1, 1);
+        const bw = norm * (barW * 0.5);
+        ctx.fillStyle = ax.color;
+        ctx.fillRect(bw >= 0 ? midBarX : midBarX + bw, y - 7, Math.abs(bw), 14);
+
+        ctx.fillStyle = p.muted;
+        ctx.textAlign = 'right';
+        ctx.fillText(`${ax.val >= 0 ? '+' : ''}${ax.val.toFixed(1)}`, rightX + rightW - 12, y + 4);
+      });
+
+      // Right Panel Bottom: 2-DOF Workspace Reticle (Pitch vs Roll)
+      const botY = pad + topH + 10;
+      const botH = h - pad - botY;
+      drawPanelFrame(ctx, rightX, botY, rightW, botH, '2-DOF JOINT WORKSPACE (PITCH vs ROLL)', p);
+      const rcx = rightX + rightW * 0.5;
+      const rcy = botY + botH * 0.56;
+      const radPx = Math.min(rightW * 0.36, botH * 0.36, 74);
+
+      ctx.save();
+      ctx.strokeStyle = p.grid;
+      ctx.lineWidth = 1;
+      [0.5, 1.0].forEach((s) => {
+        ctx.beginPath();
+        ctx.arc(rcx, rcy, radPx * s, 0, TAU);
+        ctx.stroke();
+      });
+      ctx.strokeStyle = p.axis;
+      ctx.beginPath();
+      ctx.moveTo(rcx - radPx - 10, rcy);
+      ctx.lineTo(rcx + radPx + 10, rcy);
+      ctx.moveTo(rcx, rcy - radPx - 10);
+      ctx.lineTo(rcx, rcy + radPx + 10);
+      ctx.stroke();
+
+      const px = rcx + (estPitch / 45) * radPx;
+      const py = rcy - (estRoll / 45) * radPx;
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rcx, rcy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+
+      ctx.fillStyle = p.ok;
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, TAU);
+      ctx.fill();
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('+45 deg Roll', rcx, rcy - radPx - 14);
+      ctx.textAlign = 'left';
+      ctx.fillText('+45 Pitch', rcx + radPx + 8, rcy + 3);
+      ctx.restore();
+
+      shell.stats.innerHTML =
+        `<span>Pitch: <strong>${estPitch.toFixed(1)} deg</strong></span>` +
+        `<span>Roll: <strong>${estRoll.toFixed(1)} deg</strong></span>` +
+        `<span>Total Tilt: <strong>${tiltTotal.toFixed(1)} deg</strong></span>` +
+        `<span>|B|: <strong>${bMag.toFixed(1)} mT</strong></span>`;
+    }
+
+    lc = attachLifecycle(shell, render, () => state.playing);
+  }
+
 
   /* --------------------------------------------------------------------------
    * Registry & Auto-Mounting (Supports Static Load + MkDocs Material Instant Nav)
@@ -6829,6 +7168,7 @@
     smart_driver_spi_stage: mountSmartDriverSpiStage,
     magnetic_encoder_3d: mountMagneticEncoder3d,
     hall_3d_tmag: mountHall3dTmag,
+    hall_3d_2dof_joint: mountHall3d2DofJoint,
     thermal_zones: mountThermalZones,
   };
 

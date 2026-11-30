@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Copper Bridge (cu-barefoc)"
+title: "Copper Bridge"
 parent: "Communication"
 nav_order: 7
 permalink: /communication/copper_bridge/
 ---
 
-# Copper Bridge (`cu-barefoc`)
+# Copper Bridge
 
 The `cu-barefoc` crate connects [Copper](https://github.com/copper-project/copper-rs)
 task graphs to BareFOC actuator networks. It implements Copper's `CuBridge`

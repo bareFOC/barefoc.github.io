@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Parity Matrix"
-parent: "Overview"
+parent: "Home"
 nav_order: 2
 description: "SimpleFOC parity overview, detailed subsystem parity matrix, and architectural comparison between Arduino SimpleFOC and BareFOC."
 permalink: /parity/

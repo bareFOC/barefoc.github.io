@@ -2,7 +2,7 @@
 layout: default
 title: "Brushed DC Motors"
 nav_order: 4
-parent: "Actuators & Motors"
+parent: "Motors"
 permalink: /actuators/dc_motors/
 ---
 

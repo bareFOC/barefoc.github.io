@@ -1,14 +1,20 @@
 ---
 layout: default
 title: "Examples"
-nav_order: 6
+parent: "Getting Started"
+nav_order: 4
 has_children: true
 permalink: /examples/
 ---
 
-# Examples & Reference Designs
+# Examples
 
-BareFOC uses a **TOML-only board architecture**: each board in `bareFOC/examples/` contains only a declarative `barefoc.cfg` manifest. At compile time, `bareFOC/build.rs` invokes `bareConfig` codegen to synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and capability `--cfg` flags directly from `BAREFOC_BOARD`, dispatching to generic capability-driven runners in `bareFOC/src/runners/` (`bldc_foc_3pwm`, `bldc_foc_6pwm`, `dc_quad`) with zero per-board `.rs` files.
+Reference board designs in `bareFOC/examples/`, each defined by a declarative `barefoc.cfg` manifest. At compile time, `bareFOC/build.rs` invokes `bareConfig` codegen to synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and capability `--cfg` flags directly from `BAREFOC_BOARD`, dispatching to generic capability-driven runners in `bareFOC/src/runners/` (`bldc_foc_3pwm`, `bldc_foc_6pwm`, `dc_quad`) with zero per-board `.rs` files.
+
+[FishyServo](/examples/fishyservo/){: .btn .btn-docs }
+[Miniata](/examples/miniata/){: .btn .btn-docs }
+[MicroSpora](/examples/microspora/){: .btn .btn-docs }
+[Simulation](/simulation/){: .btn .btn-docs }
 
 ---
 

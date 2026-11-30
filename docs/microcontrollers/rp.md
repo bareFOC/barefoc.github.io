@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "RP2040 & RP2350 Bridge"
+title: "RP2040 / RP2350"
 nav_order: 4
 parent: "Microcontrollers"
 permalink: /microcontrollers/rp/
 ---
 
-# RP2040 & RP2350 Bridge (`barefoc-rp`)
+# RP2040 / RP2350
 
 `barefoc-rp` provides `no_std` Raspberry Pi RP2040 (Cortex-M0+) and RP2350 (Cortex-M33) hardware abstraction bridges for BareFOC, built on `embassy-rp` and `bare-bsp`.
 

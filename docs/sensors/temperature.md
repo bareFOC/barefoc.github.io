@@ -2,13 +2,15 @@
 layout: default
 title: "Temperature Sensing"
 nav_order: 7
-parent: "Sensors & Encoders"
+parent: "Sensors"
 permalink: /sensors/temperature/
 ---
 
 # Multi-Zone Temperature Sensing
 
 BareFOC monitors three independent physical zones: the power inverter MOSFET stage, the microcontroller silicon, and the motor stator windings. Each zone has its own telemetry register, shutdown limit, and error bit. A zone with no sensor fitted reports `f32::NAN` and does not trip a limit.
+
+<div class="bfoc-viz" data-viz="thermal_zones"></div>
 
 ---
 
@@ -38,8 +40,6 @@ flowchart LR
     FLT -->|"trip"| COAST["TorqueEnable = 0<br/>Coast mode"]
     TBL -->|"MultiBus (u16 BE pointer) / Commander"| HOST["Host telemetry & limits"]
 ```
-
-<div class="bfoc-viz" data-viz="thermal_zones"></div>
 
 The shared contract is `barefoc::traits::temperature::TemperatureSensor`:
 

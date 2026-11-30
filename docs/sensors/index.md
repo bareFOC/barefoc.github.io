@@ -1,13 +1,13 @@
 ---
 layout: default
-title: "Sensors & Encoders"
+title: "Sensors"
 parent: "Supported Hardware"
 nav_order: 3
 has_children: true
 permalink: /sensors/
 ---
 
-# Sensors & Encoders
+# Sensors
 
 Field Oriented Control requires continuous knowledge of rotor position to maintain the stator magnetic flux vector perpendicular to the rotor magnets. BareFOC abstracts all position and velocity sensing behind the `Sensor` trait.
 

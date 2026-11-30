@@ -1,14 +1,14 @@
 ---
 layout: default
-title: "BareBoot Flashing"
-nav_order: 2
-parent: "Simple: Quick Config"
+title: "BareBoot"
+nav_order: 3
+parent: "Getting Started"
 permalink: /getting_started/bareboot/
 ---
 
-# Bootloader & Flashing (`bareBoot`)
+# BareBoot
 
-**BareBoot** is BareFOC's single-slot handsfree bootloader ecosystem. Once flashed to Sector 0, BareBoot lets you update application firmware over **MIPI I3C, I2C, CAN, UART, or USB** without pressing boot buttons or attaching an SWD probe.
+Bootloader and flashing workflow using **BareBoot**, BareFOC's single-slot handsfree bootloader ecosystem. Once flashed to Sector 0, BareBoot lets you update application firmware over **MIPI I3C, I2C, CAN, UART, or USB** without pressing boot buttons or attaching an SWD probe.
 
 ---
 
@@ -41,3 +41,6 @@ Before entering the bootloader wait window, BareBoot drives `[board] initial_pin
 3. From then on, flash **BareFOC** application firmware handsfree over I3C, I2C, CAN, or UART with **Preserve Calibration & Settings (NVM)** enabled.
 
 For full bootloader architecture, target memory maps (STM32H503, RP2350, CH32V203), and wire protocols, visit the [**BareBoot Documentation Portal**](/bareboot/).
+
+[BareBoot Portal](/bareboot/){: .btn .btn-docs }
+[Bootloader Soft-Reset](/platforms/bootloader/){: .btn .btn-docs }

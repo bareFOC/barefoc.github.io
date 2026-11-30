@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "ESP32 Bridge"
+title: "ESP32"
 nav_order: 2
 parent: "Microcontrollers"
 permalink: /microcontrollers/esp32/
 ---
 
-# ESP32 Hardware Bridge (`barefoc-esp32`)
+# ESP32
 
 `barefoc-esp32` connects Espressif's `esp-hal` to the BareFOC ecosystem, supporting ESP32, ESP32-S3, ESP32-C3, and ESP32-C6.
 

@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Inline Current Sensing"
+title: "Inline"
 nav_order: 2
-parent: "Current Sensing"
+parent: "Current Sense"
 permalink: /current_sensing/inline/
 ---
 
-# Inline Current Sensing
+# Inline
 
 Inline current sensing places precision low-resistance shunt resistors (e.g. $10\text{ m}\Omega$ to $50\text{ m}\Omega$) directly in series with the motor phase leads.
 

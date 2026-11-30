@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Hardware Unique ID"
+title: "Unique ID"
 nav_order: 3
 parent: "Platform & Boot"
 permalink: /platforms/hardware_uid/
 ---
 
-# Hardware Unique Identifier (`barefoc::traits::uid`)
+# Unique ID
 
 Compact robotic actuators, motor drives, and distributed motion nodes require hardware-unique serial identifiers for bus addressing (I2C, I3C, CAN, RS485), automated URDF joint binding, inventory tracking, and persistent configuration management.
 

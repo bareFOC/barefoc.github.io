@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Theory"
-nav_order: 7
+parent: "Home"
+nav_order: 3
 has_children: true
 permalink: /theory/
 ---

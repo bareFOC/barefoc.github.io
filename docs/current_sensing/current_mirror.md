@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Current Mirror Sensing"
+title: "Current Mirror"
 nav_order: 4
-parent: "Current Sensing"
+parent: "Current Sense"
 permalink: /current_sensing/current_mirror/
 ---
 
-# Current Mirror Sensing
+# Current Mirror
 
 Smart gate drivers and modern monolithic H-bridge ICs often include integrated current mirrors directly on the silicon die (such as Texas Instruments SENSEFET technology).
 

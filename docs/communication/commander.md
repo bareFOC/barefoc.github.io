@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Commander Protocol"
+title: "Commander"
 nav_order: 1
 parent: "Communication"
 permalink: /communication/commander/
 ---
 
-# Commander Protocol (`barefoc-commander`)
+# Commander
 
 `barefoc-commander` is a pure-Rust, `#![no_std]` ASCII command processor implementing the SimpleFOC `commands.h` grammar and extending it with multi-axis robotics kinematics. It operates generically over any byte stream implementing `embedded_io::Read` and `embedded_io::Write` (UART, USB CDC, RTT, or TCP).
 

@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Bootloader Soft-Reset"
+title: "Bootloader"
 nav_order: 1
 parent: "Platform & Boot"
 permalink: /platforms/bootloader/
 ---
 
-# Bootloader Soft-Reset (`barefoc::traits::bootloader`)
+# Bootloader
 
 Compact robotics actuators often lack physical reset buttons, tactile switches, or exposed SWD programming headers once mechanically enclosed.
 

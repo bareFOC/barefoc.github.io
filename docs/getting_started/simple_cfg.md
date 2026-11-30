@@ -1,14 +1,15 @@
 ---
 layout: default
-title: "Simple: Quick Config"
-nav_order: 2
+title: "Quick Config"
+parent: "Getting Started"
+nav_order: 1
 has_children: true
 permalink: /getting_started/simple_cfg/
 ---
 
-# Simple: Declarative `barefoc.cfg` Quickstart
+# Quick Config
 
-The **Simple** workflow lets you bring up and tune any supported or custom motor controller board without writing Rust firmware code. You describe your MCU, pins, gate driver, and sensors in a Klipper-style `barefoc.cfg` file, and `bareFOC/build.rs` + `bareConfig` synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and PWM timer assignments automatically.
+Declarative `barefoc.cfg` quickstart: bring up and tune any supported or custom motor controller board without writing Rust firmware code. You describe your MCU, pins, gate driver, and sensors in a Klipper-style `barefoc.cfg` file, and `bareFOC/build.rs` + `bareConfig` synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and PWM timer assignments automatically.
 
 ```mermaid
 flowchart LR
@@ -81,3 +82,11 @@ BAREFOC_BOARD=examples/miniata/barefoc.cfg \
 ## 3. Tune Live Without Recompiling
 
 Once flashed, open **bareConfig** (Desktop or WebAssembly) to connect over UART, I2C, I3C, or CAN, tune PID gains and limits live, persist to non-volatile flash, or export updated settings back to `barefoc.cfg`.
+
+---
+
+## Next Steps
+
+[Step 1: Config Reference](/config_reference/){: .btn .btn-step }
+[Step 2: BareBoot Flashing](/getting_started/bareboot/){: .btn .btn-step }
+[Step 3: bareConfig Workbench](/tools/bareconfig/){: .btn .btn-step }

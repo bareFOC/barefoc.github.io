@@ -10,6 +10,8 @@ permalink: /theory/control_loops/
 
 BareFOC uses discrete cascaded control loops to achieve precise velocity and angle tracking while protecting the motor and inverter from over-current and over-voltage conditions.
 
+<div class="bfoc-viz" data-viz="pid_lpf"></div>
+
 ---
 
 ## Cascaded Loop Architecture
@@ -64,8 +66,6 @@ The BareFOC PID implementation in `barefoc::common::pid::PIDController` provides
 - **Integral term ($I$) with Anti-Windup Clamping**: Eliminates steady-state error without allowing the integrator to wind up during actuator saturation.
 - **Derivative term ($D$) with Low-Pass Filtering**: Provides phase lead and damping on rapid transients without amplifying high-frequency sensor noise.
 - **Output Ramp Limiting**: Restricts maximum acceleration ($\Delta \text{Output} / \Delta t$) to prevent high inrush currents and mechanical shudder.
-
-<div class="bfoc-viz" data-viz="pid_lpf"></div>
 
 ### PID State Equations:
 $$\begin{aligned}

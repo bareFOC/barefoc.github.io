@@ -10,6 +10,8 @@ permalink: /theory/transforms/
 
 BareFOC implements the mathematical transformations required to convert between three-phase physical coordinates ($a, b, c$), stationary two-axis orthogonal coordinates ($\alpha, \beta$), and rotating rotor-aligned coordinates ($d, q$).
 
+<div class="bfoc-viz" data-viz="transforms"></div>
+
 ---
 
 ## 1. Clarke Transform (3-Phase to Stationary Orthogonal)
@@ -37,8 +39,6 @@ flowchart LR
 ## Transform Execution Pipeline
 
 In a complete FOC loop iteration, data passes through forward transforms for sensing and inverse transforms for actuation:
-
-<div class="bfoc-viz" data-viz="transforms"></div>
 
 ```mermaid
 flowchart TD

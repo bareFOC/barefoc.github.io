@@ -2,7 +2,7 @@
 layout: default
 title: "Live Tuning Bridge"
 nav_order: 3
-parent: "Simulation & Testing"
+parent: "Simulation"
 permalink: /simulation/live_tuning/
 ---
 

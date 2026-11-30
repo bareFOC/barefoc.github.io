@@ -2,23 +2,31 @@
 layout: default
 title: "3D Sensors"
 nav_order: 6
-parent: "Sensors & Encoders"
+parent: "Sensors"
 permalink: /sensors/3d_sensors/
 ---
 
-# 3D Magnetic Flux Sensors (`tmag-rs`)
+# 3D Sensors
 
-For high-resolution contactless angle measurement—including off-axis, side-shaft, and 2-DOF spherical or joystick geometries where a traditional end-of-shaft diametric disc magnet is impractical—`tmag-rs` provides a `#![no_std]` driver for the Texas Instruments **TMAG5273** 3D Hall-effect sensor.
+For high-resolution contactless 3D magnetic flux sensing and angle measurement—including **2-DOF spherical or joystick joints**, off-axis, and side-shaft geometries where a traditional end-of-shaft diametric disc magnet is impractical—`tmag-rs` provides a `#![no_std]` driver for the Texas Instruments **TMAG5273** 3D Hall-effect sensor.
 
 - Measures magnetic flux density across all three spatial axes ($B_X, B_Y, B_Z$) in millitesla (mT).
-- Computes in-plane angle using coordinate arc-tangents selected via `AxisConfig` (`XY`, `XZ`, or `YZ`), e.g. $\theta = \text{atan2}(B_Y, B_X)$.
-- Supports ultra-fast 1-byte I2C read modes delivering up to 20,000 samples per second, plus programmable I2C addresses (`0x35`, `0x22`, `0x78`, `0x44`) for multi-sensor chains.
-
-<div class="bfoc-viz" data-viz="hall_3d_tmag"></div>
+- Supports **2-DOF joint sensing** from a single IC and axial magnet ($\text{Pitch} = \text{atan2}(B_X, B_Z)$, $\text{Roll} = \text{atan2}(B_Y, \sqrt{B_X^2 + B_Z^2})$), as well as 1-DOF rotary angles via `AxisConfig` (`XY`, `XZ`, or `YZ`).
+- Provides zero-config I2C address auto-discovery (`0x35`, `0x22`, `0x78`, `0x44`), integrated CORDIC processing, optional I2C CRC-8 integrity, and 1-byte I2C read modes up to 20,000 samples per second.
 
 ---
 
-## Axis Plane Selection (`AxisConfig`)
+## 2-DOF Spherical & Joystick Joint Sensing (`Bx, By, Bz`)
+
+When an axially magnetized magnet is mounted inside a ball-and-socket or gimbal joint above a stationary TMAG5273, tilting the joint redirects the 3D magnetic flux vector $\vec{B} = (B_X, B_Y, B_Z)$ across all three Hall elements simultaneously. Reading the 3-axis vector recovers both pitch and roll without mechanical linkages.
+
+<div class="bfoc-viz" data-viz="hall_3d_2dof_joint"></div>
+
+---
+
+## 1-DOF In-Plane Angle & `AxisConfig`
+
+For single-axis rotary shafts (on-axis or side-shaft), select the active coordinate plane with `AxisConfig` so the integrated CORDIC computes the shaft angle in hardware:
 
 | Variant | Active Plane | Angle Formula | Typical Mounting |
 |---|---|---|---|
@@ -26,11 +34,13 @@ For high-resolution contactless angle measurement—including off-axis, side-sha
 | `AxisConfig::XZ` | $X$–$Z$ plane | $\theta = \text{atan2}(B_Z, B_X)$ | Side-shaft / radial-offset magnet |
 | `AxisConfig::YZ` | $Y$–$Z$ plane | $\theta = \text{atan2}(B_Z, B_Y)$ | Orthogonal side-shaft / linear-rotary |
 
+<div class="bfoc-viz" data-viz="hall_3d_tmag"></div>
+
 ---
 
-## Configuration & Usage
+## Configuration & Usage (`tmag-rs`)
 
-**barefoc.cfg:**
+**`barefoc.cfg`:**
 
 ```ini
 [communication i2c1]
@@ -47,13 +57,26 @@ motor: 0
 **Rust (`barefoc-core` + `tmag-rs`):**
 
 ```rust,no_run
-use tmag_rs::{TMAG5273, AxisConfig, SamplingRate};
+use tmag_rs::{discover, discover_with_frequencies, CANDIDATE_FREQUENCIES_HZ, Tmag5273};
+use tmag_rs::barefoc::Tmag5273Sensor;
 use barefoc_core::traits::sensor::Sensor;
 
-let mut tmag = TMAG5273::new(i2c_bus, AxisConfig::XY, SamplingRate::Sps10k);
-tmag.init();
+// 1. Auto-discover sensor address (0x35, 0x22, 0x78, 0x44) and silicon variant (A1..D2)
+let (addr, variant) = discover(&mut i2c_bus).expect("TMAG5273 not found");
+
+// 2. Initialize driver (with optional I2C CRC-8 integrity) and wrap with BareFOC Sensor adapter
+let driver = Tmag5273::builder(i2c_bus, addr)
+    .variant(variant)
+    .crc_enabled(true) // Appends CRC-8 (poly 0x07, init 0xFF) on writes & verifies reads
+    .build()
+    .unwrap();
+let mut sensor = Tmag5273Sensor::new(driver);
 
 // Implements Sensor trait with zero heap allocation
-tmag.update();
-let shaft_angle = tmag.get_angle();
+sensor.update();
+let shaft_angle = sensor.get_angle();
 ```
+
+When `crc_enabled` is `true`, `Tmag5273` appends the TI TMAG5273 CRC-8 byte (`0x07` polynomial, `0xFF` init) to register writes and verifies the trailing CRC-8 byte on `read_register`, `read_registers`, and `read_angle`, returning `Error::CrcMismatch` on bus corruption so `Tmag5273Sensor` preserves its last valid angle.
+
+[Back to Sensors](/sensors/){: .btn .btn-docs } [Magnetic Encoders](/sensors/magnetic_sensors/){: .btn .btn-docs }

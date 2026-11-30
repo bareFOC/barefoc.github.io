@@ -2,7 +2,7 @@
 layout: default
 title: "BLDC Drivers"
 nav_order: 2
-parent: "Drivers & Inverters"
+parent: "Drivers"
 permalink: /drivers/bldc_drivers/
 ---
 
@@ -11,6 +11,8 @@ permalink: /drivers/bldc_drivers/
 BareFOC provides two primary driver implementations for 3-phase BLDC motors:
 1. `BLDCDriver3PWM`
 2. `BLDCDriver6PWM`
+
+<div class="bfoc-viz" data-viz="bldc_3pwm_vs_6pwm"></div>
 
 ---
 
@@ -107,8 +109,6 @@ en_pin: PB12
 ---
 
 ## Inverter Topology Comparison
-
-<div class="bfoc-viz" data-viz="bldc_3pwm_vs_6pwm"></div>
 
 | Topology | Driver Type | MCU Pins Required | Dead-Time Handling | Max Current / Power | Typical Gate Driver ICs |
 |---|---|---|---|---|---|

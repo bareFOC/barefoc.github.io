@@ -2,7 +2,7 @@
 layout: default
 title: "Host CI Tests"
 nav_order: 2
-parent: "Simulation & Testing"
+parent: "Simulation"
 permalink: /simulation/sil_testing/
 ---
 

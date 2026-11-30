@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Homing & Calibration"
+title: "Calibration"
 nav_order: 3
 parent: "Kinematics"
 permalink: /kinematics/auto_calibration/
 ---
 
-# Homing & Auto-Calibration
+# Calibration
 
 ## 1. Sensorless Homing & Limit Discovery (`AutonomousCalibrator`)
 

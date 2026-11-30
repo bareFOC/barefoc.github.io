@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "The CurrentSense Trait"
+title: "CurrentSense Trait"
 nav_order: 1
-parent: "Current Sensing"
+parent: "Current Sense"
 permalink: /current_sensing/current_sense_trait/
 ---
 
-# The `CurrentSense` Trait
+# CurrentSense Trait
 
 All current sensing implementations in BareFOC implement the `CurrentSense` trait defined in `barefoc::traits::current_sense::CurrentSense`.
 
