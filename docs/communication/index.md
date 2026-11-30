@@ -72,3 +72,24 @@ flowchart TD
 
 7. [**Bus Passthrough**](/communication/bus_passthrough/):
    Safety-gated transport-to-transport bridge that lets the standard master SDK reach downstream I2C/UART nodes through the flight controller's USB or USART link.
+
+---
+
+## Configuring Host & Peripheral Buses in `barefoc.cfg`
+
+Declare `[communication <name>]` sections for host links (`uart1`, `i2c1`, `i3c2`, `fdcan1`) and internal sensor/driver buses (`spi1`, `i2c2`). Marking `bootloader: true` designates the port for BareBoot / Katapult hand-off:
+
+```ini
+[communication uart1]
+bootloader: true
+alt_i2c_peripheral: I2C1
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 250000
+
+[communication fdcan1]
+tx_pin: PB9
+rx_pin: PB8
+can_enable_pin: PC13
+bitrate: 1000000
+```

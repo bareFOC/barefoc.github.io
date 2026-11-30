@@ -31,3 +31,33 @@ Field Oriented Control requires continuous knowledge of rotor position to mainta
 
 6. [**Multi-Zone Temperature Sensing**](/sensors/temperature/):
    `TemperatureSensor` trait, NTC thermistor and factory-calibrated MCU drivers, the MOSFET / MCU / motor register map, per-zone fault bits, and the `TM` / `TU` / `TW` / `LT` Commander commands.
+
+---
+
+## Configuring Sensors in `barefoc.cfg`
+
+When using the declarative `barefoc` runner, declare one or more `[sensor <name>]` sections (e.g. `[sensor motor]` and optional `[sensor output]`):
+
+```ini
+[sensor motor]
+type: mt6701_ssi      # mt6701_ssi | mt6701 | tmag5273 | as5048 | as5600
+bus: SPI2             # SPI/I2C peripheral name
+clk_pin: PA12         # Optional when bus pins are defined in [communication <bus>]
+data_pin: PA15
+cs_pin: !PA11         # Active-low chip select
+
+[sensor output]
+type: mt6701_ssi
+bus: SPI2
+cs_pin: !PC15         # Shares SPI2 with [sensor motor] using a distinct CS pin
+```
+
+For I2C-chained sensors (such as multiple TMAG5273 axes), specify `bus`, `addresses`, and `supported`:
+
+```ini
+[sensor joints]
+type: tmag5273
+bus: i2c2
+addresses: 0x35, 0x22, 0x23, 0x24
+supported: mt6701_ssi, tmag5273
+```

@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Contributing & Community"
-nav_order: 20
+parent: "About Project"
+nav_order: 1
 description: "Community, issues, and contributing to BareFOC."
 permalink: /contact/
 ---

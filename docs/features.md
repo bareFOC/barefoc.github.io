@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Features & Parity"
-nav_order: 3
+parent: "Overview"
+nav_order: 1
 description: "Comprehensive feature catalog of BareFOC, SimpleFOC parity matrix, and exclusive architectural features."
 permalink: /features/
 ---

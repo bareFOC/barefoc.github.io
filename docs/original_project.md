@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Original Project"
-nav_order: 21
+parent: "About Project"
+nav_order: 2
 description: "Architecture, authors, resources, and academic citation for the upstream Arduino SimpleFOC project."
 permalink: /original_project/
 ---
