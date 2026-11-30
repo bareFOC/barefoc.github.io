@@ -8,7 +8,7 @@ permalink: /examples/fishyservo/
 
 # FishyServo Reference Example (STM32H503KB)
 
-The FishyServo board (`examples/fishyservo/barefoc.toml`) is the canonical BareFOC reference implementation for 4-axis multi-topology closed-loop brushed DC servo control, built via the unified `bareFOC` firmware runner crate (`barefoc-firmware`). It runs on the [FishyServo hardware platform](https://github.com/rambros3d/FishyServo), pairing an STM32H503KBU6 microcontroller with dual Texas Instruments DRV8411A dual H-bridge motor drivers.
+The FishyServo board (`examples/fishyservo/barefoc.cfg`) is the canonical BareFOC reference implementation for 4-axis multi-topology closed-loop brushed DC servo control, built via the unified `bareFOC` firmware runner crate (`barefoc-firmware`). It runs on the [FishyServo hardware platform](https://github.com/rambros3d/FishyServo), pairing an STM32H503KBU6 microcontroller with dual Texas Instruments DRV8411A dual H-bridge motor drivers.
 
 ---
 
@@ -105,13 +105,13 @@ cd bareFOC
 For running directly on bare metal without a bootloader:
 
 ```sh
-BAREFOC_BOARD=examples/fishyservo/barefoc.toml cargo build --release --target thumbv8m.main-none-eabihf --features stm32h5
+BAREFOC_BOARD=examples/fishyservo/barefoc.cfg cargo build --release --target thumbv8m.main-none-eabihf --features stm32h5
 ```
 
 Flash using SWD:
 
 ```sh
-BAREFOC_BOARD=examples/fishyservo/barefoc.toml cargo run --release --target thumbv8m.main-none-eabihf --features stm32h5
+BAREFOC_BOARD=examples/fishyservo/barefoc.cfg cargo run --release --target thumbv8m.main-none-eabihf --features stm32h5
 ```
 
 ### Bootloader Relocated Build
@@ -119,7 +119,7 @@ BAREFOC_BOARD=examples/fishyservo/barefoc.toml cargo run --release --target thum
 When deploying via BareBoot (16 KiB bootloader at `0x0800_0000..0x0800_3FFF`, 88 KiB application slot at `0x0800_4000..0x0801_9FFF`):
 
 ```sh
-BAREFOC_BOARD=examples/fishyservo/barefoc.toml cargo build --release --target thumbv8m.main-none-eabihf --features stm32h5,bootloader
+BAREFOC_BOARD=examples/fishyservo/barefoc.cfg cargo build --release --target thumbv8m.main-none-eabihf --features stm32h5,bootloader
 ```
 
 Extract the raw binary image:
@@ -149,15 +149,15 @@ KM <mode>     # Set topology preset (0=Four1Dof, 1=Diff2Dof, 2=Parallel2Dof, 3=Q
 
 ---
 
-## Runtime Kinematics & TOML Commissioning (Flash-Once Workflow)
+## Runtime Kinematics & Config Commissioning (Flash-Once Workflow)
 
-FishyServo separates fixed PCB hardware pinouts (`barefoc.toml`, auto-deriving `memory.x` in `build.rs` from `board.mcu` and `bootloader`) from per-joint robot kinematics (`TopologyPreset`, `sensor_map`, `DynamicTransmission` variant, `CoupledDifferential` matrix, `LinearGear` ratio/backlash, `FourBarLinkage` lengths, `LutTransmission` table, joint zero offsets, and outer joint PIDs).
+FishyServo separates fixed PCB hardware pinouts (`barefoc.cfg`, auto-deriving `memory.x` in `build.rs` from `board.mcu` and `bootloader`) from per-joint robot kinematics (`TopologyPreset`, `sensor_map`, `DynamicTransmission` variant, `CoupledDifferential` matrix, `LinearGear` ratio/backlash, `FourBarLinkage` lengths, `LutTransmission` table, joint zero offsets, and outer joint PIDs).
 
 ### Non-Volatile Persistence (`H5FlashStorage` v2)
 
 `H5FlashStorage` (`FLASH_SCHEMA_VERSION = 2`) stores a 320-byte ping-pong record (32-byte header + 96-byte `ControlTable` EEPROM + 192-byte `KinematicsFlashConfig`) protected by IEEE 802.3 CRC32 across Bank 2 Sectors 14 & 15 (`0x0801_C000..0x0802_0000`). On `SaveConfig` (`0x55` written to `REG_SAVE_CONFIG` at `0x230`), both motor settings and active kinematics are committed atomically and restored on every cold boot.
 
-### Host TOML Commissioning (`configure_fishyservo_i3c.py`)
+### Host Config Commissioning (`configure_fishyservo_i3c.py`)
 
 Boards can be flashed once with `fishyservo_stm32h5_i3c.bin` and commissioned over native `AgentLaI3c` USB from any `.toml` profile using stdlib `tomllib`:
 
@@ -172,4 +172,4 @@ python3 FishyServo/test-scripts/configure_fishyservo_i3c.py --addr 0x40 --show
 python3 FishyServo/test-scripts/configure_fishyservo_i3c.py --addr 0x40 --config servo_profile.toml --save --show
 ```
 
-Supported TOML sections include `[identity]` (`node_id`), `[kinematics]` (`topology`, `sensor_map`, `transmission`, `gear_ratio`, `backlash_delta`, `joint_offset_alpha`, `joint_offset_beta`, `outer_downsample`), `[kinematics.differential]` (`matrix`), `[kinematics.linkage]` (`l1..l4`), `[kinematics.lut]` (`mot_min`, `mot_max`, `table`), `[kinematics.outer_pid_alpha]`, `[kinematics.outer_pid_beta]`, and `[defaults]` / `[motor]`.
+Supported `.cfg` sections include `[identity]` (`node_id`), `[kinematics]` (`topology`, `sensor_map`, `transmission`, `gear_ratio`, `backlash_delta`, `joint_offset_alpha`, `joint_offset_beta`, `outer_downsample`), `[kinematics.differential]` (`matrix`), `[kinematics.linkage]` (`l1..l4`), `[kinematics.lut]` (`mot_min`, `mot_max`, `table`), `[kinematics.outer_pid_alpha]`, `[kinematics.outer_pid_beta]`, and `[defaults]` / `[motor]`.

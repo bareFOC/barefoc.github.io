@@ -56,7 +56,7 @@ A headless background execution library extracted from the original TUI:
 - **`WorkerHandles` & Non-blocking Channels**: Decouples UI event loops from synchronous I/O operations and blocking firmware flash routines.
 - **`stream_cargo_build`**: Invokes host Rust toolchains (`cargo build --target thumbv8m.main-none-eabihf`) and streams compiler errors and warnings in real time.
 - **`probe-rs` Runners**: Provides zero-configuration handsfree SWD flashing and register inspection over CMSIS-DAP, ST-Link, and WCH-Link probes.
-- **Atomic Profile Management**: Uses `craft-atomic` to save target configuration profiles without risking TOML file truncation during power loss.
+- **Atomic Profile Management**: Uses `craft-atomic` to save target configuration profiles without risking `.cfg` file truncation during power loss.
 
 ### B. `bareboot-client` (`host/bareboot-client`)
 Provides unified `HostBus` trait abstractions across diverse operating systems and physical connections:

@@ -4,15 +4,15 @@ title: "Configuration Reference"
 nav_order: 6
 parent: "BareBoot"
 permalink: /bareboot/config_reference/
-description: "Unified Klipper-style TOML configuration reference shared by bareboot.toml and barefoc.toml"
+description: "Unified Klipper-style `.cfg` configuration reference shared by bareboot.cfg and barefoc.cfg"
 ---
 
 # BareBoot Configuration Reference
 
-BareBoot and BareFOC share a single unified Klipper-style TOML schema (`[board]`, `[memory]`, `[communication]`, `[bootloader]`) parsed identically by `bareConfig` and `bareboot-engine`:
+BareBoot and BareFOC share a single unified Klipper-style `.cfg` schema (`[board]`, `[memory]`, `[communication]`, `[bootloader]`) parsed identically by `bareConfig` and `bareboot-engine`:
 
-- **Standalone `bareboot.toml` (`configs/bareboot-*.toml`)**: Contains `[board]`, `[memory]`, `[communication]`, and `[bootloader]`.
-- **Unified `barefoc.toml`**: Contains the exact same four sections plus motor/driver/sensor sections. When `[bootloader].initial_safe_pins` is omitted, `bareboot-engine` auto-derives safe startup pins from `[gate_driver]`.
+- **Standalone `bareboot.cfg` (`configs/bareboot-*.toml`)**: Contains `[board]`, `[memory]`, `[communication]`, and `[bootloader]`.
+- **Unified `barefoc.cfg`**: Contains the exact same four sections plus motor/driver/sensor sections. When `[bootloader].initial_safe_pins` is omitted, `bareboot-engine` auto-derives safe startup pins from `[gate_driver]`.
 
 ---
 
@@ -20,7 +20,7 @@ BareBoot and BareFOC share a single unified Klipper-style TOML schema (`[board]`
 
 Defines the silicon target and core clock.
 
-```toml
+```ini
 [board]
 name = "stm32h503-generic"
 #   Optional human-readable board identifier.
@@ -36,9 +36,9 @@ system_clock_hz = 64000000
 
 ## `[memory]` *(optional — auto-derived)*
 
-Flash and SRAM partition boundaries shared identically with `barefoc.toml`:
+Flash and SRAM partition boundaries shared identically with `barefoc.cfg`:
 
-```toml
+```ini
 [memory]
 flash_origin = 0x08000000
 #   Base flash address.
@@ -70,7 +70,7 @@ page_size = 8192
 
 Configures semantic bootloader transport ports, bus pins, bitrate, and target address. Any port with `bootloader = true` (valid only for `role = "target"` or `"both"`) is active in BareBoot. When 2 or more distinct-pin ports have `bootloader = true`, `bareboot-engine` automatically enables `MultiTransportArbiter`:
 
-```toml
+```ini
 [communication.host]
 protocol = "i3c"
 #   Transport protocol ("i3c", "i2c", "can", "uart", "usb", "rtt").
@@ -94,7 +94,7 @@ address = 0x40
 
 Configures boot window, NVM preservation, Klipper-style safe startup pins, and soft-reset mailbox:
 
-```toml
+```ini
 [bootloader]
 enabled = true
 #   Whether the application links behind a bootloader slot. Default: true.

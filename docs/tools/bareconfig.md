@@ -29,11 +29,11 @@ cargo run --release
 
 `bareConfig` uses a minimal top navigation bar that adapts cleanly to tablets, small laptops, and wide desktops:
 
-- **Home**: Auto-detected hardware connections, **New Board** modal (choose **BareFOC (`barefoc.toml`)** or **BareBOOT (`bareboot.toml`)**), and a fluid 1–3 column grid of board presets fetched from `bareFOC/examples/*/barefoc.toml` (with **Sync from GitHub**).
-- **Setup**: Automatically detects **BareFOC Setup** vs **BareBOOT Setup** from the active TOML and shares one **Active Target Header** across 3 unified tabs:
-  1. **Overview & Bus**: Hardware pinout, live `parse_barefoc_toml` / `parse_bareboot_toml` validation, auto-populated host bus parameters, and **Apply & Connect**.
+- **Home**: Auto-detected hardware connections, **New Board** modal (choose **BareFOC (`barefoc.cfg`)** or **BareBOOT (`bareboot.cfg`)**), and a fluid 1–3 column grid of board presets fetched from `bareFOC/examples/*/barefoc.cfg` (with **Sync from GitHub**).
+- **Setup**: Automatically detects **BareFOC Setup** vs **BareBOOT Setup** from the active `.cfg` and shares one **Active Target Header** across 3 unified tabs:
+  1. **Overview & Bus**: Hardware pinout, live `parse_barefoc_cfg` / `parse_bareboot_cfg` validation, auto-populated host bus parameters, and **Apply & Connect**.
   2. **Flash**: Unified **BareFOC App** and **BareBoot / Katapult Bootloader** deployment with a single programmer/bus selector (`probe-rs SWD`, `UART`, `I2C/I3C`, `CAN`), shared **Preserve Calibration (NVM)** toggle, and shared log console.
-  3. **TOML Editor**: On-disk / browser TOML editor whose edits sync immediately back to **Overview & Bus** and **Flash**.
+  3. **Config Editor**: On-disk / browser TOML editor whose edits sync immediately back to **Overview & Bus** and **Flash**.
 - **Workbench**: Appears **only** when connected to a verified BareFOC firmware node (`model_number != 0`), providing **Calibration**, **Oscilloscope**, **Loop Tuning**, **Vector Scope**, **Control Table**, and **Bus Sniffer**.
 
 On viewports narrower than `900px` (down to `480x560`), left sidebars automatically switch to horizontal pill tabs stacked above the content with touch-friendly `34–38px` controls.

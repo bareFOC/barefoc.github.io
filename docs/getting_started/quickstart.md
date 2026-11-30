@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Minimal Working Example"
-nav_order: 2
+title: "Expert (barefoc-core): Minimal Working Example"
+nav_order: 3
 parent: "Getting Started"
 permalink: /getting_started/quickstart/
 ---
 
-# Minimal Working Example
+# Expert (`barefoc-core`): Minimal Working Example
 
 This guide demonstrates setting up a complete closed-loop velocity control application using a Brushless DC motor, an absolute rotary encoder, and a 3-PWM gate driver.
 

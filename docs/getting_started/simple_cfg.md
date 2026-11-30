@@ -1,0 +1,79 @@
+---
+layout: default
+title: "Simple: barefoc.cfg Quickstart"
+nav_order: 1
+parent: "Getting Started"
+permalink: /getting_started/simple_cfg/
+---
+
+# Simple: Declarative `barefoc.cfg` Quickstart
+
+The **Simple** workflow lets you bring up and tune any supported or custom motor controller board without writing Rust firmware code. You describe your MCU, pins, gate driver, and sensors in a Klipper-style `barefoc.cfg` file, and `bareFOC/build.rs` + `bareConfig` synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and PWM timer assignments automatically.
+
+---
+
+## 1. Create or Pick a `barefoc.cfg`
+
+Start from one of the built-in examples (`bareFOC/examples/microspora/barefoc.cfg`, `fishyservo/barefoc.cfg`, or `miniata/barefoc.cfg`) or create your own `barefoc.cfg`:
+
+```ini
+[board]
+name: my-actuator
+description: Custom STM32G4 BLDC Driver
+mcu: stm32g431cbu6
+status_leds: PC6
+
+[communication fdcan1]
+tx_pin: PB9
+rx_pin: PB8
+bitrate: 1000000
+
+[safety]
+max_voltage_v: 24.0
+max_current_a: 8.0
+max_velocity_rad_s: 100.0
+
+[defaults]
+node_id: 1
+pole_pairs: 7
+voltage_limit: 6.0
+current_limit: 2.0
+velocity_limit: 50.0
+
+[gate_driver]
+type: drv8316
+topology: half_bridge
+high_pwm_pin: PA10, PA9, PA8
+low_pwm_pin: PB15, PB14, PB13
+cs_pin: !PC4
+spi_bus: SPI3
+
+[sensor motor]
+type: mt6701
+bus: spi1
+cs_pin: !PA4
+```
+
+See the [Config Reference](/config_reference/) for every section and Klipper pin modifier (`!`, `^`, `~`).
+
+---
+
+## 2. Build & Flash
+
+Run from `bareFOC/` with `BAREFOC_BOARD` pointing to your `.cfg` file:
+
+```bash
+# MicroSpora (STM32G431, FDCAN)
+BAREFOC_BOARD=examples/microspora/barefoc.cfg \
+  cargo run --release --target thumbv7em-none-eabihf --features stm32g4
+
+# Miniata (STM32H503, DRV8311H)
+BAREFOC_BOARD=examples/miniata/barefoc.cfg \
+  cargo run --release --target thumbv8m.main-none-eabihf --features stm32h5
+```
+
+---
+
+## 3. Tune Live Without Recompiling
+
+Once flashed, open **bareConfig** (Desktop or WebAssembly) to connect over UART, I2C, I3C, or CAN, tune PID gains and limits live, persist to non-volatile flash, or export updated settings back to `barefoc.cfg`.

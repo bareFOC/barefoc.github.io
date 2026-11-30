@@ -1,12 +1,12 @@
 ---
 layout: default
-title: "Cargo Configuration & Features"
-nav_order: 1
+title: "Expert (barefoc-core): Cargo Configuration"
+nav_order: 2
 parent: "Getting Started"
 permalink: /getting_started/cargo_setup/
 ---
 
-# Cargo Configuration & Features
+# Expert (`barefoc-core`): Cargo Configuration & Features
 
 BareFOC uses Cargo feature flags to remain lightweight, enabling only the hardware peripherals, motor topologies, and math implementations required for your specific application.
 

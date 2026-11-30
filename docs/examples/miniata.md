@@ -8,7 +8,7 @@ permalink: /examples/miniata/
 
 # Miniata Reference Example (STM32H503KB)
 
-The Miniata board (`examples/miniata/barefoc.toml`) is the canonical BareFOC reference implementation for high-performance brushless DC (BLDC) Field-Oriented Control (FOC) smart servos, built via the unified `bareFOC` firmware runner crate (`barefoc-firmware`). It runs on the [Miniata robotic joint platform](https://github.com/rambros3d/Miniata), combining an STM32H503KBU6 microcontroller with a Texas Instruments DRV8311H 3-phase gate driver, dual absolute magnetic encoders, and compound reduction gearing.
+The Miniata board (`examples/miniata/barefoc.cfg`) is the canonical BareFOC reference implementation for high-performance brushless DC (BLDC) Field-Oriented Control (FOC) smart servos, built via the unified `bareFOC` firmware runner crate (`barefoc-firmware`). It runs on the [Miniata robotic joint platform](https://github.com/rambros3d/Miniata), combining an STM32H503KBU6 microcontroller with a Texas Instruments DRV8311H 3-phase gate driver, dual absolute magnetic encoders, and compound reduction gearing.
 
 ---
 
@@ -92,13 +92,13 @@ On cold boot, the firmware inspects Sector 15. If valid, calibration parameters 
 
 ```sh
 cd bareFOC
-BAREFOC_BOARD=examples/miniata/barefoc.toml cargo build --release --target thumbv8m.main-none-eabihf --features stm32h5
+BAREFOC_BOARD=examples/miniata/barefoc.cfg cargo build --release --target thumbv8m.main-none-eabihf --features stm32h5
 ```
 
 Flash directly with probe-rs over SWD:
 
 ```sh
-BAREFOC_BOARD=examples/miniata/barefoc.toml cargo run --release --target thumbv8m.main-none-eabihf --features stm32h5
+BAREFOC_BOARD=examples/miniata/barefoc.cfg cargo run --release --target thumbv8m.main-none-eabihf --features stm32h5
 ```
 
 ### Katapult / BareBoot Relocated Build (Origin 0x08002000)
@@ -107,7 +107,7 @@ When operating behind a resident Katapult or BareBoot bootloader occupying secto
 
 ```sh
 cd bareFOC
-BAREFOC_BOARD=examples/miniata/barefoc.toml cargo build --release --target thumbv8m.main-none-eabihf --features stm32h5,bootloader
+BAREFOC_BOARD=examples/miniata/barefoc.cfg cargo build --release --target thumbv8m.main-none-eabihf --features stm32h5,bootloader
 ```
 
 Extract the raw binary image:

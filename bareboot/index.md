@@ -100,4 +100,4 @@ flowchart TD
    - [**Host Flashtool Reference**](/bareboot/tools/flashtool/): Command-line flashing guide with `bareboot-cli` and `multidrop_flashtool.py`.
 
 5. [**Configuration Reference**](/bareboot/config_reference/):
-   Klipper-style TOML reference for `bareboot.toml` and `bareboot-engine` `TargetConfig`.
+   Klipper-style `.cfg` reference for `bareboot.cfg` and `bareboot-engine` `TargetConfig`.

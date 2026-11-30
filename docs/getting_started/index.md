@@ -8,12 +8,12 @@ permalink: /getting_started/
 
 # Getting Started with BareFOC
 
-BareFOC provides both a **TOML-driven firmware runner (`bareFOC`)** for zero-code board bring-up and a **`#![no_std]` Rust FOC library (`barefoc-core`, crate name `barefoc`)** for custom firmware. It targets ARM Cortex-M (STM32), RISC-V (CH32), and Xtensa/ESP32 architectures.
+BareFOC offers two distinct ways to build motor-control firmware. Pick the path that fits your project:
 
-### Two Ways to Use BareFOC
-
-1. **TOML-Driven Firmware Runner (`bareFOC`)**: Define your board in `barefoc.toml` and build with `BAREFOC_BOARD=...`. At compile time, `bareFOC/build.rs` runs `bareConfig` codegen to synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and capability `--cfg` flags, then dispatches to generic capability-driven runners in `bareFOC/src/runners/` with zero per-board `.rs` files.
-2. **Core Library (`barefoc-core` / `barefoc` crate)**: Import `barefoc` alongside `barefoc-drivers`, `barefoc-comms`, and `barefoc-hal` in your own Rust firmware crate.
+| Path | Who It Is For | Entry Point |
+|---|---|---|
+| **1. Simple: Declarative `barefoc.cfg`** | Zero-code board bring-up, tuning, and multi-axis actuators | Write a Klipper-style `barefoc.cfg` and build/flash with `BAREFOC_BOARD=...` or **bareConfig** -> [Simple: `barefoc.cfg` Quickstart](/getting_started/simple_cfg/) |
+| **2. Expert: Custom Rust (`barefoc-core`)** | Custom `#![no_std]` Rust firmware, bespoke control loops, or direct `BLDCMotor` APIs | Import `barefoc` (`barefoc-core`), `barefoc-drivers`, and `barefoc-hal` -> [Expert: Cargo Setup](/getting_started/cargo_setup/) |
 
 ---
 
@@ -44,5 +44,6 @@ To use BareFOC, ensure your development environment includes:
 
 ## Getting Started Sections
 
-- [**Cargo Configuration & Features**](/getting_started/cargo_setup/): Setting up `Cargo.toml`, choosing feature flags, linking hardware platforms, and memory layout.
-- [**Minimal Working Example**](/getting_started/quickstart/): Step-by-step walkthrough of instantiating drivers, configuring sensors, and running velocity control loops.
+- [**Simple: `barefoc.cfg` Quickstart**](/getting_started/simple_cfg/): Zero-code board bring-up using Klipper-style `barefoc.cfg` (`BAREFOC_BOARD=... cargo run`).
+- [**Expert (`barefoc-core`): Cargo Configuration & Features**](/getting_started/cargo_setup/): Setting up `Cargo.toml`, choosing feature flags, linking hardware platforms, and memory layout.
+- [**Expert (`barefoc-core`): Minimal Working Example**](/getting_started/quickstart/): Step-by-step walkthrough of instantiating drivers, configuring sensors, and running velocity control loops in Rust.

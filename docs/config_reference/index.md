@@ -8,9 +8,9 @@ permalink: /config_reference/
 
 # Configuration Reference
 
-This document is a reference for all TOML configuration sections used in BareFOC:
+This document is a reference for all Klipper `.cfg` configuration sections used in BareFOC:
 
-1. **Board Hardware Configuration (`barefoc.toml`)**: Declarative PCB definition read at compile time by `build.rs` and `bareConfig` (`bareconfig::bsp::schema`).
+1. **Board Hardware Configuration (`barefoc.cfg`)**: Declarative PCB definition read at compile time by `build.rs` and `bareConfig` (`bareconfig::bsp::schema`).
 2. **Runtime Commissioning Configuration (`servo.toml`)**: Declarative joint/kinematics profile applied over MIPI I3C via `configure_fishyservo_i3c.py --config <file.toml> --save` and persisted in flash (Bank 2 Sectors 14 & 15).
 
 > **Note:** Key names and types below match `bareConfig/src/bsp/schema.rs` and `configure_fishyservo_i3c.py`. Sections marked **optional** use safe defaults or are auto-derived if omitted.
@@ -19,13 +19,13 @@ This document is a reference for all TOML configuration sections used in BareFOC
 
 ## Compile-Time BSP Codegen (`bareFOC/build.rs`)
 
-When building the `bareFOC` firmware runner, `bareFOC/build.rs` reads the manifest specified by `BAREFOC_BOARD` (defaulting to `examples/microspora/barefoc.toml`) via `bareconfig::bsp::schema::parse_barefoc_toml()` and generates three compile-time artifacts:
+When building the `bareFOC` firmware runner, `bareFOC/build.rs` reads the manifest specified by `BAREFOC_BOARD` (defaulting to `examples/microspora/barefoc.cfg`) via `bareconfig::bsp::schema::parse_barefoc_cfg()` and generates three compile-time artifacts:
 
 1. **`$OUT_DIR/memory.x`**: Linker script with `FLASH`, `RAM`, and NVM sector bounds derived from `[board]` and `[memory]` (using `flash_origin` for standalone builds or `app_origin` when `bootloader = true` or `--features bootloader`).
 2. **`$OUT_DIR/bsp_generated.rs`**: Included as `crate::bsp` in `bareFOC/src/main.rs`, containing:
    - Board, memory, bootloader, safety, defaults, gate-driver, communication, and sensor constants (`BOARD_NAME`, `SYSTEM_CLOCK_HZ`, `APP_ORIGIN`, `NVM_SECTOR_ORIGIN`, `POLE_PAIRS`, `PWM_FREQUENCY_HZ`, `COMM_BITRATE`, `SUPPORTED_SENSORS_MASK`, etc.).
    - Typed `embassy_bsp` bindings (`CommIrqs`, `take_comm_peripherals!`, `take_gate_driver_peripherals!`, `take_sensor_peripherals!`, `SharedSpiCsPins`).
-   - `create_default_control_table()` initializing the 512-byte control table with factory defaults from `barefoc.toml`.
+   - `create_default_control_table()` initializing the 512-byte control table with factory defaults from `barefoc.cfg`.
 3. **Capability `--cfg` Flags**: Emitted to `rustc` so `bareFOC/src/runners/` selects generic motor, sensor, and transport runners with **zero per-board `.rs` files**:
    - **MCU**: `mcu_stm32h503cb`, `mcu_stm32g431cb`
    - **Bootloader**: `has_bootloader`
@@ -35,13 +35,13 @@ When building the `bareFOC` firmware runner, `bareFOC/build.rs` reads the manife
 
 ---
 
-## Board Hardware Sections (`barefoc.toml`)
+## Board Hardware Sections (`barefoc.cfg`)
 
 ### `[board]`
 
 Defines the board identity and silicon target.
 
-```toml
+```ini
 [board]
 name = "fishyservo-stm32h5"
 #   Human-readable board identifier. Required.
@@ -72,7 +72,7 @@ When `[memory]` (or any individual field inside it) is omitted, `MemoryLayout::d
 
 *(For `bootloader.type = "bareboot"`, 8 KiB before `nvm_origin` is automatically reserved for the BareBoot CommitStore.)*
 
-```toml
+```ini
 [memory]
 #flash_origin = 0x08000000
 #flash_size = 131072
@@ -90,9 +90,9 @@ When `[memory]` (or any individual field inside it) is omitted, `MemoryLayout::d
 
 ### `[communication.<name>]` *(optional)*
 
-Semantic named communication ports (`[communication.i3c2]`, `[communication.i2c1]`, `[communication.uart1]`, `[communication.fdcan1]`, `[communication.spi1]`, etc.). Both `protocol` and numbered `peripheral` are automatically inferred from the section key prefix (`i3c*`, `i2c*`, `uart*`/`usart*`, `spi*`, `can*`/`fdcan*`) when omitted. Uses protocol-native pin names (`scl_pin`/`sda_pin` for I2C/I3C, `tx_pin`/`rx_pin` for UART/CAN, `sck_pin`/`miso_pin`/`mosi_pin` for SPI) with Klipper-style `!`/`^`/`~` modifiers. Shared identically with `bareboot.toml`.
+Semantic named communication ports (`[communication.i3c2]`, `[communication.i2c1]`, `[communication.uart1]`, `[communication.fdcan1]`, `[communication.spi1]`, etc.). Both `protocol` and numbered `peripheral` are automatically inferred from the section key prefix (`i3c*`, `i2c*`, `uart*`/`usart*`, `spi*`, `can*`/`fdcan*`) when omitted. Uses protocol-native pin names (`scl_pin`/`sda_pin` for I2C/I3C, `tx_pin`/`rx_pin` for UART/CAN, `sck_pin`/`miso_pin`/`mosi_pin` for SPI) with Klipper-style `!`/`^`/`~` modifiers. Shared identically with `bareboot.cfg`.
 
-```toml
+```ini
 [communication.i3c2]
 #   Infers protocol = "i3c", peripheral = "I3C2", role = "target".
 bootloader = true
@@ -113,9 +113,9 @@ sda_pin = "PB7"
 
 ### `[bootloader]` *(optional)*
 
-Configures bootloader handoff, boot window, safe startup pins, and SRAM mailbox synchronization. Shared identically with `bareboot.toml`.
+Configures bootloader handoff, boot window, safe startup pins, and SRAM mailbox synchronization. Shared identically with `bareboot.cfg`.
 
-```toml
+```ini
 [bootloader]
 enabled = true
 #   Whether the application links behind a bootloader slot. Default: true.
@@ -153,7 +153,7 @@ When `[bootloader].status_led` is configured, BareBoot drives deterministic sing
 
 Hard PCB protection ceilings and fault trip thresholds enforced by the FOC safety supervisor.
 
-```toml
+```ini
 [safety]
 max_voltage_v = 6.0
 #   Hard maximum bus/phase voltage ceiling in Volts. Required.
@@ -186,7 +186,7 @@ temp_limit_mosfet_c = 85.0
 
 Initial runtime operating limits (`voltage_limit <= safety.max_voltage_v`, `current_limit <= safety.max_current_a`, `velocity_limit <= safety.max_velocity_rad_s`), PID gains, and filter constants used when NVM is blank or invalid.
 
-```toml
+```ini
 [defaults]
 node_id = 64
 #   Default 7-bit bus node ID. Default: 1.
@@ -229,7 +229,7 @@ Defines the power stage topology (`"h_bridge"` or `"half_bridge"`), optional IC 
 - **Sign-Magnitude (`h_bridge`)**: `pwm_pin = [...]`, `dir_pin = [...]`
 - **Current Sensing**: `current_sense = "lowside" | "highside" | "inline" | "none"` (defaults to `"lowside"` when `current_adc_pin` is non-empty), `current_adc_pin = [...]`, `csa_gain`, `ripropi_ohms`, `shunt_ohms`.
 
-```toml
+```ini
 [gate_driver]
 type = "drv8411a"
 topology = "h_bridge"
@@ -247,7 +247,7 @@ ripropi_ohms = 1000.0
 
 Named sensor instances (`[sensor.motor]`, `[sensor.output]`, `[sensor.s0]`, `[sensor.ext0]`, etc.) referencing a `[communication.<name>]` bus with `role = "master"` (or inline peripheral/pins). Shared SPI buses require distinct `cs_pin` entries; shared I2C buses can specify either distinct `(address, mux_channel)` pairs or a `addresses = [...]` candidate list for runtime factory-variant probing (e.g., FishyServo's 3 physical I2C1 connectors with TMAG5273 variants `[0x35, 0x22, 0x78, 0x44]`) with default `motor = 0..3`; external runtime-selectable connectors declare `supported = [...]` + `default` to emit `SUPPORTED_SENSORS_MASK` and expose `REG_SUPPORTED_SENSORS` over MultiBus.
 
-```toml
+```ini
 [sensor.s0]
 type = "tmag5273"
 #   Fixed sensor type ("tmag5273", "mt6701", "mt6701_ssi", "as5047p", "as5600", "qei", "hall", "virtual").
@@ -274,7 +274,7 @@ motor = 0
 
 Artifact filenames bundled for flashing tools and `bareConfig`.
 
-```toml
+```ini
 [assets]
 bootloader_bin = "bareboot-stm32h503-i3c-i2c.bin"
 firmware_bin = "fishyservo_stm32h5_i3c.bin"
@@ -284,11 +284,11 @@ firmware_bin = "fishyservo_stm32h5_i3c.bin"
 
 ## Runtime Commissioning Sections (`configure_fishyservo_i3c.py`)
 
-A flashed board is configured over MIPI I3C without recompiling using `configure_fishyservo_i3c.py --config <file.toml> --save`. You can pass either a standalone commissioning TOML or a board's `barefoc.toml` (the tool reads `[defaults]`, `[identity]`, and `[kinematics.*]`).
+A flashed board is configured over MIPI I3C without recompiling using `configure_fishyservo_i3c.py --config <file.toml> --save`. You can pass either a standalone commissioning TOML or a board's `barefoc.cfg` (the tool reads `[defaults]`, `[identity]`, and `[kinematics.*]`).
 
 ### `[identity]` *(optional)*
 
-```toml
+```ini
 [identity]
 node_id = 0x42
 #   7-bit logical MotorAddress / NodeId (0x08..0x77) persisted to NVM.
@@ -301,7 +301,7 @@ node_id = 0x42
 
 Configures runtime actuator topology, sensor-to-motor routing, and transmission parameters.
 
-```toml
+```ini
 [kinematics]
 topology = "two_2dof"
 #   "four_1dof" (0), "two_2dof" (1), "one_1dof_one_2dof" (2),
@@ -334,7 +334,7 @@ outer_downsample = 4
 
 2x2 forward transformation matrix $T$ for `transmission = "coupled_differential"`. Accepts either a 2x2 nested array `matrix` or individual `t11`, `t12`, `t21`, `t22` keys.
 
-```toml
+```ini
 [kinematics.differential]
 matrix = [
   [0.5,  0.5],
@@ -353,7 +353,7 @@ matrix = [
 
 Link lengths for `transmission = "four_bar_linkage"` or `"eccentric_cam"`.
 
-```toml
+```ini
 [kinematics.linkage]
 l1 = 40.0
 #   Ground frame link length L1.
@@ -371,7 +371,7 @@ l4 = 25.0
 
 Piecewise-linear lookup table (up to 16 points) for `transmission = "lut"`.
 
-```toml
+```ini
 [kinematics.lut]
 mot_min = -3.14159
 #   Minimum motor input angle in radians.
@@ -387,7 +387,7 @@ table = [-1.0, -0.8, -0.5, 0.0, 0.5, 0.8, 1.0]
 
 Outer-loop joint position PID gains for 1-DOF (`alpha`) and 2-DOF (`alpha`, `beta`) actuators.
 
-```toml
+```ini
 [kinematics.outer_pid_alpha]
 p = 20.0
 i = 0.0
@@ -411,7 +411,7 @@ ramp = 100.0
 # 1. Discover servos on the I3C bus
 python3 test-scripts/configure_fishyservo_i3c.py --scan
 
-# 2. Apply a TOML commissioning profile and persist to Bank 2 Sectors 14 & 15
+# 2. Apply a `.cfg` commissioning profile and persist to Bank 2 Sectors 14 & 15
 python3 test-scripts/configure_fishyservo_i3c.py --addr 0x40 --config my_joint.toml --save
 
 # 3. Inspect active configuration and live telemetry
