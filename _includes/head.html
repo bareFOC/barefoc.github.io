@@ -164,5 +164,90 @@
     }
   </style>
 
+  <script>
+    /* Klipper .cfg syntax highlighter for Rouge ini/cfg blocks */
+    document.addEventListener("DOMContentLoaded", function () {
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function splitInlineComment(line) {
+        var inSingle = false, inDouble = false, prevWs = true;
+        for (var i = 0; i < line.length; i++) {
+          var ch = line[i];
+          if (ch === "'" && !inDouble) { inSingle = !inSingle; prevWs = false; }
+          else if (ch === '"' && !inSingle) { inDouble = !inDouble; prevWs = false; }
+          else if ((ch === "#" || ch === ";") && !inSingle && !inDouble && prevWs) {
+            return [line.slice(0, i), line.slice(i)];
+          } else {
+            prevWs = /\s/.test(ch);
+          }
+        }
+        return [line, ""];
+      }
+
+      function highlightValue(raw) {
+        var parts = raw.split(/(\s*,\s*)/);
+        return parts.map(function (part) {
+          if (/^\s*,\s*$/.test(part)) {
+            return '<span class="p">' + esc(part) + '</span>';
+          }
+          var m = part.match(/^(\s*)(.*?)(\s*)$/);
+          var lead = m ? m[1] : "";
+          var tok = m ? m[2] : part;
+          var trail = m ? m[3] : "";
+          if (!tok) return esc(part);
+
+          var rendered;
+          if (/^0x[0-9a-fA-F]+$/i.test(tok)) {
+            rendered = '<span class="mh">' + esc(tok) + '</span>';
+          } else if (/^[+-]?\d+\.\d+$/.test(tok)) {
+            rendered = '<span class="mf">' + esc(tok) + '</span>';
+          } else if (/^[+-]?\d+$/.test(tok)) {
+            rendered = '<span class="mi">' + esc(tok) + '</span>';
+          } else if (/^(true|false|yes|no)$/i.test(tok)) {
+            rendered = '<span class="kc">' + esc(tok) + '</span>';
+          } else if (/^[\^~!]+/.test(tok)) {
+            var pm = tok.match(/^([\^~!]+)(.*)$/);
+            rendered = '<span class="o">' + esc(pm[1]) + '</span><span class="s">' + esc(pm[2]) + '</span>';
+          } else {
+            rendered = '<span class="s">' + esc(tok) + '</span>';
+          }
+          return esc(lead) + rendered + esc(trail);
+        }).join("");
+      }
+
+      function highlightCfg(text) {
+        return text.split("\n").map(function (line) {
+          var split = splitInlineComment(line);
+          var code = split[0];
+          var comment = split[1];
+          var commentHtml = comment ? '<span class="c1">' + esc(comment) + '</span>' : "";
+          var trimmed = code.trim();
+
+          if (!trimmed) {
+            return esc(code) + commentHtml;
+          }
+          var sec = code.match(/^(\s*)(\[[^\]]+\])(\s*)$/);
+          if (sec) {
+            return esc(sec[1]) + '<span class="k">' + esc(sec[2]) + '</span>' + esc(sec[3]) + commentHtml;
+          }
+          var kv = code.match(/^(\s*)([A-Za-z0-9_.\-]+)(\s*[:=]\s*)(.*)$/);
+          if (kv) {
+            return esc(kv[1]) + '<span class="na">' + esc(kv[2]) + '</span><span class="o">' + esc(kv[3]) + '</span>' + highlightValue(kv[4]) + commentHtml;
+          }
+          return highlightValue(code) + commentHtml;
+        }).join("\n");
+      }
+
+      var blocks = document.querySelectorAll(
+        ".language-ini pre code, .language-cfg pre code, pre.highlight code.language-ini, pre.highlight code.language-cfg"
+      );
+      blocks.forEach(function (el) {
+        el.innerHTML = highlightCfg(el.textContent || "");
+      });
+    });
+  </script>
+
   {% seo %}
 </head>
