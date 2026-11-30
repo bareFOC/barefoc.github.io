@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Protocols & Transports"
-nav_order: 3
+nav_order: 4
 parent: "BareBoot"
 has_children: true
 permalink: /bareboot/protocols/

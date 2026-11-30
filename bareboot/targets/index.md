@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Target MCUs"
-nav_order: 2
+nav_order: 5
 parent: "BareBoot"
 has_children: true
 permalink: /bareboot/targets/
@@ -22,7 +22,7 @@ BareBoot provides optimized, hardware-specific bootloader builds tailored to spe
 | [**RP2350 / RP2040**](/bareboot/targets/rp2350/) | Dual ARM Cortex-M33 / Hazard3 | 2 MB – 16 MB External XIP | `0x10000000` (288 KB) | `0x10048000` (App Slot) | USB CDC, UART, SWD Mailbox |
 | **STM32F103** | ARM Cortex-M3 (72 MHz) | 64 KB – 128 KB (1 KB/2 KB pages) | `0x08000000` (4 KB – 8 KB) | `0x08002000` | Classic bxCAN, UART |
 | **STM32G0B1** | ARM Cortex-M0+ (64 MHz) | 128 KB – 512 KB (2 KB pages) | `0x08000000` (8 KB) | `0x08002000` | FDCAN, UART, USB |
-| **CH32V203** | QingKe RISC-V (144 MHz) | 64 KB (Page size: 256 bytes) | `0x08000000` (4 KB) | `0x08001000` | USB 2.0 FS, UART, CAN |
+| [**CH32V203**](/bareboot/targets/ch32v203/) | QingKe RISC-V (144 MHz) | 64 KB (Page size: 256 bytes) | `0x08000000` (8 KB) | `0x08002000` | USB 2.0 FS, UART, CAN |
 
 ---
 

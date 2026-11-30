@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Platform Hardware Bridges"
-nav_order: 11
+nav_order: 13
 has_children: true
 permalink: /platforms/
 ---

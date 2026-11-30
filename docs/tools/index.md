@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Tools & Utilities"
-nav_order: 11
+nav_order: 5
 has_children: true
 permalink: /tools/
 ---

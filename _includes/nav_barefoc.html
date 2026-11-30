@@ -5,12 +5,21 @@
     {%- for node in pages_list -%}
       {%- unless node.nav_exclude -%}
         {%- if node.parent == nil and node.title != "BareBoot" and node.url != "/bareboot/" -%}
-          <li class="navigation-list-item" data-url="{{ node.url }}">
-            <a href="{{ node.url | absolute_url }}" class="navigation-list-link">{{ node.title }}</a>
-            
+          {%- assign children_list = pages_list | where: "parent", node.title -%}
+          {%- assign section_open = false -%}
+          {%- if page.url == node.url -%}{%- assign section_open = true -%}{%- endif -%}
+          {%- for child in children_list -%}
+            {%- unless child.url contains '/bareboot/' -%}
+              {%- if page.url == child.url or page.parent == child.title -%}{%- assign section_open = true -%}{%- endif -%}
+            {%- endunless -%}
+          {%- endfor -%}
+          <li class="navigation-list-item{% if section_open %} active{% endif %}" data-url="{{ node.url }}">
             {%- if node.has_children -%}
-              {%- assign children_list = pages_list | where: "parent", node.title -%}
-              <ul class="navigation-list-child-list" style="list-style-type: none; display: block;">
+              <div class="nav-item-row">
+                <a href="{{ node.url | absolute_url }}" class="navigation-list-link">{{ node.title }}</a>
+                <button type="button" class="nav-collapse-btn" aria-expanded="{{ section_open }}" aria-label="Toggle {{ node.title }}"></button>
+              </div>
+              <ul class="navigation-list-child-list {% if section_open %}nav-expanded{% else %}nav-collapsed{% endif %}" style="list-style-type: none;">
                 {%- for child in children_list -%}
                   {%- unless child.url contains '/bareboot/' -%}
                   <li class="navigation-list-item child-list" data-url="{{ child.url }}">
@@ -18,21 +27,12 @@
                     
                     {%- if child.has_children -%}
                       {%- assign grand_children_list = pages_list | where: "parent", child.title -%}
-                      <ul class="navigation-list-child-list" style="list-style-type: none; display: none;">
+                      {%- assign sub_open = false -%}
+                      {%- if page.url == child.url or page.parent == child.title -%}{%- assign sub_open = true -%}{%- endif -%}
+                      <ul class="navigation-list-child-list {% if sub_open %}nav-expanded{% else %}nav-collapsed{% endif %}" style="list-style-type: none;">
                         {%- for grand_child in grand_children_list -%}
                           <li class="navigation-list-item grand-child-list" data-url="{{ grand_child.url }}">
                             <a href="{{ grand_child.url | absolute_url }}" class="navigation-list-link">{{ grand_child.title }}</a>
-                            
-                            {%- if grand_child.has_children -%}
-                              {%- assign grand_grand_children_list = pages_list | where: "parent", grand_child.title -%}
-                              <ul class="navigation-list-child-list" style="list-style-type: none; display: none;">
-                                {%- for grand_grand_child in grand_grand_children_list -%}
-                                  <li class="navigation-list-item grand-grand-child-list" data-url="{{ grand_grand_child.url }}">
-                                    <a href="{{ grand_grand_child.url | absolute_url }}" class="navigation-list-link">{{ grand_grand_child.title }}</a>
-                                  </li>
-                                {%- endfor -%}
-                              </ul>
-                            {%- endif -%}
                           </li>
                         {%- endfor -%}
                       </ul>
@@ -41,6 +41,8 @@
                   {%- endunless -%}
                 {%- endfor -%}
               </ul>
+            {%- else -%}
+              <a href="{{ node.url | absolute_url }}" class="navigation-list-link">{{ node.title }}</a>
             {%- endif -%}
           </li>
         {%- endif -%}

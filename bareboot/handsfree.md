@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Handsfree Updates"
-nav_order: 1
+nav_order: 3
 parent: "BareBoot"
 permalink: /bareboot/handsfree/
 description: "Universal architecture, memory contracts, and communication protocols for handsfree bootloader entry"

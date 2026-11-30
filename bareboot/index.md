@@ -34,7 +34,7 @@ BareBoot maintains protocol framing compatibility with upstream Katapult (former
    If flashing is aborted mid-stream or flash sectors are left blank, BareBoot inspects the application vector table (validating initial stack pointer bounds and reset vector alignment). An unpopulated or invalid application vector automatically cancels the auto-boot countdown, parking the bootloader permanently for recovery without bricking the device.
 
 5. **Single-Slot Memory Efficiency**:
-   Unlike complex dual-bank A/B partitioning schemes that cut usable application memory in half, BareBoot utilizes a minimal footprint single-slot design. The bootloader occupies only Sector 0 (e.g. 8 KB on STM32H503 or 16 KB on RP2350), leaving maximum flash available for application logic.
+   Unlike complex dual-bank A/B partitioning schemes that cut usable application memory in half, BareBoot utilizes a minimal footprint single-slot design. The bootloader occupies only the initial bootloader region (e.g. 16 KB / Sectors 0–1 on STM32H503 or 8 KB on CH32V203), leaving maximum flash available for application logic.
 
 ---
 
@@ -43,8 +43,8 @@ BareBoot maintains protocol framing compatibility with upstream Katapult (former
 ```mermaid
 flowchart TD
     subgraph Host ["Flashing Host (PC / Gateway)"]
-        CLI["bareboot-cli / flashtool"]
-        GUI["bareConfig / bareboot-gui"]
+        CLI["bareboot-cli / bareboot-tui"]
+        GUI["bareConfig Workbench"]
     end
 
     subgraph Bus ["Communication Fabric"]
@@ -57,8 +57,8 @@ flowchart TD
 
     subgraph MCU ["Target Microcontroller"]
         subgraph Flash ["Flash Memory Map"]
-            BL_Sector["Sector 0: BareBoot (0x08000000)"]
-            APP_Sector["Sector 1+: User App (0x08002000)"]
+            BL_Sector["Bootloader Slot: BareBoot (0x08000000)"]
+            APP_Sector["App Slot: User App (0x08004000)"]
             Storage_Sector["End Sectors: Persistent Config (Ping-Pong)"]
         end
         subgraph SRAM ["Static RAM"]
@@ -80,24 +80,28 @@ flowchart TD
 
 ## Documentation Sections
 
-1. [**Handsfree Updates**](/bareboot/handsfree/):
+1. [**Getting Started**](/bareboot/getting_started/):
+   Quickstart guide for defining `bareboot.cfg` (or `barefoc.cfg`), building, flashing Sector 0, and updating applications handsfree.
+
+2. [**Configuration Reference**](/bareboot/config_reference/):
+   Klipper-style `.cfg` reference for `bareboot.cfg` (`[board] initial_pins`, `[memory]`, `[communication]`, `[bootloader]`) and `bareboot-engine` `TargetConfig`.
+
+3. [**Handsfree Updates**](/bareboot/handsfree/):
    Universal architecture, sequence diagrams, RAM mailbox contracts, ISR-level trigger handling, and multi-drop bus topology recommendations.
 
-2. [**Target MCU Guides**](/bareboot/targets/):
-   Microcontroller flash layouts, memory boundaries, vector relocations, and linker scripts:
-   - [STM32H503](/bareboot/targets/stm32h5/) (UFQFPN32, 128 KB flash, 32 KB RAM, dual ping-pong config storage)
-   - [RP2350 & RP2040](/bareboot/targets/rp2350/) (Dual-image boundary, recovery bootloader, LittleFS preservation)
-
-3. [**Protocols & Transports**](/bareboot/protocols/):
+4. [**Protocols & Transports**](/bareboot/protocols/):
    Wire format, handshake sequences, opcodes, and CRC validation across buses:
    - [I2C Target Protocol](/bareboot/protocols/i2c/) (`0xF0` strobe, `NOSTRETCH`, CCITT-CRC16)
    - [MIPI I3C Protocol](/bareboot/protocols/i3c/) (CCC `RSTACT`, dynamic address assignment, SDR speeds)
    - [UART Serial Protocol](/bareboot/protocols/uart/) (In-band magic tokens, framed break commands)
    - [USB CDC & DFU Protocol](/bareboot/protocols/usb/) (1200-baud touch, `DFU_DETACH`, vendor control endpoints)
 
-4. [**Tools & Utilities**](/bareboot/tools/):
+5. [**Target MCU Guides**](/bareboot/targets/):
+   Microcontroller flash layouts, memory boundaries, vector relocations, and linker scripts:
+   - [STM32H503](/bareboot/targets/stm32h5/) (UFQFPN32, 128 KB flash, 16 KB bootloader, 32 KB RAM, dual ping-pong config storage)
+   - [RP2350 & RP2040](/bareboot/targets/rp2350/) (Dual-image boundary, recovery bootloader, LittleFS preservation)
+   - [CH32V203](/bareboot/targets/ch32v203/) (QingKe RISC-V, 64 KB flash, 8 KB bootloader, bxCAN / I2C / USB)
+
+6. [**Tools & Utilities**](/bareboot/tools/):
    - [**GUI Workbench & Flasher**](/bareboot/tools/tui/): Cross-platform graphical workbench, `bareboot-engine` headless pipeline, makeflash orchestration, and integration into `bareConfig`.
    - [**Host Flashtool Reference**](/bareboot/tools/flashtool/): Command-line flashing guide with `bareboot-cli` and `multidrop_flashtool.py`.
-
-5. [**Configuration Reference**](/bareboot/config_reference/):
-   Klipper-style `.cfg` reference for `bareboot.cfg` and `bareboot-engine` `TargetConfig`.

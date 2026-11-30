@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Configuration Reference"
-nav_order: 6
+nav_order: 2
 parent: "BareBoot"
 permalink: /bareboot/config_reference/
 description: "Unified Klipper-style `.cfg` configuration reference shared by bareboot.cfg and barefoc.cfg"
@@ -11,7 +11,7 @@ description: "Unified Klipper-style `.cfg` configuration reference shared by bar
 
 BareBoot and BareFOC share a single unified Klipper-style `.cfg` schema (`[board]`, `[memory]`, `[communication]`, `[bootloader]`) parsed identically by `bareConfig` and `bareboot-engine`:
 
-- **Standalone `bareboot.cfg` (`configs/bareboot-*.toml`)**: Contains `[board]`, `[memory]`, `[communication]`, and `[bootloader]`.
+- **Standalone `bareboot.cfg` (`configs/bareboot-*.cfg`)**: Contains `[board]`, `[memory]`, `[communication]`, and `[bootloader]`.
 - **Unified `barefoc.cfg`**: Contains the exact same four sections plus motor/driver/sensor sections. `bareConfig` and `bareboot-engine` automatically derive safe startup pins from `[gate_driver]` (`sleep_pin`, `en_pin`, `pwm_pin`, `high_pwm_pin`, `low_pwm_pin`, `cs_pin`) and merge/override with explicit `[board] initial_pins`.
 
 ---

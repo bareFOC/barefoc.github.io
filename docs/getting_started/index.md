@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Getting Started"
-nav_order: 3
+nav_order: 2
 has_children: true
 permalink: /getting_started/
 ---
@@ -47,3 +47,4 @@ To use BareFOC, ensure your development environment includes:
 - [**Simple: `barefoc.cfg` Quickstart**](/getting_started/simple_cfg/): Zero-code board bring-up using Klipper-style `barefoc.cfg` (`BAREFOC_BOARD=... cargo run`).
 - [**Expert (`barefoc-core`): Cargo Configuration & Features**](/getting_started/cargo_setup/): Setting up `Cargo.toml`, choosing feature flags, linking hardware platforms, and memory layout.
 - [**Expert (`barefoc-core`): Minimal Working Example**](/getting_started/quickstart/): Step-by-step walkthrough of instantiating drivers, configuring sensors, and running velocity control loops in Rust.
+- [**Bootloader & Flashing (`bareBoot`)**](/getting_started/bareboot/): How `bareboot.cfg` shares `barefoc.cfg`, `[board] initial_pins` safe startup, and handsfree flashing via `bareConfig`.

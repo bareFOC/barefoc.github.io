@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Bus Passthrough"
-nav_order: 7
+nav_order: 6
 parent: "Communication & GUI"
 permalink: /communication/bus_passthrough/
 ---
