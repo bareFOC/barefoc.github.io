@@ -1,0 +1,24 @@
+---
+layout: default
+title: "RP2040 & RP2350 Bridge"
+nav_order: 4
+parent: "Microcontrollers"
+permalink: /microcontrollers/rp/
+---
+
+# RP2040 & RP2350 Bridge (`barefoc-rp`)
+
+`barefoc-rp` provides `no_std` Raspberry Pi RP2040 (Cortex-M0+) and RP2350 (Cortex-M33) hardware abstraction bridges for BareFOC, built on `embassy-rp` and `bare-bsp`.
+
+---
+
+## Capabilities
+
+- **Slice-Based 3-PWM & Dead-Time 6-PWM (`RpBldcDriver3Pwm`, `RpBldcDriver6Pwm`)**: Maps `GP<N>` pins to hardware PWM slices (8 slices on RP2040, 12 slices on RP2350) with symmetric dead-time compare offsets for complementary A/B pairs.
+- **Monotonic Clock (`RpClock`)**: Uses `embassy_time::Instant` on target with a deterministic host counter fallback for unit tests.
+- **12-bit ADC (`RpAdcPin`)**: Wraps `AdcPin` for bus voltage and phase current acquisition.
+- **Quadrature / PIO Encoder (`RpEncoder`)**: Implements `Sensor<C>` over PIO quadrature counts.
+- **4 KiB Flash NVM (`RpConfigStorage`)**: Implements `ConfigStorage` over XIP flash (`0x1000_0000` base) with 4 KiB sector erase and CRC32 validation.
+- **Hardware Unique ID (`Rp2350Uid`, `Rp2040Uid`)**: Reads 64-bit OTP UID (`0x4013_0000`) on RP2350 and QSPI Flash RUID (`0x4B`) on RP2040.
+- **BareBoot Handoff (`RpBootTarget`, `enter_bareboot`)**: Writes `REQUEST_BOOTLOADER` to the SRAM mailbox and triggers `SCB::AIRCR` `SYSRESETREQ`.
+- **No-FPU Optimization**: RP2040 targets automatically enable `barefoc-core/fast-trig-lut` (65-entry quarter-wave LUT with linear interpolation).

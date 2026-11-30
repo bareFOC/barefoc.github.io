@@ -33,14 +33,14 @@
                       </div>
                       <ul class="navigation-list-child-list {% if sub_open %}nav-expanded{% else %}nav-collapsed{% endif %}" style="list-style-type: none;">
                         {%- for grand_child in grand_children_list -%}
-                          <li class="navigation-list-item grand-child-list" data-url="{{ grand_child.url }}">
+                          <li class="navigation-list-item grand-child-list{% if page.url == grand_child.url %} active{% endif %}" data-url="{{ grand_child.url }}">
                             <a href="{{ grand_child.url | absolute_url }}" class="navigation-list-link">{{ grand_child.title }}</a>
                           </li>
                         {%- endfor -%}
                       </ul>
                     </li>
                   {%- else -%}
-                    <li class="navigation-list-item child-list" data-url="{{ child.url }}">
+                    <li class="navigation-list-item child-list{% if page.url == child.url %} active{% endif %}" data-url="{{ child.url }}">
                       <a href="{{ child.url | absolute_url }}" class="navigation-list-link">{{ child.title }}</a>
                     </li>
                   {%- endif -%}

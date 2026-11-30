@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Physics Engine & ODE Solver"
+title: "Physics Engine"
 nav_order: 1
 parent: "Simulation & Testing"
 permalink: /simulation/physics_engine/

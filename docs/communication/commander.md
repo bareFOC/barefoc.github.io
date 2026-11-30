@@ -2,7 +2,7 @@
 layout: default
 title: "Commander Protocol"
 nav_order: 1
-parent: "Communication & GUI"
+parent: "Communication"
 permalink: /communication/commander/
 ---
 
@@ -102,22 +102,30 @@ K[SubCommand] [JointIndex] [Value]\n
 
 `barefoc-commander` provides the `Commander4Axis` helper, which binds motor axes `'A'`, `'B'`, `'C'`, `'D'` and kinematics `'K'` under a single command router:
 
-```
-┌────────────────────────────────────────────────────────┐
-│ Incoming ASCII Command Stream (e.g. "B T 10.0\n")      │
-└───────────────────────────┬────────────────────────────┘
-                            │
-                            ▼
-           ┌──────────────────────────────────┐
-           │ Commander4Axis Command Router    │
-           └──────┬───────┬───────┬───────┬───┘
-                  │       │       │       │   'K'
-      'A'         │   'B' │   'C' │   'D' │    │
-       ▼          ▼       ▼       ▼       ▼    ▼
-    [Motor A]  [Motor B] [Motor C] [Motor D] [Kinematics]
+```mermaid
+flowchart TD
+    IN["Incoming ASCII Command Stream<br/>(e.g. B T 10.0)"] --> ROUTER["Commander4Axis Command Router"]
+    ROUTER -->|"'A'"| MA["Motor A"]
+    ROUTER -->|"'B'"| MB["Motor B"]
+    ROUTER -->|"'C'"| MC["Motor C"]
+    ROUTER -->|"'D'"| MD["Motor D"]
+    ROUTER -->|"'K'"| KIN["Kinematics"]
 ```
 
-### Rust Example:
+**barefoc.cfg:**
+
+```ini
+[communication uart1]
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 250000
+
+[kinematics]
+topology: two_2dof
+sensor_map: 0, 1, 2, 3
+```
+
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use barefoc_commander::Commander4Axis;
@@ -157,7 +165,28 @@ Output formatting across both motor and kinematics commands can be adjusted via 
 
 ## 5. Smart Servo Console Interface (`SmartServoCommander`)
 
-For actuators configured with the unified `ControlTable`, `barefoc-commander` provides `SmartServoCommander`. It parses high-level servo operations, multi-motor setpoints, kinematics presets, tuning gains, and bootloader triggers over ASCII streams:
+For actuators configured with the unified `ControlTable`, `barefoc-commander` provides `SmartServoCommander`. It parses high-level servo operations, multi-motor setpoints, kinematics presets, tuning gains, and bootloader triggers over ASCII streams.
+
+**barefoc.cfg:**
+
+Declare a `[communication uart*]` port (optionally with `bootloader: true` for BareBoot hand-off):
+
+```ini
+[communication uart1]
+bootloader: true
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 250000
+```
+
+**Rust (`barefoc-core`):**
+
+```rust,no_run
+use barefoc_commander::SmartServoCommander;
+
+let mut commander = SmartServoCommander::new();
+commander.process(&mut uart_stream, &mut table);
+```
 
 ### Command Grammar Reference:
 
@@ -204,28 +233,3 @@ assert_eq!(value, -12.345);
 | `barefoc_commander::parse_f32` | $\approx 380\ \text{bytes}$ | **Zero ($0\ \text{bytes}$)** | 64-bit mantissa scaled to `f32` |
 
 By replacing `FromStr` with `parse_f32`, applications reclaim over **14 KiB** of flash storage with identical setpoint accuracy.
-
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
-
-Declare a `[communication uart*]` port (optionally with `bootloader: true` for BareBoot hand-off):
-
-```ini
-[communication uart1]
-bootloader: true
-tx_pin: PB6
-rx_pin: PB7
-bitrate: 250000
-```
-
-### Expert: `barefoc-core` Rust
-
-```rust,no_run
-use barefoc_commander::SmartServoCommander;
-
-let mut commander = SmartServoCommander::new();
-commander.process(&mut uart_stream, &mut table);
-```

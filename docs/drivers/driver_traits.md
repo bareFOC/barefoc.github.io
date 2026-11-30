@@ -8,7 +8,35 @@ permalink: /drivers/driver_traits/
 
 # Driver Traits
 
-BareFOC decouples motor state machines from physical silicon timers via the driver traits defined in `barefoc::traits::driver`.
+BareFOC decouples motor state machines from physical silicon timers via the driver traits defined in `barefoc_core::traits::driver`.
+
+```mermaid
+classDiagram
+    class FOCDriver {
+        <<trait>>
+        +init() Result
+        +enable()
+        +disable()
+        +voltage_power_supply() f32
+        +voltage_limit() f32
+    }
+    class BLDCDriver {
+        <<trait>>
+        +set_pwm(u_a, u_b, u_c)
+        +set_phase_state(sa, sb, sc)
+    }
+    class StepperDriver {
+        <<trait>>
+        +set_pwm(u_a, u_b)
+    }
+    class DCDriver {
+        <<trait>>
+        +set_pwm(voltage)
+    }
+    FOCDriver <|-- BLDCDriver
+    FOCDriver <|-- StepperDriver
+    FOCDriver <|-- DCDriver
+```
 
 ---
 
@@ -66,11 +94,11 @@ pub trait StepperDriver: FOCDriver {
 
 ---
 
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+## Usage
 
-### Simple: `barefoc.cfg`
+When using the declarative runner, `bare-bsp` synthesizes the `FOCDriver` / `BLDCDriver` implementation from `[gate_driver]` and enforces `[safety] max_voltage`.
 
-When using the declarative runner, `bare-bsp` synthesizes the `FOCDriver` / `BLDCDriver` implementation from `[gate_driver]` and enforces `[safety] max_voltage`:
+**barefoc.cfg:**
 
 ```ini
 [safety]
@@ -83,9 +111,7 @@ en_pin: PB1, PB0, PA7
 sleep_pin: PB15
 ```
 
-### Expert: `barefoc-core` Rust
-
-Implement `FOCDriver` and `BLDCDriver` directly when writing custom firmware against `barefoc-core`:
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use barefoc_core::traits::{BLDCDriver, FOCDriver, PhaseState};

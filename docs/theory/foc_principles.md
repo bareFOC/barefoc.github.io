@@ -2,7 +2,7 @@
 layout: default
 title: "FOC Principles"
 nav_order: 1
-parent: "Theory & Mathematics"
+parent: "Theory"
 permalink: /theory/foc_principles/
 ---
 
@@ -23,6 +23,8 @@ Where:
 - $\boldsymbol{\psi}_r = \lambda_{pm}$ is the permanent magnet flux linkage (aligned with the rotor north pole).
 
 When the stator field is maintained perpendicular to the rotor field (an angle of $\delta = 90^\circ$ or $\frac{\pi}{2}$ electrical radians), the cross product $\sin(\delta) = 1$, generating **maximum torque per ampere (MTPA)**.
+
+<div class="bfoc-viz" data-viz="foc_torque"></div>
 
 ---
 
@@ -79,3 +81,5 @@ Where:
 - $PP$ is the pole pair count (e.g. 7 for a 12-stator-slot, 14-rotor-magnet BLDC).
 - $\theta_{\text{offset}}$ is the zero-offset determined during the `init_foc()` alignment routine.
 - $\theta_e$ is the electrical angle, normalized to $[0, 2\pi)$ using `barefoc::math::normalize_angle`.
+
+<div class="bfoc-viz" data-viz="pole_pairs_angle"></div>

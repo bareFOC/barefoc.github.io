@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Automated Host CI Tests"
+title: "Host CI Tests"
 nav_order: 2
 parent: "Simulation & Testing"
 permalink: /simulation/sil_testing/
@@ -9,6 +9,15 @@ permalink: /simulation/sil_testing/
 # Automated Host CI Tests
 
 `barefoc-sim` enables automated testing of motion control routines in standard Rust host unit tests without microcontrollers or physical motors.
+
+```mermaid
+flowchart LR
+    Test["SIL Test Harness (SimRunner)"] -->|"Target + dt"| Motor["FOCMotor (PID / SVPWM)"]
+    Motor -->|"Va, Vb, Vc"| Plant["4th-Order RK4 Motor ODE"]
+    Plant -->|"ia, ib, ic, θm, ωm"| Sensors["SimSensor & SimCurrentSense"]
+    Sensors -->|"Feedback"| Motor
+    Plant -->|"Trace & Settling"| Assert["CI Assertions"]
+```
 
 ---
 

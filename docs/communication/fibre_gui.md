@@ -2,7 +2,7 @@
 layout: default
 title: "Fibre RPC & ODrive GUI"
 nav_order: 2
-parent: "Communication & GUI"
+parent: "Communication"
 permalink: /communication/fibre_gui/
 ---
 
@@ -20,25 +20,11 @@ Traditional serial consoles require custom desktop GUI applications for plotting
 - Automated system identification and step-response profiling.
 - Multi-axis robotic actuator monitoring and live kinematics calibration.
 
-```
-┌─────────────────────────────────┐
-│ Browser: ODrive Web GUI         │
-│ (https://gui.odriverobotics.com)│
-└────────────────┬────────────────┘
-                 │ WebSerial / WebUSB / TCP
-                 ▼
-┌─────────────────────────────────┐
-│ Fibre Protocol Engine           │
-│ - Packet Framing & CRC-16       │
-│ - Endpoint 0 JSON Schema        │
-│ - Variable Read / Write / Stream│
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│ BareFOC ActuatorAssembly State  │
-│ 4 Motors • 4 Joints • Calibrator│
-└─────────────────────────────────┘
+```mermaid
+flowchart TD
+    GUI["Browser: ODrive Web GUI<br/>(https://gui.odriverobotics.com)"]
+    GUI -->|"WebSerial / WebUSB / TCP"| FIBRE["Fibre Protocol Engine<br/>- Packet Framing & CRC-16<br/>- Endpoint 0 JSON Schema<br/>- Variable Read / Write / Stream"]
+    FIBRE --> ASSY["BareFOC ActuatorAssembly State<br/>4 Motors / 4 Joints / Calibrator"]
 ```
 
 ---
@@ -151,6 +137,19 @@ Endpoint::readonly_u32(58, |a| a.calib.flash_status),
 
 ## 4. Rust Integration Example
 
+**barefoc.cfg:**
+
+```ini
+[communication usb]
+role: device
+
+[kinematics]
+topology: four_1dof
+sensor_map: 0, 1, 2, 3
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_fibre::{
     FibreServer, make_4axis_assembly_endpoints,
@@ -186,6 +185,17 @@ This schema exposes:
   - `save_configuration()`: Commits active EEPROM settings to on-chip Flash storage.
   - `reboot_bootloader()`: Hands off execution to the BareBoot bootloader for over-the-air firmware update.
 
+**barefoc.cfg:**
+
+```ini
+[communication uart1]
+tx_pin: PA9
+rx_pin: PA10
+bitrate: 115200
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_fibre::servo::{create_smart_servo_schema, create_smart_servo_endpoints, SmartServoFibreContext};
 use barefoc_fibre::{Endpoint0Handler, FibreServer};
@@ -198,20 +208,3 @@ let schema_handler = Endpoint0Handler::new(schema.as_str());
 
 let mut server = FibreServer::new(&endpoints, schema_handler);
 ```
-
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
-
-```ini
-[communication uart1]
-tx_pin: PA9
-rx_pin: PA10
-bitrate: 115200
-```
-
-### Expert: `barefoc-core` Rust
-
-Instantiate `FibreServer` and `SmartServoFibreContext` directly against `ControlTable` as shown above.

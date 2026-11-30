@@ -2,7 +2,7 @@
 layout: default
 title: "Controllers & Filters"
 nav_order: 4
-parent: "Theory & Mathematics"
+parent: "Theory"
 permalink: /theory/control_loops/
 ---
 
@@ -65,6 +65,8 @@ The BareFOC PID implementation in `barefoc::common::pid::PIDController` provides
 - **Derivative term ($D$) with Low-Pass Filtering**: Provides phase lead and damping on rapid transients without amplifying high-frequency sensor noise.
 - **Output Ramp Limiting**: Restricts maximum acceleration ($\Delta \text{Output} / \Delta t$) to prevent high inrush currents and mechanical shudder.
 
+<div class="bfoc-viz" data-viz="pid_lpf"></div>
+
 ### PID State Equations:
 $$\begin{aligned}
 e[k] &= \text{target} - \text{measured} \\
@@ -102,6 +104,8 @@ $$y[k] = \alpha \cdot u[k] + (1 - \alpha) \cdot y[k-1]$$
 Where the smoothing factor $\alpha$ is derived from the filter time constant $T_f$ and the elapsed sample time $\Delta t$:
 
 $$\alpha = \frac{\Delta t}{T_f + \Delta t}$$
+
+<div class="bfoc-viz" data-viz="lpf_bode"></div>
 
 ### Frequency Response:
 - For frequencies $f \ll \frac{1}{2\pi T_f}$, signals pass with unity gain.

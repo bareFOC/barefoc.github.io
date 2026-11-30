@@ -2,7 +2,7 @@
 layout: default
 title: "Modulation Schemes"
 nav_order: 3
-parent: "Theory & Mathematics"
+parent: "Theory"
 permalink: /theory/modulation/
 ---
 
@@ -20,19 +20,7 @@ Once the desired stator voltage vector $(V_\alpha, V_\beta)$ is calculated, the 
 
 Space Vector PWM synthesizes the target voltage vector by selecting adjacent inverter switching states and modulating their dwell times within a switching period $T_{pwm}$.
 
-```
-                 V2 (010)        V1 (110)
-                     \          /
-                      \ Sector /
-                       \  II  /  Sector I
-                        \    /
-            V3 (011) -----\--/------ V0, V7 (Null) ---- V6 (100)
-                        /    \
-                       / Sector\ Sector VI
-                      /  IV   \
-                     /          \
-                 V4 (001)        V5 (101)
-```
+<div class="bfoc-viz" data-viz="svpwm"></div>
 
 ### Key Advantages of SVPWM:
 - **DC Bus Utilization**: Standard sinusoidal PWM saturates at $V_{\text{max}} = \frac{V_{dc}}{2} \approx 0.50 V_{dc}$. SVPWM utilizes up to $V_{\text{max}} = \frac{V_{dc}}{\sqrt{3}} \approx 0.577 V_{dc}$ — a **15.4% increase in achievable motor speed and torque** for the same supply voltage.
@@ -67,5 +55,7 @@ Sine PWM requires fewer trigonometric calculations than SVPWM and produces pure 
 Trapezoidal commutation emulates conventional 6-step square-wave commutation:
 - **120° Mode**: Only two phases conduct current at any moment; the third phase is left floating (high-impedance / Hi-Z).
 - **150° Mode**: Phases conduct for 150 electrical degrees with smooth transitions.
+
+<div class="bfoc-viz" data-viz="trapezoidal_6step"></div>
 
 Trapezoidal modulation is primarily used for sensorless back-EMF zero-crossing detection or low-resource microcontrollers that cannot compute high-frequency trigonometric operations.

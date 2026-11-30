@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Simulation & Testing"
-nav_order: 14
+parent: "Tools"
+nav_order: 3
 has_children: true
 permalink: /simulation/
 ---

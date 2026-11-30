@@ -1,14 +1,23 @@
 ---
 layout: default
-title: "Simple: barefoc.cfg Quickstart"
-nav_order: 1
-parent: "Getting Started"
+title: "Simple: Quick Config"
+nav_order: 2
+has_children: true
 permalink: /getting_started/simple_cfg/
 ---
 
 # Simple: Declarative `barefoc.cfg` Quickstart
 
 The **Simple** workflow lets you bring up and tune any supported or custom motor controller board without writing Rust firmware code. You describe your MCU, pins, gate driver, and sensors in a Klipper-style `barefoc.cfg` file, and `bareFOC/build.rs` + `bareConfig` synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and PWM timer assignments automatically.
+
+```mermaid
+flowchart LR
+    Cfg["barefoc.cfg (Board / Pins / Limits)"] --> Build["bareFOC/build.rs + bare-bsp"]
+    Build --> Mem["memory.x (Flash / RAM)"]
+    Build --> Gen["bsp_generated.rs (Timers / DMA / Pins)"]
+    Mem & Gen --> Bin["Compiled Firmware Binary"]
+    Bin -->|"UART / I2C / I3C / CAN"| Tune["bareConfig Live Tuning"]
+```
 
 ---
 

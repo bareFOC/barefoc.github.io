@@ -2,8 +2,8 @@
 layout: default
 title: "STM32 Bridge"
 nav_order: 1
-parent: "Platform Hardware Bridges"
-permalink: /platforms/stm32/
+parent: "Microcontrollers"
+permalink: /microcontrollers/stm32/
 ---
 
 # STM32 Hardware Bridge (`barefoc-stm32`)

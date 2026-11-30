@@ -61,12 +61,9 @@ On shared multi-drop buses, holding the SCL line low (clock stretching) freezes 
 
 Block write packets (`CMD_SEND_BLOCK = 0x12`) are structured as follows:
 
-```text
-+--------+---------------+---------------+--------------------+---------------+
-| Opcode | Address (4B)  | Length (2B)   | Payload Data (N B) | CRC16 (2B)    |
-| 0x12   | Little-Endian | Little-Endian | Up to 64 bytes     | CCITT-FALSE   |
-+--------+---------------+---------------+--------------------+---------------+
-```
+| Opcode | Address (4B) | Length (2B) | Payload Data (N B) | CRC16 (2B) |
+|---|---|---|---|---|
+| `0x12` | Little-Endian | Little-Endian | Up to 64 bytes | CCITT-FALSE |
 
 ### CCITT-CRC16 Verification
 

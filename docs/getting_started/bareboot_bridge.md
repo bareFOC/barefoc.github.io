@@ -1,8 +1,8 @@
 ---
 layout: default
-title: "Bootloader & Flashing (bareBoot)"
-nav_order: 4
-parent: "Getting Started"
+title: "BareBoot Flashing"
+nav_order: 2
+parent: "Simple: Quick Config"
 permalink: /getting_started/bareboot/
 ---
 

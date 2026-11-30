@@ -2,7 +2,7 @@
 layout: default
 title: "Drivers & Inverters"
 parent: "Supported Hardware"
-nav_order: 1
+nav_order: 2
 has_children: true
 permalink: /drivers/
 ---
@@ -16,13 +16,19 @@ Power inverters convert low-voltage microcontroller logic signals into high-curr
 ## Driver Documentation Sections
 
 1. [**Driver Traits**](/drivers/driver_traits/):
-   The abstraction layer: `FOCDriver`, `BLDCDriver`, `StepperDriver`, PWM frequency configuration, voltage limits, and enable/fault management.
+   The abstraction layer: `FOCDriver`, `BLDCDriver`, `StepperDriver`, `DCDriver`, PWM frequency configuration, voltage limits, and enable/fault management.
 
-2. [**PWM Gate Drivers**](/drivers/bldc_drivers/):
+2. [**BLDC Drivers**](/drivers/bldc_drivers/):
    Independent 3-PWM drivers (`BLDCDriver3PWM`) and complementary 6-PWM drivers (`BLDCDriver6PWM`) with hardware dead-time and break inputs.
 
-3. [**Smart Gate Drivers (`drv83xx-rs`)**](/drivers/smart_gate_drivers/):
-   Hardware-managed smart gate drivers from Texas Instruments: DRV8316 (integrated FETs) and DRV8311 (24-bit/32-bit SPI/tSPI, PWMG, cross-talk decoupling).
+3. [**Stepper Drivers**](/drivers/stepper_drivers/):
+   2-phase bipolar stepper drivers: 4-PWM dual H-bridge (`StepperDriver4PWM`) and 2-PWM + direction (`StepperDriver2PWM`).
+
+4. [**DC Drivers**](/drivers/dc_drivers/):
+   Brushed DC H-bridge drivers (`DCDriver1PWM` Phase/DIR, `DCDriver2PWM` complementary half-bridges) and DRV8411A `IPROPI` current-mirror integration.
+
+5. [**Smart Drivers**](/drivers/smart_gate_drivers/):
+   Hardware-managed smart gate drivers from Texas Instruments: DRV8316 (integrated FETs), DRV8311 (24-bit/32-bit SPI/tSPI, PWMG), DRV8323/DRV8353, and DRV8411A.
 
 ---
 

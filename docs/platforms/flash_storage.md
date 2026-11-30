@@ -1,8 +1,8 @@
 ---
 layout: default
-title: "Flash Configuration Persistence"
-nav_order: 5
-parent: "Platform Hardware Bridges"
+title: "Flash Persistence"
+nav_order: 2
+parent: "Platform & Boot"
 permalink: /platforms/flash_storage/
 ---
 
@@ -31,18 +31,16 @@ flowchart TD
 
 ### Flash Partitioning Reference (STM32H503KB 128 KiB Flash):
 
-```
-0x0800_0000 ┌────────────────────────────────────────┐
-            │ Katapult Recovery Bootloader (8 KiB)   │ Sector 0
-0x0800_2000 ├────────────────────────────────────────┤
-            │                                        │
-            │ Application Firmware Slot (104 KiB)    │ Sectors 1..13
-            │                                        │
-0x0801_C000 ├────────────────────────────────────────┤
-            │ Config Flash Slot 0 (8 KiB)            │ Sector 14
-0x0801_E000 ├────────────────────────────────────────┤
-            │ Config Flash Slot 1 (8 KiB)            │ Sector 15
-0x0802_0000 └────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph Flash128K ["STM32H503KB 128 KiB Flash (0x0800_0000 - 0x0802_0000)"]
+        direction TB
+        S0["0x0800_0000 - 0x0800_2000 | Sector 0 (8 KiB)<br/><b>Katapult Recovery Bootloader</b>"]
+        S1["0x0800_2000 - 0x0801_C000 | Sectors 1..13 (104 KiB)<br/><b>Application Firmware Slot</b>"]
+        S14["0x0801_C000 - 0x0801_E000 | Sector 14 (8 KiB)<br/><b>Config Flash Slot 0 (Slot A)</b>"]
+        S15["0x0801_E000 - 0x0802_0000 | Sector 15 (8 KiB)<br/><b>Config Flash Slot 1 (Slot B)</b>"]
+        S0 --- S1 --- S14 --- S15
+    end
 ```
 
 ---

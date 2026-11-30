@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Examples & Reference Designs"
+title: "Examples"
 nav_order: 6
 has_children: true
 permalink: /examples/

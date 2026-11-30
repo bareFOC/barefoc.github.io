@@ -2,8 +2,8 @@
 layout: default
 title: "ESP32 Bridge"
 nav_order: 2
-parent: "Platform Hardware Bridges"
-permalink: /platforms/esp32/
+parent: "Microcontrollers"
+permalink: /microcontrollers/esp32/
 ---
 
 # ESP32 Hardware Bridge (`barefoc-esp32`)

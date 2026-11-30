@@ -16,6 +16,18 @@ Hall effect sensors detect rotor magnet polarity, providing discrete or continuo
 
 Standard BLDC motors often feature three digital Hall sensors placed at 120° electrical intervals inside the stator slots.
 
+**barefoc.cfg:**
+
+```ini
+[sensor rotor]
+type: hall
+pin_a: PA0
+pin_b: PA1
+pin_c: PA2
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_core::sensors::hall::HallSensor;
 use barefoc_core::traits::sensor::Sensor;
@@ -59,6 +71,8 @@ Because three digital Hall sensors provide only 6 discrete state transitions per
 
 $$\theta_e(t) = \theta_{e,\text{sector}} + \omega_e \cdot (t - t_{\text{transition}})$$
 
+<div class="bfoc-viz" data-viz="hall_sectors"></div>
+
 ---
 
 ## 2. 3D Magnetic Flux Hall Sensors (`tmag-rs`)
@@ -69,23 +83,7 @@ For high-resolution contactless angle measurement without external diametric dis
 - Computes in-plane angle using coordinate arc-tangents: $\theta = \text{atan2}(B_Y, B_X)$.
 - Supports ultra-fast 1-byte read modes delivering up to 20,000 samples per second.
 
-```rust,no_run
-use tmag_rs::{TMAG5273, AxisConfig, SamplingRate};
-use barefoc_core::traits::sensor::Sensor;
-
-let mut tmag = TMAG5273::new(i2c_bus, AxisConfig::XY, SamplingRate::Sps10k);
-tmag.init();
-
-// Implements Sensor trait with zero allocation
-tmag.update();
-let shaft_angle = tmag.get_angle();
-```
-
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
+**barefoc.cfg:**
 
 ```ini
 [communication i2c1]
@@ -99,16 +97,16 @@ bus: i2c1
 motor: 0
 ```
 
-Or for digital 3-phase Hall latches:
+**Rust (`barefoc-core`):**
 
-```ini
-[sensor rotor]
-type: hall
-pin_a: PA0
-pin_b: PA1
-pin_c: PA2
+```rust,no_run
+use tmag_rs::{TMAG5273, AxisConfig, SamplingRate};
+use barefoc_core::traits::sensor::Sensor;
+
+let mut tmag = TMAG5273::new(i2c_bus, AxisConfig::XY, SamplingRate::Sps10k);
+tmag.init();
+
+// Implements Sensor trait with zero allocation
+tmag.update();
+let shaft_angle = tmag.get_angle();
 ```
-
-### Expert: `barefoc-core` Rust
-
-Instantiate `HallSensor` or `TMAG5273` directly via `barefoc_core::sensors::hall::HallSensor` or `tmag_rs::TMAG5273` as shown above.

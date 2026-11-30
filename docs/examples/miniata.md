@@ -2,7 +2,7 @@
 layout: default
 title: "Miniata (STM32H503)"
 nav_order: 2
-parent: "Examples & Reference Designs"
+parent: "Examples"
 permalink: /examples/miniata/
 ---
 

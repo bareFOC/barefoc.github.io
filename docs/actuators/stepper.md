@@ -28,9 +28,28 @@ $$\theta_e = 50 \cdot \theta_m$$
 - **Silent Operation**: Smooth sinusoidal 2-phase rotating magnetic field eliminates step resonance.
 - **Closed-Loop Reliability**: External loads cannot cause missed steps; the motor continues tracking or raises a stall fault.
 
+<div class="bfoc-viz" data-viz="stepper_microstep"></div>
+
 ---
 
 ## Configuration Example
+
+**barefoc.cfg:**
+
+```ini
+[safety]
+max_voltage: 24.0
+max_current: 2.5
+
+[defaults]
+pole_pairs: 50
+
+[gate_driver]
+type: generic_4pwm
+pwm_pin: PA8, PA9, PA10, PA11
+```
+
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use barefoc_core::motor::stepper::StepperMotor;
@@ -66,26 +85,3 @@ loop {
 Steppers use 2 independent H-bridges:
 - **`StepperDriver4PWM`**: 4 PWM pins controlling phase A+, A-, B+, B- independently.
 - **`StepperDriver2PWM`**: 2 PWM pins (Phase A, Phase B magnitude) with 2 Direction pins.
-
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
-
-```ini
-[safety]
-max_voltage: 24.0
-max_current: 2.5
-
-[defaults]
-pole_pairs: 50
-
-[gate_driver]
-type: generic_4pwm
-pwm_pin: PA8, PA9, PA10, PA11
-```
-
-### Expert: `barefoc-core` Rust
-
-Instantiate `StepperDriver4PWM` / `StepperDriver2PWM` and `StepperMotor` directly as shown in the loop above.

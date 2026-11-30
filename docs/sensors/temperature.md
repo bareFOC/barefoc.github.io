@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Multi-Zone Temperature Sensing"
+title: "Temperature Sensing"
 nav_order: 7
 parent: "Sensors & Encoders"
 permalink: /sensors/temperature/
@@ -72,6 +72,16 @@ Two conversion models are available:
 
 $T_{25} = 298.15\,\mathrm{K}$. All transcendental math uses `libm::logf` and `libm::powf`; the driver is feature-gated by `barefoc-drivers/temperature`.
 
+**barefoc.cfg:**
+
+```ini
+[safety]
+max_voltage: 12.6
+temp_limit_mosfet: 85.0
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_core::traits::adc::AdcPin;
 use barefoc_core::traits::temperature::TemperatureSensor;
@@ -124,6 +134,19 @@ $$
 
 A non-increasing pair (`TS_CAL2 <= TS_CAL1`) indicates a corrupt calibration region and yields `f32::NAN`. The driver is enabled by the `internal-temp` feature, which the `stm32f4`, `stm32g4`, and `stm32h5` family features enable automatically.
 
+**barefoc.cfg:**
+
+```ini
+[board]
+mcu: stm32h503kbu6
+
+[safety]
+max_voltage: 12.6
+temp_limit_mosfet: 85.0
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_core::traits::adc::AdcPin;
 use barefoc_core::traits::temperature::TemperatureSensor;
@@ -146,7 +169,7 @@ fn example() {
 
 ## 4. Control Table Register Map
 
-The Control Table is 512 bytes (`0x200`). Every temperature-sensing offset is preserved: the MOSFET zone shares the legacy channels, and the two new zones occupy the previously unallocated RAM tail. See [Universal Control Table](/actuators/control_table/) and [Extended Telemetry](/actuators/telemetry/) for the complete map.
+The Control Table is 512 bytes (`0x200`). Every temperature-sensing offset is preserved: the MOSFET zone shares the legacy channels, and the two new zones occupy the previously unallocated RAM tail. See [Universal Control Table](/communication/control_table/) and [Extended Telemetry](/communication/control_table/extended_telemetry/) for the complete map.
 
 | Logical register | Offset | Type | Default | Description |
 |---|:---:|:---:|:---:|---|
@@ -174,6 +197,29 @@ The read-only capability mask at `0x1F8` publishes `capabilities::TEMPERATURE` (
 
 A zone violation sets the zone flag, the aggregate flag, and clears `REG_TORQUE_ENABLE` (Coast mode). Flags latch until firmware clears them. The legacy `evaluate_errors(current, bus_voltage, temp)` entry point treats its temperature argument as the MOSFET zone; `evaluate_errors_zones(current, bus_voltage, ThermalReadings)` evaluates all three zones independently. `f32::NAN` readings never trip a limit.
 
+Set the MOSFET thermal trip threshold in `[safety]` using the unitless `temp_limit_mosfet` key (deg C; defaults to `85.0` if omitted), or call `evaluate_errors_zones` directly in Rust:
+
+**barefoc.cfg:**
+
+```ini
+[safety]
+max_voltage: 12.6
+temp_limit_mosfet: 85.0
+```
+
+**Rust (`barefoc-core`):**
+
+```rust,no_run
+use barefoc_core::control_table::ThermalReadings;
+
+let readings = ThermalReadings {
+    mosfet_c: 42.5,
+    motor_c: 55.0,
+    mcu_c: 38.0,
+};
+table.evaluate_errors_zones(phase_current, vbus, readings);
+```
+
 ---
 
 ## 5. Commander & MultiBus Interfaces
@@ -188,30 +234,3 @@ A zone violation sets the zone flag, the aggregate flag, and clears `REG_TORQUE_
 | `LT M <deg>` / `LT W <deg>` / `LT TW <deg>` | Set motor winding limit |
 
 `LT` accepts values in $(0, 200]\,^\circ\mathrm{C}$; out-of-range or malformed arguments return an error string. The MultiBus `control_table_profile` exposes the thermal telemetry as read-only registers and the limits as read/write registers at the canonical 16-bit offsets listed above. A register pointer is latched as two big-endian bytes (`[ptr_hi, ptr_lo]`), so a host addresses `0x16A` directly; read/write payloads are little-endian and the pointer auto-increments across bytes. See [MultiBus](/communication/multibus/) for the wire protocol.
-
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
-
-Set the MOSFET thermal trip threshold in `[safety]` using the unitless `temp_limit_mosfet` key (deg C; defaults to `85.0` if omitted):
-
-```ini
-[safety]
-max_voltage: 12.6
-temp_limit_mosfet: 85.0
-```
-
-### Expert: `barefoc-core` Rust
-
-```rust,no_run
-use barefoc_core::control_table::ThermalReadings;
-
-let readings = ThermalReadings {
-    mosfet_c: 42.5,
-    motor_c: 55.0,
-    mcu_c: 38.0,
-};
-table.evaluate_errors_zones(phase_current, vbus, readings);
-```

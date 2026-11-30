@@ -1,7 +1,7 @@
 ---
 layout: default
-title: "Master Controller SDK"
-parent: "Tools & Utilities"
+title: "Master SDK"
+parent: "Tools"
 nav_order: 2
 permalink: /tools/master/
 ---
@@ -15,7 +15,7 @@ buses. It intentionally depends only on `embedded-hal` 1.0, `embedded-io`, and
 does not need to link motor commutation math, ADC drivers, or gate-driver code.
 
 The crate speaks the target firmware's canonical 512-byte control table
-described in [Universal Control Table](/actuators/control_table/) and the servo
+described in [Universal Control Table](/communication/control_table/) and the servo
 instruction set implemented by [MultiBus](/communication/multibus/).
 
 ---
@@ -319,8 +319,8 @@ fingerprinting. No test requires real hardware.
 
 ## Related pages
 
-- [Universal Control Table](/actuators/control_table/)
+- [Universal Control Table](/communication/control_table/)
 - [MultiBus register transport](/communication/multibus/)
 - [Bus Passthrough](/communication/bus_passthrough/)
 - [Copper Bridge (`cu-barefoc`)](/communication/copper_bridge/)
-- [Flash Once and Play architecture](/actuators/flash_once_play/)
+- [Flash Once and Play architecture](/platforms/flash_once_play/)

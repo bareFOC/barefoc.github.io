@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Actuators & Motors"
-nav_order: 8
+parent: "Supported Hardware"
+nav_order: 1
 has_children: true
 permalink: /actuators/
 ---
@@ -25,15 +26,6 @@ BareFOC supports multiple electromagnetic actuator topologies through unified mo
 
 4. [**Brushed DC Motors (`DCMotor`)**](/actuators/dc_motors/):
    Single-phase H-bridge brushed DC motors driven via `DCDriver2PWM` using BareFOC's cascaded velocity and position PID loops.
-
-5. [**Kinematics & Transmissions (`barefoc::kinematics`)**](/actuators/kinematics/):
-   Mechanical transmission modeling, gear reduction ratios, leadscrews, 1-DOF / 2-DOF joint kinematics, and mechanical backlash compensation.
-
-6. [**Universal Control Table (`barefoc::control_table`)**](/actuators/control_table/):
-   Standardized 384-byte Dynamixel-grade register map with Board Identity, 4-Joint Slots, Linear 4-Axis Motor Bank, EEPROM/RAM partitioning, 8 operating modes, and hardware fault protection.
-
-7. [**Flash Once and Play Architecture**](/actuators/flash_once_play/):
-   Autonomous multi-tier address binding, cold boot setpoint hydration (zero startup jerk), MultiBus-to-NVM parameter persistence, and 2 ms overcurrent emergency stall protection.
 
 ---
 

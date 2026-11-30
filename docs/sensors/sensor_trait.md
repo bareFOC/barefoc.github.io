@@ -105,9 +105,9 @@ flowchart LR
 
 ---
 
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+## Usage
 
-### Simple: `barefoc.cfg`
+**barefoc.cfg:**
 
 ```ini
 [sensor motor]
@@ -118,7 +118,7 @@ data_pin: PA15
 cs_pin: !PA11
 ```
 
-### Expert: `barefoc-core` Rust
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use barefoc_core::traits::sensor::Sensor;

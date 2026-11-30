@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Communication & GUI"
+title: "Communication"
 nav_order: 12
 has_children: true
 permalink: /communication/

@@ -1,8 +1,8 @@
 ---
 layout: default
-title: "Expert (barefoc-core): Cargo Configuration"
-nav_order: 2
-parent: "Getting Started"
+title: "Cargo Setup"
+nav_order: 1
+parent: "Expert: Rust Core"
 permalink: /getting_started/cargo_setup/
 ---
 

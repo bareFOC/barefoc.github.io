@@ -27,9 +27,9 @@ layout: table_wrappers
       </div>
        <div class="navigation main-nav js-main-nav">
         {% if page.url contains '/bareboot/' or page.bareboot %}
-          {% include_cached nav_bareboot.html %}
+          {% include nav_bareboot.html %}
         {% else %}
-          {% include_cached nav_barefoc.html %}
+          {% include nav_barefoc.html %}
         {% endif %}
       </div>
       <footer class="site-footer">

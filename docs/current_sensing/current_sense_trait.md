@@ -69,11 +69,11 @@ flowchart TD
 
 ---
 
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
+## Configuration & Usage
 
-### Simple: `barefoc.cfg`
+Enable current sensing in `[gate_driver]` and set `[safety] max_current` (A), or use `CurrentSense` directly in Rust.
 
-Enable current sensing in `[gate_driver]` and set `[safety] max_current` (A):
+**barefoc.cfg:**
 
 ```ini
 [safety]
@@ -89,7 +89,7 @@ current_adc_pin: PA5, PA3, PA4, PA2
 ripropi_ohms: 1000.0
 ```
 
-### Expert: `barefoc-core` Rust
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use barefoc_core::traits::CurrentSense;

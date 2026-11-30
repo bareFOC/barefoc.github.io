@@ -2,7 +2,7 @@
 layout: default
 title: "Multibus Register Protocol"
 nav_order: 3
-parent: "Communication & GUI"
+parent: "Communication"
 permalink: /communication/multibus/
 ---
 
@@ -16,31 +16,13 @@ permalink: /communication/multibus/
 
 In multi-axis robotics, multiple motor axes frequently share a single bus interface (such as an I2C slave address or an SPI chip-select). `barefoc-multibus` provides `MultiMotorState<const N: usize, B>` and `multi_motor_profile::<N, B>()` to multiplex $N$ motor channels behind a unified register table.
 
-```
-                  ┌──────────────────────────────────────────────┐
-                  │ I2C / SPI Address Bus (e.g., Slave 0x30)    │
-                  └───────────────────────┬──────────────────────┘
-                                          │
-                                          ▼
-                         ┌─────────────────────────────────┐
-                         │ Multibus RegMap Dispatcher      │
-                         └───────┬─────────────────┬───────┘
-                                 │                 │
-         Register 0x70 == 0      │                 │ Register 0x70 == 1
-         ┌───────────────────────┘                 └───────────────────────┐
-         ▼                                                                 ▼
-┌─────────────────────────────────┐                       ┌─────────────────────────────────┐
-│ Motor Axis 0 (Window 0x00..0x6C)│                       │ Motor Axis 1 (Window 0x00..0x6C)│
-│ PID gains, target, angle, vel   │                       │ PID gains, target, angle, vel   │
-└────────────────┬────────────────┘                       └────────────────┬────────────────┘
-                 │                                                         │
-                 └─────────────────────────┬───────────────────────────────┘
-                                           │
-                                           ▼
-                         ┌──────────────────────────────────┐
-                         │ Global Kinematics (0x71..0xB4)   │
-                         │ Topology, Transmissions, Calib   │
-                         └──────────────────────────────────┘
+```mermaid
+flowchart TD
+    BUS["I2C / SPI Address Bus (e.g., Slave 0x30)"] --> DISP["Multibus RegMap Dispatcher"]
+    DISP -->|"Register 0x70 == 0"| M0["Motor Axis 0 (Window 0x00..0x6C)<br/>PID gains, target, angle, vel"]
+    DISP -->|"Register 0x70 == 1"| M1["Motor Axis 1 (Window 0x00..0x6C)<br/>PID gains, target, angle, vel"]
+    M0 --> KIN["Global Kinematics (0x71..0xB4)<br/>Topology, Transmissions, Calib"]
+    M1 --> KIN
 ```
 
 ### Memory Partitioning:
@@ -168,6 +150,20 @@ Writing calibration tables of 65 to 257 points individually would incur severe b
 
 ## 3. Rust Multi-Motor I2C Server Example
 
+**barefoc.cfg:**
+
+```ini
+[communication i2c1]
+scl_pin: PB6
+sda_pin: PB7
+address: 0x40
+
+[kinematics]
+topology: four_1dof
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_multibus::profile::{multi_motor_profile, refresh_telemetry_multi};
 use barefoc_multibus::transport::RegServer;
@@ -245,6 +241,20 @@ sequenceDiagram
 
 ### Rust Usage Example:
 
+**barefoc.cfg:**
+
+```ini
+[communication i2c1]
+scl_pin: PB6
+sda_pin: PB7
+address: 0x40
+
+[defaults]
+node_id: 64
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_multibus::{control_table_profile, ControlTableContext};
 use barefoc_multibus::transport::RegServer;
@@ -266,6 +276,20 @@ In multi-joint robotics (such as coupled differential wrists or multi-DOF manipu
 
 ### Multi-ID Router (`MultiIdRouter`)
 
+**barefoc.cfg:**
+
+```ini
+[communication uart1]
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 1000000
+
+[defaults]
+node_id: 64
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust
 use barefoc_multibus::{MultiIdRouter, RouteTarget};
 
@@ -284,6 +308,21 @@ assert_eq!(router.resolve(99), RouteTarget::Ignore);
 The `StreamingServoParser` ingests incoming bytes one by one without dynamic memory allocation, parsing Dynamixel Protocol 1.0, Feetech STS, and Dynamixel Protocol 2.0 frames.
 
 When a `SYNC_WRITE` (`0x83`) frame arrives on the bus, `parse_sync_write_setpoints` or `apply_sync_write_to_assembly` resolves all targeting joints and applies position setpoints directly to `ActuatorAssembly` in a single atomic pass, eliminating phase delay across coupled kinematic axes:
+
+**barefoc.cfg:**
+
+```ini
+[communication uart1]
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 1000000
+
+[kinematics]
+topology: four_1dof
+sensor_map: 0, 1, 2, 3
+```
+
+**Rust (`barefoc-core`):**
 
 ```rust
 use barefoc_multibus::{StreamingServoParser, MultiIdRouter, apply_sync_write_to_assembly};
@@ -305,7 +344,7 @@ if let Some(packet) = parser.parse_byte(rx_byte) {
 
 ## 5. MultiBus to Control Table Synchronization & Flash Persistence
 
-In the [Flash Once and Play Architecture](/actuators/flash_once_play/), live parameter modifications written to `SHARED_QUAD` via MultiBus (such as PID gains `AngPidP`, velocity limits `VelocityLimit`, voltage limits `VoltageLimit`, and homing offsets) are continuously synchronized into `SHARED_CONTROL_TABLE`.
+In the [Flash Once and Play Architecture](/platforms/flash_once_play/), live parameter modifications written to `SHARED_QUAD` via MultiBus (such as PID gains `AngPidP`, velocity limits `VelocityLimit`, voltage limits `VoltageLimit`, and homing offsets) are continuously synchronized into `SHARED_CONTROL_TABLE`.
 
 ### Flash Persistence Trigger (`0x123`)
 When an external host controller issues command `0x55` to register `0x123` (`SaveConfigCommand`), the runtime table synchronizer commits the entire synchronized Control Table state into non-volatile Flash Bank 2 ping-pong Sectors 14 & 15. The register self-clears upon completion, guaranteeing that user tuning parameters persist across subsequent power cycles.
@@ -348,11 +387,7 @@ To flash one servo on a populated bus without disturbing sibling servos, `flash_
 - **Unified `SafetySupervisor` (`bareFOC::safety`)**: Evaluates soft travel limits (pre-drive clamping), kinematic stall with startup/reversal breakaway grace (distinguishing heavy moving loads from hard-stop/gear-slip stalls), enable-edge target step guard (`max_enable_step_rad`), single-tick angle jump guard (`max_angle_jump_rad`, disarming with `SENSOR_FAULT`), sustained wrong-direction runaway guard (`runaway_timeout_ms`), `I²t` + instantaneous overcurrent, bus-voltage derating, `OVERVOLTAGE`/`UNDERVOLTAGE`/`OVERHEAT` disarm, `DRIVER_FAULT`, `SENSOR_FAULT` (`SensorStatus`), stepper `DESYNC`, and host `COMM_TIMEOUT` watchdog in `O(1)` per 1 kHz tick.
 - **Sensor Sample Validation (`Sensor::update`)**: `Sensor::update()` rejects non-finite (`NaN`/infinite), out-of-`[0, 2π)`, and faulted (`SensorStatus != Ok`) samples before updating `angle_prev` or `full_rotations`, preventing transient bus glitches from corrupting multi-turn wrap counts.
 
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
+**barefoc.cfg:**
 
 ```ini
 [communication i3c2]
@@ -363,7 +398,7 @@ bitrate: 1000000
 address: 0x40
 ```
 
-### Expert: `barefoc-core` Rust
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use barefoc_multibus::{RegMap, simplefoc_profile};

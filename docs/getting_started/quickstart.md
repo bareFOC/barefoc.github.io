@@ -1,8 +1,8 @@
 ---
 layout: default
-title: "Expert (barefoc-core): Minimal Working Example"
-nav_order: 3
-parent: "Getting Started"
+title: "Minimal Example"
+nav_order: 2
+parent: "Expert: Rust Core"
 permalink: /getting_started/quickstart/
 ---
 

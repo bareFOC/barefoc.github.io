@@ -2,7 +2,7 @@
 layout: default
 title: "MicroSpora (STM32G431)"
 nav_order: 3
-parent: "Examples & Reference Designs"
+parent: "Examples"
 permalink: /examples/microspora/
 ---
 

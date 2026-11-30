@@ -1,7 +1,8 @@
 ---
 layout: default
 title: "Configuration Reference"
-nav_order: 4
+parent: "Simple: Quick Config"
+nav_order: 1
 has_children: false
 permalink: /config_reference/
 ---

@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Theory & Mathematics"
+title: "Theory"
 nav_order: 7
 has_children: true
 permalink: /theory/
@@ -13,6 +13,19 @@ Field Oriented Control (FOC) is a vector control methodology for brushless motor
 ---
 
 ## Core Theoretical Concepts
+
+```mermaid
+flowchart LR
+    Sensor["Angle Sensor<br/>θm (mech)"] --> Elec["Electrical Angle<br/>θe = PP · θm − θoff"]
+    PhaseI["Phase Currents<br/>(Ia, Ib)"] --> Clarke["Clarke<br/>(Iα, Iβ)"]
+    Clarke --> Park["Park(θe)<br/>(Id, Iq)"]
+    Elec --> Park
+    Park --> PID["PID Controllers<br/>Id→0, Iq→Iq*"]
+    PID --> InvPark["Inv Park(θe)<br/>(Vα, Vβ)"]
+    Elec --> InvPark
+    InvPark --> Mod["Modulator<br/>SVPWM / SinePWM"]
+    Mod --> Driver["BLDCDriver<br/>(Ta, Tb, Tc)"]
+```
 
 The BareFOC mathematical engine is divided into four primary topics:
 

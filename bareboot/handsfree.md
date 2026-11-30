@@ -111,23 +111,19 @@ pub unsafe fn write_bootloader_cookie(flash_boot_address: usize) {
 
 ## 3. Universal Interface Specifications
 
-```text
-+-------------------+-----------------------------------------+------------------------------------------+
-| Interface         | Trigger Format / Command                | Application Action                       |
-+-------------------+-----------------------------------------+------------------------------------------+
-| USB CDC           | Baud rate changed to 1200 bps           | Write token to RAM & issue System Reset  |
-| USB DFU           | DFU_DETACH request (bRequest = 0)       | Write token to RAM & issue System Reset  |
-| USB Vendor        | Control transfer (bRequest = 0xBB)      | Write token to RAM & issue System Reset  |
-| UART / Serial     | ASCII "~ \x1c Request Serial Bootloader!! ~" | Write token to RAM & issue System Reset  |
-| CAN (Classic)     | ID 0x3F0, data: [0x02, UUID(6 bytes)]   | Match UUID, write token & System Reset   |
-| CAN-FD            | ID 0x3F0 (or FD frame), [0x02, UUID]    | Match UUID, write token & System Reset   |
-| I2C Target        | Write byte 0xF0 to target address       | Write token to RAM & issue System Reset  |
-| I3C Target        | CCC RSTACT (0x2A/0x9A) or byte 0xF0     | Write token to RAM & issue System Reset  |
-| SPI Target        | CS low + byte sequence [0xF0, 0x59...]  | Write token to RAM & issue System Reset  |
-| SWD / Probe Poke  | Direct memory write to bl_vectors[0]    | No app code needed (handled by debugger) |
-| BLE / Wireless    | Write 0x01 to OTA Control Point Char    | Write token to RAM & issue System Reset  |
-+-------------------+-----------------------------------------+------------------------------------------+
-```
+| Interface | Trigger Format / Command | Application Action |
+|---|---|---|
+| USB CDC | Baud rate changed to 1200 bps | Write token to RAM & issue System Reset |
+| USB DFU | `DFU_DETACH` request (`bRequest = 0`) | Write token to RAM & issue System Reset |
+| USB Vendor | Control transfer (`bRequest = 0xBB`) | Write token to RAM & issue System Reset |
+| UART / Serial | ASCII `"~ \x1c Request Serial Bootloader!! ~"` | Write token to RAM & issue System Reset |
+| CAN (Classic) | ID `0x3F0`, data: `[0x02, UUID(6 bytes)]` | Match UUID, write token & System Reset |
+| CAN-FD | ID `0x3F0` (or FD frame), `[0x02, UUID]` | Match UUID, write token & System Reset |
+| I2C Target | Write byte `0xF0` to target address | Write token to RAM & issue System Reset |
+| I3C Target | CCC RSTACT (`0x2A`/`0x9A`) or byte `0xF0` | Write token to RAM & issue System Reset |
+| SPI Target | CS low + byte sequence `[0xF0, 0x59...]` | Write token to RAM & issue System Reset |
+| SWD / Probe Poke | Direct memory write to `bl_vectors[0]` | No app code needed (handled by debugger) |
+| BLE / Wireless | Write `0x01` to OTA Control Point Char | Write token to RAM & issue System Reset |
 
 ---
 

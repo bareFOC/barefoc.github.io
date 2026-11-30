@@ -2,7 +2,7 @@
 layout: default
 title: "FishyServo (STM32H503)"
 nav_order: 1
-parent: "Examples & Reference Designs"
+parent: "Examples"
 permalink: /examples/fishyservo/
 ---
 

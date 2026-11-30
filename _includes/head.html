@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="{{ '/assets/css/just-the-docs.css' | absolute_url }}">
   <script type="text/javascript" src="{{ '/assets/js/vendor/lunr.min.js' | absolute_url }}"></script>
   <script type="text/javascript" src="{{ '/assets/js/just-the-docs.js' | absolute_url }}"></script>
+  <script defer src="{{ '/assets/js/barefoc_viz.js' | absolute_url }}"></script>
 
   <!-- MathJax v3 Configuration for TeX / LaTeX Math Rendering -->
   <script>
@@ -314,6 +315,37 @@
       );
       blocks.forEach(function (el) {
         el.innerHTML = highlightCfg(el.textContent || "");
+      });
+
+      /* Ensure active page's ancestor sections in navbar are uncollapsed */
+      var curPath = window.location.pathname.replace(/\/+$/, "") || "/";
+      document.querySelectorAll(".navigation-list-item[data-url]").forEach(function (item) {
+        var itemPath = (item.getAttribute("data-url") || "").replace(/\/+$/, "") || "/";
+        if (itemPath === curPath) {
+          item.classList.add("active");
+          var directList = item.querySelector(":scope > .navigation-list-child-list");
+          if (directList) {
+            directList.classList.add("nav-expanded");
+            directList.classList.remove("nav-collapsed");
+          }
+          var directBtn = item.querySelector(":scope > .nav-item-row > .nav-collapse-btn");
+          if (directBtn) {
+            directBtn.setAttribute("aria-expanded", "true");
+          }
+          var parentList = item.closest(".navigation-list-child-list");
+          while (parentList) {
+            parentList.classList.add("nav-expanded");
+            parentList.classList.remove("nav-collapsed");
+            var parentLi = parentList.closest(".navigation-list-item");
+            if (!parentLi) break;
+            parentLi.classList.add("active");
+            var parentBtn = parentLi.querySelector(":scope > .nav-item-row > .nav-collapse-btn");
+            if (parentBtn) {
+              parentBtn.setAttribute("aria-expanded", "true");
+            }
+            parentList = parentLi.closest(".navigation-list-child-list");
+          }
+        }
       });
 
       /* Collapsible sidebar toggles */

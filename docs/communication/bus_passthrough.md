@@ -2,7 +2,7 @@
 layout: default
 title: "Bus Passthrough"
 nav_order: 6
-parent: "Communication & GUI"
+parent: "Communication"
 permalink: /communication/bus_passthrough/
 ---
 
@@ -51,7 +51,7 @@ Only the transport is swapped in host code; the typed client, scanner and sync
 group are unchanged. The device server reuses the same inner transports as a
 local master, so register-pointer semantics, bulk reads and atomic
 `SYNC_WRITE` dispatch are identical on both sides. The full register map is
-described in [Universal Control Table](/actuators/control_table/) and the
+described in [Universal Control Table](/communication/control_table/) and the
 servo framing in [MultiBus](/communication/multibus/).
 
 ---
@@ -175,6 +175,24 @@ stateDiagram-v2
 
 ## 6. Host and device setup
 
+Declare the downstream bus (`i2c1`) and upstream host link (`uart1` / USB) in `barefoc.cfg` on the passthrough bridge board, or bind `barefoc_passthrough` to your `embedded_io` USB/USART stream and `embedded_hal::i2c::I2c` master directly in custom flight-controller firmware.
+
+**barefoc.cfg:**
+
+```ini
+[communication uart1]
+tx_pin: PA9
+rx_pin: PA10
+bitrate: 115200
+
+[communication i2c1]
+role: master
+scl_pin: PB6
+sda_pin: PB7
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,ignore
 // Host: no other code changes needed.
 let mut pt = PassthroughTransport::new(port); // embedded_io::Read + Write
@@ -224,33 +242,9 @@ implementations. No test requires hardware.
 
 ---
 
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
-
-Declare the downstream bus (`i2c1`) and upstream host link (`uart1` / USB) in `barefoc.cfg` on the passthrough bridge board:
-
-```ini
-[communication uart1]
-tx_pin: PA9
-rx_pin: PA10
-bitrate: 115200
-
-[communication i2c1]
-role: master
-scl_pin: PB6
-sda_pin: PB7
-```
-
-### Expert: `barefoc-core` Rust
-
-Bind `barefoc_passthrough` to your `embedded_io` USB/USART stream and `embedded_hal::i2c::I2c` master directly in custom flight-controller firmware.
-
----
-
 ## Related pages
 
 - [Master Controller SDK](/tools/master/)
 - [MultiBus register transport](/communication/multibus/)
-- [Universal Control Table](/actuators/control_table/)
+- [Universal Control Table](/communication/control_table/)
 - [Copper Bridge (`cu-barefoc`)](/communication/copper_bridge/)

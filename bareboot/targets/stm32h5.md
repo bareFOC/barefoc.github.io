@@ -18,21 +18,16 @@ The **STM32H503KBU6** is an ARM Cortex-M33 microcontroller running up to 250 MHz
 
 The STM32H503 flash consists of 16 sectors of 8 KB each (`0x0800_0000` to `0x0801_FFFF`). BareBoot configures a deterministic single-slot partition layout with a 16 KiB bootloader slot:
 
-```text
-+-------------------+-------------+----------------------------------------------+
-| Memory Region     | Size        | Purpose / Allocation                         |
-+-------------------+-------------+----------------------------------------------+
-| 0x08000000        | 16 KB       | Sectors 0–1: BareBoot Bootloader (WRP)       |
-| 0x08004000        | 88 KB       | Sectors 2–12: User Application (BareFOC)     |
-| 0x0801A000        | 8 KB        | Sector 13: Monotonic CommitStore + CRC32     |
-| 0x0801C000        | 8 KB        | Sector 14: Persistent Config Journal Bank A  |
-| 0x0801E000        | 8 KB        | Sector 15: Persistent Config Journal Bank B  |
-+-------------------+-------------+----------------------------------------------+
-| 0x20000000        | 32 KB - 48B | SRAM: Application & Bootloader BSS/Data/Stack|
-| 0x20007FD0        | 16 Bytes    | BootLoopGuard: 3-strike CRC32 crash counter  |
-| 0x20007FE0        | 32 Bytes    | SoftResetMailbox & Legacy Cookie (0x20007FF8)|
-+-------------------+-------------+----------------------------------------------+
-```
+| Memory Region | Size | Purpose / Allocation |
+|---|---|---|
+| `0x08000000` | 16 KB | Sectors 0–1: BareBoot Bootloader (WRP) |
+| `0x08004000` | 88 KB | Sectors 2–12: User Application (BareFOC) |
+| `0x0801A000` | 8 KB | Sector 13: Monotonic CommitStore + CRC32 |
+| `0x0801C000` | 8 KB | Sector 14: Persistent Config Journal Bank A |
+| `0x0801E000` | 8 KB | Sector 15: Persistent Config Journal Bank B |
+| `0x20000000` | 32 KB - 48B | SRAM: Application & Bootloader BSS/Data/Stack |
+| `0x20007FD0` | 16 Bytes | BootLoopGuard: 3-strike CRC32 crash counter |
+| `0x20007FE0` | 32 Bytes | SoftResetMailbox & Legacy Cookie (`0x20007FF8`) |
 
 ### Partition Diagram
 

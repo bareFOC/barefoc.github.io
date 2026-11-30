@@ -10,6 +10,54 @@ permalink: /sensors/magnetic_sensors/
 
 Magnetic angle sensors measure the orientation of a diametrically magnetized disc attached to the motor shaft. They provide absolute position across power cycles and withstand vibration and dust.
 
+<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diametric magnetic encoder acquisition and interface pipeline into BareFOC Sensor trait" style="max-width: 100%; height: auto; display: block; margin: 1rem 0;">
+  <defs>
+    <marker id="mag-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="mag-arrow-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+  </defs>
+  <!-- Diametric Magnet -->
+  <circle cx="62" cy="95" r="36" fill="none" stroke="#3b82f6" stroke-width="2"/>
+  <line x1="62" y1="59" x2="62" y2="131" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="44" y="100" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#ef4444" text-anchor="middle">N</text>
+  <text x="80" y="100" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#3b82f6" text-anchor="middle">S</text>
+  <text x="62" y="149" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="currentColor" text-anchor="middle">Diametric Disc</text>
+  <!-- Flux / Air Gap -->
+  <line x1="98" y1="95" x2="146" y2="95" stroke="#3b82f6" stroke-width="2" marker-end="url(#mag-arrow)"/>
+  <text x="122" y="84" font-family="ui-monospace, monospace" font-size="9.5" fill="#64748b" text-anchor="middle">B(θ)</text>
+  <!-- Sensor IC -->
+  <rect x="152" y="54" width="142" height="82" rx="6" fill="none" stroke="#f59e0b" stroke-width="2"/>
+  <text x="223" y="78" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="600" fill="currentColor" text-anchor="middle">Hall / AMR Array</text>
+  <text x="223" y="96" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="currentColor" text-anchor="middle">+ AFE + CORDIC</text>
+  <text x="223" y="116" font-family="ui-monospace, monospace" font-size="9.5" fill="#f59e0b" text-anchor="middle">12 to 16-bit θ_raw</text>
+  <!-- Bus Branches -->
+  <polyline fill="none" stroke="#3b82f6" stroke-width="1.8" points="294,95 322,95 322,42 346,42" marker-end="url(#mag-arrow)"/>
+  <line x1="294" y1="95" x2="346" y2="95" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#mag-arrow)"/>
+  <polyline fill="none" stroke="#3b82f6" stroke-width="1.8" points="294,95 322,95 322,148 346,148" marker-end="url(#mag-arrow)"/>
+  <!-- Interface Boxes -->
+  <rect x="352" y="22" width="136" height="40" rx="5" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="420" y="39" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" fill="currentColor" text-anchor="middle">SSI / SPI</text>
+  <text x="420" y="53" font-family="ui-sans-serif, system-ui, sans-serif" font-size="9.5" fill="#64748b" text-anchor="middle">MT6701, AS5047P</text>
+  <rect x="352" y="75" width="136" height="40" rx="5" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="420" y="92" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" fill="currentColor" text-anchor="middle">I2C Bus</text>
+  <text x="420" y="106" font-family="ui-sans-serif, system-ui, sans-serif" font-size="9.5" fill="#64748b" text-anchor="middle">AS5600, TMAG5273</text>
+  <rect x="352" y="128" width="136" height="40" rx="5" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="420" y="145" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" fill="currentColor" text-anchor="middle">Analog / PWM</text>
+  <text x="420" y="159" font-family="ui-sans-serif, system-ui, sans-serif" font-size="9.5" fill="#64748b" text-anchor="middle">ADC / Timer Capture</text>
+  <!-- Merge to Sensor Trait -->
+  <polyline fill="none" stroke="#10b981" stroke-width="1.8" points="488,42 510,42 510,95 524,95"/>
+  <line x1="488" y1="95" x2="524" y2="95" stroke="#10b981" stroke-width="1.8" marker-end="url(#mag-arrow-g)"/>
+  <polyline fill="none" stroke="#10b981" stroke-width="1.8" points="488,148 510,148 510,95 524,95"/>
+  <!-- BareFOC Sensor Trait -->
+  <rect x="530" y="58" width="98" height="74" rx="6" fill="none" stroke="#10b981" stroke-width="2"/>
+  <text x="579" y="82" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" fill="currentColor" text-anchor="middle">Sensor</text>
+  <text x="579" y="99" font-family="ui-monospace, monospace" font-size="9.5" fill="#10b981" text-anchor="middle">get_angle()</text>
+  <text x="579" y="114" font-family="ui-monospace, monospace" font-size="9.5" fill="#10b981" text-anchor="middle">get_velocity()</text>
+</svg>
+
 ---
 
 ## Supported Magnetic Sensor Interfaces
@@ -31,7 +79,24 @@ BareFOC and `barefoc-drivers` provide ready-to-use drivers across all common dig
 
 ## 1. MagnTek MT6701 via SSI (`mt6xxx-rs`)
 
-The MT6701 is an optimal sensor for high-performance BLDC servos due to its low latency and robust simplex Synchronous Serial Interface (SSI):
+The MT6701 is an optimal sensor for high-performance BLDC servos due to its low latency and robust simplex Synchronous Serial Interface (SSI).
+
+**barefoc.cfg:**
+
+```ini
+[communication spi1]
+role: master
+sck_pin: PA5
+miso_pin: PA6
+mosi_pin: PA7
+
+[sensor motor]
+type: mt6701
+bus: spi1
+cs_pin: !PA4
+```
+
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use mt6xxx_rs::{MT6701, SsiConfig};
@@ -52,6 +117,23 @@ let vel_rad_s = encoder.get_velocity();
 
 The AS5047P includes DAEC (Dynamic Angle Error Compensation) which internally cancels propagation delay at high rotational velocities:
 
+**barefoc.cfg:**
+
+```ini
+[communication spi1]
+role: master
+sck_pin: PA5
+miso_pin: PA6
+mosi_pin: PA7
+
+[sensor motor]
+type: as5047p
+bus: spi1
+cs_pin: !PA4
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_drivers::encoders::AS5047P;
 use barefoc_core::traits::sensor::Sensor;
@@ -67,6 +149,22 @@ let shaft_angle = sensor.get_mechanical_angle();
 
 ## 3. ams AS5600 via I2C (`barefoc-drivers`)
 
+**barefoc.cfg:**
+
+```ini
+[communication i2c1]
+role: master
+sda_pin: PB7
+scl_pin: PB6
+
+[sensor motor]
+type: as5600
+bus: i2c1
+i2c_addr: 0x36
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_drivers::encoders::AS5600;
 
@@ -80,6 +178,21 @@ let agc_gain = sensor.get_agc(); // Gain verification for magnet air gap
 ## 4. Texas Instruments TMAG5273 via I2C (`tmag-rs`)
 
 The TMAG5273 is a 3D Hall-effect sensor with integrated CORDIC processing, multi-channel burst reads, and zero-config address auto-discovery:
+
+**barefoc.cfg:**
+
+```ini
+[communication i2c1]
+role: master
+sda_pin: PB7
+scl_pin: PB6
+
+[sensor motor]
+type: tmag5273
+bus: i2c1
+```
+
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use tmag_rs::{discover, discover_with_frequencies, CANDIDATE_FREQUENCIES_HZ, Tmag5273};
@@ -98,26 +211,3 @@ let sensor = Tmag5273Sensor::new(driver);
 ```
 
 When `crc_enabled` is `true`, `Tmag5273` appends the TI TMAG5273 CRC-8 byte (`0x07` polynomial, `0xFF` init) to register writes and verifies the trailing CRC-8 byte on `read_register`, `read_registers`, and `read_angle`, returning `Error::CrcMismatch` on bus corruption so `Tmag5273Sensor` preserves its last valid angle.
-
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
-
-```ini
-[communication spi1]
-role: master
-sck_pin: PA5
-miso_pin: PA6
-mosi_pin: PA7
-
-[sensor motor]
-type: mt6701
-bus: spi1
-cs_pin: !PA4
-```
-
-### Expert: `barefoc-core` Rust
-
-Construct `Mt6701`, `MagneticSensorSPI`, or `Tmag5273Sensor` directly against `embedded-hal` SPI/I2C traits as shown in the driver sections above.

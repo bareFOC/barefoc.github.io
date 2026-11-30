@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "AnySensor Dynamic Dispatch"
+title: "AnySensor"
 nav_order: 5
 parent: "Sensors & Encoders"
 permalink: /sensors/any_sensor/
@@ -17,6 +17,18 @@ In BareFOC's "Flash Once and Forget" architecture, embedded actuator boards are 
 Because standard SimpleFOC generic monomorphization binds `BLDCMotor<'clk, S, ...>` to a single concrete sensor type `S` at compile time, users traditionally had to recompile and reflash firmware to change sensor hardware.
 
 The `barefoc-stm32` HAL provides [`AnySensor`], a zero-heap, `#![no_std]` dynamic enum dispatcher that wraps I2C, SPI, timer QEI, Hall, and virtual sensors. It implements [`Sensor<C>`] with fully inlined method delegation, allowing runtime interface selection via `ControlTable`'s `REG_MOTORx_SENSOR_TYPE` register.
+
+```mermaid
+flowchart TD
+    Reg["ControlTable: REG_MOTORx_SENSOR_TYPE"] --> Enum["AnySensor Enum (Zero-Heap)"]
+    Enum -->|"I2c"| I2C["MagneticSensorI2C (AS5600 / AS5048B)"]
+    Enum -->|"Spi"| SPI["MagneticSensorSPI (MT6701 / AS5047P)"]
+    Enum -->|"Encoder"| QEI["Stm32Encoder (Timer QEI)"]
+    Enum -->|"Hall"| HALL["HallSensor (3-Phase GPIO)"]
+    Enum -->|"Tmag5273"| TMAG["Tmag5273Sensor (3D Hall I2C)"]
+    Enum -->|"Virtual"| VIRT["DummySensor (Open-Loop)"]
+    I2C & SPI & QEI & HALL & TMAG & VIRT -->|"Inline Sensor Trait"| FOC["BLDCMotor FOC Loop"]
+```
 
 ---
 
@@ -78,6 +90,26 @@ The `ControlTable` register `REG_MOTORx_SENSOR_TYPE` (`0x13` relative to motor b
 
 ### Initializing and Building from Factory Type
 
+Declare multiple `[sensor <name>]` sections in `barefoc.cfg` and `bare-bsp` binds each axis to an `AnySensor` slot automatically, or construct and swap `AnySensor` variants directly in firmware code.
+
+**barefoc.cfg:**
+
+```ini
+[sensor motor]
+type: mt6701_ssi
+bus: SPI2
+clk_pin: PA12
+data_pin: PA15
+cs_pin: !PA11
+
+[sensor output]
+type: mt6701_ssi
+bus: SPI2
+cs_pin: !PC15
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 use barefoc_stm32::{AnySensor, SensorType, Stm32Encoder};
 use barefoc_core::traits::sensor::Sensor;
@@ -104,6 +136,18 @@ motor.set_sensor(&mut any_sensor);
 
 Actuator diagnostics and calibration routines can switch between sensors on the fly:
 
+**barefoc.cfg:**
+
+```ini
+[sensor motor]
+type: encoder
+pin_a: PA6
+pin_b: PA7
+cpr: 4000
+```
+
+**Rust (`barefoc-core`):**
+
 ```rust,no_run
 // Switch to virtual sensor for open-loop testing
 any_sensor.switch_to_virtual(0.0);
@@ -120,29 +164,3 @@ let encoder = Stm32Encoder::new(tim3, ch1_pin, ch2_pin, 1000);
 any_sensor.switch_variant(AnySensor::from_encoder(encoder));
 assert_eq!(any_sensor.sensor_type(), Some(SensorType::EncoderQei));
 ```
-
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
-
-Declare multiple `[sensor <name>]` sections in `barefoc.cfg` and `bare-bsp` binds each axis to an `AnySensor` slot automatically:
-
-```ini
-[sensor motor]
-type: mt6701_ssi
-bus: SPI2
-clk_pin: PA12
-data_pin: PA15
-cs_pin: !PA11
-
-[sensor output]
-type: mt6701_ssi
-bus: SPI2
-cs_pin: !PC15
-```
-
-### Expert: `barefoc-core` Rust
-
-Construct and swap `AnySensor` variants directly in firmware code as shown in the runtime switching example above.

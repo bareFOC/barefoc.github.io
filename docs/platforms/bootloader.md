@@ -1,8 +1,8 @@
 ---
 layout: default
 title: "Bootloader Soft-Reset"
-nav_order: 4
-parent: "Platform Hardware Bridges"
+nav_order: 1
+parent: "Platform & Boot"
 permalink: /platforms/bootloader/
 ---
 
@@ -121,6 +121,22 @@ pub trait BootloaderHandoff {
 ---
 
 ## 4. Hardware Implementation on STM32H5
+
+**barefoc.cfg:**
+
+```ini
+[bootloader]
+enabled: true
+boot_window_ms: 250
+
+[communication uart1]
+bootloader: true
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 250000
+```
+
+**Rust (`barefoc-core`):**
 
 ```rust,no_run
 use barefoc_core::traits::bootloader::BootloaderHandoff;

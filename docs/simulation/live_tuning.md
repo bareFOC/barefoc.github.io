@@ -14,19 +14,10 @@ permalink: /simulation/live_tuning/
 
 ## Architecture
 
-```
-┌─────────────────────────────────┐
-│ Browser: ODrive Web GUI         │
-│ (https://gui.odriverobotics.com)│
-└────────────────┬────────────────┘
-                 │ WebRTC / TCP Socket (127.0.0.1:9999)
-                 ▼
-┌─────────────────────────────────┐
-│ barefoc-sim live server         │
-│ - Fibre RPC Protocol Handler    │
-│ - Continuous Physics Loop       │
-│ - Real-Time Telemetry Stream    │
-└─────────────────────────────────┘
+```mermaid
+flowchart TD
+    GUI["Browser: ODrive Web GUI<br/>(https://gui.odriverobotics.com)"]
+    GUI -->|"WebRTC / TCP Socket (127.0.0.1:9999)"| SIM["barefoc-sim live server<br/>- Fibre RPC Protocol Handler<br/>- Continuous Physics Loop<br/>- Real-Time Telemetry Stream"]
 ```
 
 ---

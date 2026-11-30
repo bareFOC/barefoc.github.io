@@ -1,8 +1,8 @@
 ---
 layout: default
 title: "Hardware Unique ID"
-nav_order: 6
-parent: "Platform Hardware Bridges"
+nav_order: 3
+parent: "Platform & Boot"
 permalink: /platforms/hardware_uid/
 ---
 
@@ -11,6 +11,21 @@ permalink: /platforms/hardware_uid/
 Compact robotic actuators, motor drives, and distributed motion nodes require hardware-unique serial identifiers for bus addressing (I2C, I3C, CAN, RS485), automated URDF joint binding, inventory tracking, and persistent configuration management.
 
 The `barefoc::traits::uid` module provides a `#![no_std]`, zero-allocation trait abstraction over factory silicon electronic serial numbers across microcontroller architectures.
+
+```mermaid
+flowchart LR
+    subgraph Silicon ["Silicon UID Sources"]
+        S1["STM32 ESIG (96-bit)"]
+        S2["RP2350 OTP (64-bit)"]
+        S3["ESP32 eFuse MAC (48-bit)"]
+        S4["CH32 ESIG (96-bit)"]
+    end
+    S1 & S2 & S3 & S4 --> Trait["HardwareUid Trait"]
+    Trait -->|"format_hex"| Hex["24-char ASCII Hex"]
+    Trait -->|"katapult_uuid"| Can["6-byte Katapult CAN UUID"]
+    Trait -->|"i3c_provisional_id"| I3C["48-bit MIPI I3C PID"]
+    Trait -->|"derive_bus_node_id"| Node["Deterministic Bus Node ID"]
+```
 
 ---
 

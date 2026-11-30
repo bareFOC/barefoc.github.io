@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Copper Bridge (cu-barefoc)"
-parent: "Communication & GUI"
+parent: "Communication"
 nav_order: 7
 permalink: /communication/copper_bridge/
 ---
@@ -16,7 +16,7 @@ telemetry and a fail-safe disarm.
 The bridge itself is host-side and therefore uses `std`: Copper is a host
 framework. The actuator-side SDK it reuses, [`barefoc-master`](/tools/master/), stays
 `#![no_std]` and zero-heap. No new register definitions are introduced in the
-bridge; all addresses come from the [Universal Control Table](/actuators/control_table/).
+bridge; all addresses come from the [Universal Control Table](/communication/control_table/).
 
 ---
 
@@ -190,6 +190,24 @@ Bridge configuration is read from the `config` block of `copperconfig.ron`:
 The `Resources<'r>` associated type is the concrete `ActuatorBus` value. Pass a
 `MockBus` in tests, or a `LinuxSerialBus` / `I2cBus` / `CanBus` in a deployment.
 
+**barefoc.cfg (downstream actuator node):**
+
+```ini
+[communication i3c2]
+bootloader: true
+scl_pin: PB3
+sda_pin: PB4
+bitrate: 1000000
+address: 0x40
+
+[defaults]
+node_id: 64
+```
+
+**Rust (`barefoc-core` / `cu-barefoc`):**
+
+Connect `cu_barefoc::CuBridge` in your Copper task graph to dispatch synchronous `INST_SYNC_WRITE` frames to `barefoc-core` actuator nodes.
+
 ---
 
 ## 7. Recording and replay
@@ -216,30 +234,6 @@ Host unit tests cover message round-trips, capacity rejection, mock frame
 assertions, discovery, teach mode, torque arming, telemetry refresh (including
 `NaN` for unequipped channels), exact `INST_SYNC_WRITE` payloads, unit
 conversion, capacity error propagation and emergency disarm.
-
----
-
-## Simple (`barefoc.cfg`) vs Expert (`barefoc-core` Rust)
-
-### Simple: `barefoc.cfg`
-
-Each downstream actuator node declares its bus address and optional `[defaults] node_id`:
-
-```ini
-[communication i3c2]
-bootloader: true
-scl_pin: PB3
-sda_pin: PB4
-bitrate: 1000000
-address: 0x40
-
-[defaults]
-node_id: 64
-```
-
-### Expert: `barefoc-core` Rust
-
-Connect `cu_barefoc::CuBridge` in your Copper task graph to dispatch synchronous `INST_SYNC_WRITE` frames to `barefoc-core` actuator nodes.
 
 ---
 

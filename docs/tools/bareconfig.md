@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "bareConfig Workbench"
-parent: "Tools & Utilities"
+parent: "Tools"
 nav_order: 1
 permalink: /tools/bareconfig/
 ---
