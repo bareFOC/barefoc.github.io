@@ -28,8 +28,8 @@ For a comprehensive feature breakdown and BareFOC-exclusive additions, refer to 
 
 | Path | Best For | What You Write | How It Works |
 |---|---|---|---|
-| **Simple: Declarative `barefoc.cfg`** | Bringing up supported/custom PCBs, tuning motors, multi-axis actuators | One Klipper-style `barefoc.cfg` file (no Rust code) | `bareFOC/build.rs` + `bareConfig` synthesize `memory.x`, pinouts, and timers at compile time; tune live via **bareConfig** |
-| **Expert: Custom Rust (`barefoc-core`)** | Writing custom control loops, bespoke state machines, or integrating FOC into your own app | `#![no_std]` Rust firmware using `BLDCMotor`, `init_foc()`, `loop_foc()`, `move_motor()` | Import `barefoc-core`, `barefoc-drivers`, and `barefoc-hal` directly (analogous to Arduino SimpleFOC) |
+| <i class="fa fa-sliders bfoc-ico-blue" aria-hidden="true"></i> **Simple: Declarative `barefoc.cfg`** | Bringing up supported/custom PCBs, tuning motors, multi-axis actuators | One Klipper-style `barefoc.cfg` file (no Rust code) | `bareFOC/build.rs` + `bareConfig` synthesize `memory.x`, pinouts, and timers at compile time; tune live via **bareConfig** |
+| <i class="fa fa-code bfoc-ico-amber" aria-hidden="true"></i> **Expert: Custom Rust (`barefoc-core`)** | Writing custom control loops, bespoke state machines, or integrating FOC into your own app | `#![no_std]` Rust firmware using `BLDCMotor`, `init_foc()`, `loop_foc()`, `move_motor()` | Import `barefoc-core`, `barefoc-drivers`, and `barefoc-hal` directly (analogous to Arduino SimpleFOC) |
 
 See [Getting Started](/getting_started/) for step-by-step guides for both paths.
 
@@ -63,7 +63,7 @@ The BareFOC project is organized as a modular workspace of focused crates:
 ```mermaid
 graph TD
     subgraph Firmware ["bareFOC (.cfg-Driven Firmware Runner)"]
-        RUNNER["bareFOC/src/runners/<br/>Capability-Driven Runners (bldc_foc_3pwm • bldc_foc_6pwm • dc_quad)"]
+        RUNNER["bareFOC/src/runners/<br/>Capability-Driven Runners (bldc_foc_3pwm • bldc_foc_6pwm • dc)"]
         CODEGEN["bareConfig BSP Codegen<br/>barefoc.cfg -> memory.x • bsp_generated.rs • --cfg flags"]
     end
 
@@ -109,7 +109,7 @@ graph TD
 
 | Component | Responsibility | Key Types & Features |
 |---|---|---|
-| **`bareFOC` + `bareConfig`** | `.cfg`-driven firmware runner & BSP codegen | `barefoc.cfg` -> `memory.x`, `$OUT_DIR/bsp_generated.rs`, capability `--cfg` flags, generic runners (`bldc_foc_3pwm`, `bldc_foc_6pwm`, `dc_quad`) |
+| **`bareFOC` + `bareConfig`** | `.cfg`-driven firmware runner & BSP codegen | `barefoc.cfg` -> `memory.x`, `$OUT_DIR/bsp_generated.rs`, capability `--cfg` flags, generic runners (`bldc_foc_3pwm`, `bldc_foc_6pwm`, `dc`) |
 | **`barefoc::math`** *(in `barefoc-core`)* | Coordinate transforms & modulation | Forward/Inverse Clarke, Forward/Inverse Park, Space Vector PWM (SVPWM), Sine PWM, Trapezoidal modulation |
 | **`barefoc::common`** *(in `barefoc-core`)* | Discrete-time signal conditioning | `PIDController` (anti-windup, ramp limit, derivative filter), `LowPassFilter`, monotonic `Clock` |
 | **`barefoc::motor`** *(in `barefoc-core`)* | Actuator state machines | `BLDCMotor`, `StepperMotor`, `HybridStepperMotor`, `DCMotor`, open/closed-loop velocity and angle control |

@@ -88,7 +88,7 @@ On cold boot, the firmware inspects Sector 15. If valid, calibration parameters 
 
 ## Board Manifest (`barefoc.cfg`)
 
-`examples/miniata/barefoc.cfg` uses `bare-bsp` safe inference (`bootloader.enabled`, `mailbox_address`, `status_led`, `gate_driver.topology`, and `[defaults]` are inferred when omitted):
+`examples/miniata/barefoc.cfg` uses `bare-bsp` safe inference (`bootloader.enabled`, `mailbox_address`, `status_led`, `motor_driver.topology`, and `[defaults]` are inferred when omitted):
 
 ```ini
 [board]
@@ -114,7 +114,7 @@ temp_limit_mosfet: 85.0
 [defaults]
 pid_angle_p: 25.0
 
-[gate_driver]
+[motor_driver]
 type: drv8311
 pwm_pin: PB5, PA9, PA8
 en_pin: PB1, PB0, PA7

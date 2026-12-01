@@ -21,7 +21,7 @@ BareBoot is a single-slot, handsfree bootloader designed for zero-button, zero-p
 
 ## 1. Define Your Target (`bareboot.cfg` or `barefoc.cfg`)
 
-You can configure BareBoot either with a standalone `bareboot.cfg` or directly from an existing `barefoc.cfg` (BareBoot reads `[board]`, `[memory]`, `[communication <name>]`, `[bootloader]`, and auto-derives safe pins from `[gate_driver]`):
+You can configure BareBoot either with a standalone `bareboot.cfg` or directly from an existing `barefoc.cfg` (BareBoot reads `[board]`, `[memory]`, `[communication <name>]`, `[bootloader]`, and auto-derives safe pins from `[motor_driver]`):
 
 ```ini
 [board]

@@ -21,7 +21,7 @@ Quick reference for the Klipper-style INI `.cfg` format (`barefoc.cfg` / `barebo
 | `[memory]` | Optional flash/RAM/app/NVM overrides (auto-derived from `board.mcu` + `[bootloader]`) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[bootloader]` | Optional BareBoot overrides (`enabled`, `boot_window_ms`, `mailbox_address`, `status_led` — all auto-inferred) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[communication <name>]` | Host & internal buses; arbitrary `<name>`, mandatory `protocol:`, automatic `peripheral` resolution (optional `peripheral:` override) | [Communication & GUI](/communication/) |
-| `[gate_driver]` | Inverter `type`, optional `topology` (inferred for `drv8311`/`drv8316`/`drv8411a`), PWM/enable/sleep/fault pins | [Drivers & Inverters](/drivers/) |
+| `[motor_driver]` | Inverter `type`, optional `topology` (inferred for `drv8311`/`drv8316`/`drv8411a`), PWM/enable/sleep/fault pins | [Drivers & Inverters](/drivers/) |
 | `[sensor <name>]` | Rotary angle sensors (`mt6701_ssi`, `tmag5273`, `as5048`, shared SPI/I2C) | [Sensors & Encoders](/sensors/) |
 | `[safety]` | Required safety bounds: mandatory `max_voltage`, optional `max_current`, `max_velocity` (RPM) or `max_velocity_rad` (rad/s), `temp_limit_mosfet` | [Actuators & Motors](/actuators/) |
 | `[defaults]` | Optional factory overrides (`node_id`, `pole_pairs`, PID gains, LPF time constants) | [Actuators & Motors](/actuators/) |
@@ -114,7 +114,7 @@ address: 0x40
 | `[bootloader] enabled` | Auto-inferred `true` if any `[communication ...]` sets `bootloader: true`; otherwise `false`. |
 | `[bootloader] mailbox_address` | Auto-inferred as `ram_origin + ram_size - 8` (e.g. `0x20007FF8` for 32 KiB STM32H5/G4). |
 | `[bootloader] status_led` | Auto-inferred from `board.status_leds[0]`. |
-| `[gate_driver] topology` | Auto-inferred from `type`: `drv8411a` -> `h_bridge`; `drv8311`, `drv8316`, `generic_3pwm`, `generic_6pwm` -> `half_bridge`. |
+| `[motor_driver] topology` | Auto-inferred from `type`: `drv8411a` -> `h_bridge`; `drv8311`, `drv8316`, `generic_3pwm`, `generic_6pwm` -> `half_bridge`. |
 | `[board] vbus_adc_peripheral` | Auto-resolved from `board.mcu` + `vbus_adc_pin` when `vbus_adc_pin` is set; explicit `vbus_adc_peripheral` overrides; invalid ADC pin without override is rejected. |
 | `[communication <name>] peripheral` | Auto-assigned from `(board.mcu, protocol, pins)`; explicit `peripheral:` overrides; unknown/ambiguous pins error toward `peripheral:`. |
 | `[safety]` | **Required section** with **mandatory `max_voltage`** (V). `max_current` defaults to `5.0` A, `temp_limit_mosfet` defaults to `85.0` C. Velocity limit accepts either `max_velocity` (RPM) or `max_velocity_rad` (rad/s), defaulting to `200.0` rad/s. |
@@ -166,7 +166,7 @@ name: miniata-stm32h5
 description: Miniata Ultra-Compact Integrated FOC Actuator (STM32H503KB)
 mcu: stm32h503kbu6
 status_leds: PC14, PB8
-# initial_pins is auto-derived from [gate_driver] and merged with any explicit entries
+# initial_pins is auto-derived from [motor_driver] and merged with any explicit entries
 
 [communication host_bus]
 protocol: uart
@@ -187,7 +187,7 @@ temp_limit_mosfet: 85.0
 [defaults]
 pid_angle_p: 25.0
 
-[gate_driver]
+[motor_driver]
 type: drv8311
 pwm_pin: PB5, PA9, PA8
 en_pin: PB1, PB0, PA7

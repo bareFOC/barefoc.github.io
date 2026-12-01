@@ -44,7 +44,7 @@ max_current: 2.5
 [defaults]
 pole_pairs: 50
 
-[gate_driver]
+[motor_driver]
 type: generic_4pwm
 pwm_pin: PA8, PA9, PA10, PA11
 ```

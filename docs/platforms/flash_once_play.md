@@ -76,7 +76,7 @@ BareFOC eliminates startup shock through Cold Boot Setpoint Hydration:
 sequenceDiagram
     participant S as TMAG5273 Sensor
     participant M as DCMotor / Actuator
-    participant Q as SHARED_QUAD State
+    participant Q as SHARED_DC State
     participant C as Control Table
     participant H as DRV8411A Bridge
 
@@ -95,7 +95,7 @@ sequenceDiagram
 let init_ang_a = if has_sensor { motor_a.shaft_angle() } else { 0.0 };
 motor_a.target = init_ang_a;
 
-SHARED_QUAD.lock(|sq| {
+SHARED_DC.lock(|sq| {
     let mut sq = sq.borrow_mut();
     for i in 0..4 {
         sq.motors[i].target = init_angles[i];
@@ -116,13 +116,13 @@ SHARED_CONTROL_TABLE.lock(|ct| {
 
 ## 4. MultiBus-to-NVM Synchronization & Flash Persistence
 
-During active operation, external host controllers update position setpoints, velocity limits, and PID parameters across the physical MultiBus I2C/SPI interface into `SHARED_QUAD`. To ensure parameter adjustments persist across reboots, the firmware continuously synchronizes runtime registers into `SHARED_CONTROL_TABLE`.
+During active operation, external host controllers update position setpoints, velocity limits, and PID parameters across the physical MultiBus I2C/SPI interface into `SHARED_DC`. To ensure parameter adjustments persist across reboots, the firmware continuously synchronizes runtime registers into `SHARED_CONTROL_TABLE`.
 
 ### Live Parameter Synchronization Map
 
 ```mermaid
 flowchart LR
-    HOST["Host MultiBus Writes<br/>RegisterId::AngPidP • VelPidP • VoltageLimit"] --> QUAD["SHARED_QUAD State<br/>motors[sel].p_angle • pid_vel_p • voltage_limit"]
+    HOST["Host MultiBus Writes<br/>RegisterId::AngPidP • VelPidP • VoltageLimit"] --> QUAD["SHARED_DC State<br/>motors[sel].p_angle • pid_vel_p • voltage_limit"]
     QUAD -->|"1 kHz Synchronizer Loop"| CT["SHARED_CONTROL_TABLE<br/>REG_POS_P_GAIN • REG_VEL_P_GAIN • REG_VOLTAGE_LIMIT"]
     CMD["Host Command: 0x55 to Register 0x64<br/>(SaveConfigCommand)"] --> SAVE["H5FlashStorage Engine"]
     CT -->|"save_config(&table)"| SAVE
@@ -131,7 +131,7 @@ flowchart LR
 
 When a host issues command `0x55` to register `0x64` (`REG_SAVE_CONFIG_MULTIBUS`):
 1. `multibus_save_config_hook` and `bootloader_write_hook` detect `CMD_SAVE_CONFIG` (`0x55`).
-2. Live parameters from `SHARED_QUAD` (PID gains, limits, homing offsets, active node ID) are synchronized into `SHARED_CONTROL_TABLE`.
+2. Live parameters from `SHARED_DC` (PID gains, limits, homing offsets, active node ID) are synchronized into `SHARED_CONTROL_TABLE`.
 3. `H5FlashStorage` verifies sector validity and commits the updated configuration into Bank 2 ping-pong Sectors 14 & 15.
 4. On subsequent boots, `boot_table` restores the exact user-tuned gains.
 
@@ -171,7 +171,7 @@ if cur_ma > 600.0 && motors[i].enabled != 0 {
     rprintln!("EMERGENCY OVERCURRENT TRIP ON MOTOR {}! I={:.1} mA > 600 mA. Coasting.", i, cur_ma);
     motors[i].disable();
     wrapped[i].move_motor(0.0, &CLOCK);
-    SHARED_QUAD.lock(|sq| {
+    SHARED_DC.lock(|sq| {
         sq.borrow_mut().motors[i].enabled = false;
     });
     SHARED_CONTROL_TABLE.lock(|ct| {

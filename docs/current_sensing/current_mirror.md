@@ -65,12 +65,12 @@ Smart gate drivers and modern monolithic H-bridge ICs often include integrated c
 
 ## Configuration & Usage
 
-For drivers with integrated `IPROPI` current mirrors (such as `drv8411a`), configure `current_sense: lowside`, ADC pins, and `ripropi_ohms` directly in `[gate_driver]`, or instantiate `CurrentMirrorSense` in Rust.
+For drivers with integrated `IPROPI` current mirrors (such as `drv8411a`), configure `current_sense: lowside`, ADC pins, and `ripropi_ohms` directly in `[motor_driver]`, or instantiate `CurrentMirrorSense` in Rust.
 
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: drv8411a
 high_pwm_pin: PA9, PA8, PA6, PA15
 low_pwm_pin: PB0, PB15, PA7, PB5

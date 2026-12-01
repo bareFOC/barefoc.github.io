@@ -40,7 +40,7 @@ Specialized smart gate drivers (`drv8311`, `drv8316`, `drv8411a`) auto-infer `to
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: drv8316
 high_pwm_pin: PA10, PA9, PA8
 low_pwm_pin: PB15, PB14, PB13
@@ -90,7 +90,7 @@ The DRV8311 is a compact, ultra-low power 3-phase gate driver supporting advance
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: drv8311
 pwm_pin: PB5, PA9, PA8
 en_pin: PB1, PB0, PA7

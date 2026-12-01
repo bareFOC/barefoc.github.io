@@ -128,17 +128,36 @@
       color: white;
       border-color: rgba(76, 175, 80, 1);
     }
-    /* Top-bar Portal Nav Links (Clean text + active underline matching theme) */
+    /* Top-bar Portal Nav Links (Clean text + active underline matching theme, vertically centered) */
+    .page-header ul.nav-custom {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .page-header ul.nav-custom li.nav-item {
+      display: inline-flex;
+      align-items: center;
+      float: none;
+    }
     .portal-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       font-weight: 600;
-      padding-bottom: 2px;
+      padding: 4px 2px;
       border-bottom: 2px solid transparent;
       transition: color 0.15s ease, border-color 0.15s ease;
+      line-height: 1.25;
     }
     .portal-nav-link.active {
       color: #0366d6 !important;
       border-bottom-color: #0366d6;
     }
+    .bfoc-ico-ok, .bfoc-ico-green { color: #16a34a; }
+    .bfoc-ico-ext, .bfoc-ico-blue { color: #2563eb; }
+    .bfoc-ico-warn, .bfoc-ico-amber { color: #d97706; }
+    .bfoc-ico-cyan { color: #0891b2; }
+    .bfoc-ico-purple { color: #7c3aed; }
     /* Clean Just-the-Docs / SimpleFOC Sidebar: 1 level uncollapsed by default, deeper levels expand when .active */
     .navigation-list > .navigation-list-item > .navigation-list-child-list {
       display: block;

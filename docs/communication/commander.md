@@ -97,13 +97,13 @@ K[SubCommand] [JointIndex] [Value]\n
 
 ---
 
-## 3. Four-Axis Assembly Dispatcher (`Commander4Axis`)
+## 3. Four-Axis Assembly Dispatcher (`CommanderNAxis`)
 
-`barefoc-commander` provides the `Commander4Axis` helper, which binds motor axes `'A'`, `'B'`, `'C'`, `'D'` and kinematics `'K'` under a single command router:
+`barefoc-commander` provides the `CommanderNAxis` helper, which binds motor axes `'A'`, `'B'`, `'C'`, `'D'` and kinematics `'K'` under a single command router:
 
 ```mermaid
 flowchart TD
-    IN["Incoming ASCII Command Stream<br/>(e.g. B T 10.0)"] --> ROUTER["Commander4Axis Command Router"]
+    IN["Incoming ASCII Command Stream<br/>(e.g. B T 10.0)"] --> ROUTER["CommanderNAxis Command Router"]
     ROUTER -->|"'A'"| MA["Motor A"]
     ROUTER -->|"'B'"| MB["Motor B"]
     ROUTER -->|"'C'"| MC["Motor C"]
@@ -132,11 +132,11 @@ diff_matrix: 0.5, 0.5, 0.5, -0.5
 **Rust (`barefoc-core`):**
 
 ```rust,no_run
-use barefoc_commander::Commander4Axis;
+use barefoc_commander::CommanderNAxis;
 use barefoc_core::motor::base::NullClock;
 
 let clock = NullClock;
-let mut cmd4 = Commander4Axis::new_with_clock(&clock);
+let mut cmd4 = CommanderNAxis::new_with_clock(&clock);
 
 // 1. Command motor B to 10 rad/s velocity
 cmd4.run("B T 10.0\n");

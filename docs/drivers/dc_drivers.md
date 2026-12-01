@@ -31,7 +31,7 @@ max_voltage: 12.0
 [defaults]
 voltage_limit: 12.0
 
-[gate_driver]
+[motor_driver]
 type: generic_1pwm
 pwm_pin: PA8
 dir_pin: PB0
@@ -85,7 +85,7 @@ driver.set_pwm(-5.0);
 
 ## 3. TI DRV8411A Dual H-Bridge + IPROPI Current Mirror
 
-The TI DRV8411A is a dual H-bridge driver with integrated current-mirror outputs (`IPROPI`), allowing lossless current sensing without inline shunt resistors. When `type: drv8411a` is declared in `barefoc.cfg`, `bare-bsp` automatically infers `topology: h_bridge` and binds the `dc_quad` runner.
+The TI DRV8411A is a dual H-bridge driver with integrated current-mirror outputs (`IPROPI`), allowing lossless current sensing without inline shunt resistors. When `type: drv8411a` is declared in `barefoc.cfg`, `bare-bsp` automatically infers `topology: h_bridge` and binds the `dc` runner.
 
 **barefoc.cfg (4-axis FishyServo configuration):**
 
@@ -95,7 +95,7 @@ max_voltage: 6.0
 max_current: 2.0
 max_velocity_rad: 50.0
 
-[gate_driver]
+[motor_driver]
 type: drv8411a
 high_pwm_pin: PA9, PA8, PA6, PA15
 low_pwm_pin: PB0, PB15, PA7, PB5

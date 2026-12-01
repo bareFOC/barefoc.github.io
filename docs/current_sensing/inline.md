@@ -60,7 +60,7 @@ Inline current sensing places precision low-resistance shunt resistors (e.g. $10
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: generic_3pwm
 pwm_pin: PA8, PA9, PA10
 current_sense: inline

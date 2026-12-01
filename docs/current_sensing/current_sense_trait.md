@@ -71,7 +71,7 @@ flowchart TD
 
 ## Configuration & Usage
 
-Enable current sensing in `[gate_driver]` and set `[safety] max_current` (A), or use `CurrentSense` directly in Rust.
+Enable current sensing in `[motor_driver]` and set `[safety] max_current` (A), or use `CurrentSense` directly in Rust.
 
 **barefoc.cfg:**
 
@@ -80,7 +80,7 @@ Enable current sensing in `[gate_driver]` and set `[safety] max_current` (A), or
 max_voltage: 12.6
 max_current: 5.0
 
-[gate_driver]
+[motor_driver]
 type: drv8411a
 high_pwm_pin: PA9, PA8, PA6, PA15
 low_pwm_pin: PB0, PB15, PA7, PB5

@@ -69,7 +69,7 @@ Microcontroller hardware timer triggers (e.g., STM32 `TIM1_TRGO` firing ADC inje
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: generic_6pwm
 high_pwm_pin: PA10, PA9, PA8
 low_pwm_pin: PB15, PB14, PB13

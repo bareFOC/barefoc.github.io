@@ -16,7 +16,7 @@ BareBoot and BareFOC share a single unified Klipper-style `.cfg` schema (`[board
 [Step 2: Handsfree Entry](/bareboot/handsfree/){: .btn .btn-step }
 
 - **Standalone `bareboot.cfg` (`configs/bareboot-*.cfg`)**: Contains `[board]`, `[memory]`, `[communication]`, and `[bootloader]`.
-- **Unified `barefoc.cfg`**: Contains the exact same four sections plus motor/driver/sensor sections. `bareConfig` and `bareboot-engine` automatically derive safe startup pins from `[gate_driver]` (`sleep_pin`, `en_pin`, `pwm_pin`, `high_pwm_pin`, `low_pwm_pin`, `cs_pin`) and merge/override with explicit `[board] initial_pins`.
+- **Unified `barefoc.cfg`**: Contains the exact same four sections plus motor/driver/sensor sections. `bareConfig` and `bareboot-engine` automatically derive safe startup pins from `[motor_driver]` (`sleep_pin`, `en_pin`, `pwm_pin`, `high_pwm_pin`, `low_pwm_pin`, `cs_pin`) and merge/override with explicit `[board] initial_pins`.
 
 ---
 
@@ -96,7 +96,7 @@ address = 0x40
 
 ## `[bootloader]`
 
-Configures boot window, NVM preservation, and soft-reset mailbox (safe startup pins are configured in `[board] initial_pins` and auto-derived from `[gate_driver]`):
+Configures boot window, NVM preservation, and soft-reset mailbox (safe startup pins are configured in `[board] initial_pins` and auto-derived from `[motor_driver]`):
 
 ```ini
 [bootloader]
@@ -126,7 +126,7 @@ initial_pins: !PA9, PB1, ^PB12
 #     !PA9  -> output low (e.g., keep gate driver nSLEEP / enable inactive)
 #     ^PB12 -> input with pull-up
 #     ~PB1  -> input with pull-down
-#   When [gate_driver] is present, safe pin states are auto-derived and merged
+#   When [motor_driver] is present, safe pin states are auto-derived and merged
 #   with [board] initial_pins (explicit entries override derived polarity).
 ```
 

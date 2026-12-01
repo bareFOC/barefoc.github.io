@@ -72,7 +72,7 @@ The `barefoc_app!` macro and `UnifiedTransportBridge` reduce board setup boilerp
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: generic_3pwm
 pwm_pin: PA8, PA9, PA10
 

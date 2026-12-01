@@ -47,12 +47,12 @@ flowchart LR
     EN -.-> Bridge
 ```
 
-Declare `[gate_driver]` and `bare-bsp` automatically solves timer channels, dead-time configuration, and safe startup pin states (`topology` is inferred for `generic_3pwm` and `generic_6pwm`).
+Declare `[motor_driver]` and `bare-bsp` automatically solves timer channels, dead-time configuration, and safe startup pin states (`topology` is inferred for `generic_3pwm` and `generic_6pwm`).
 
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: generic_3pwm
 pwm_pin: PA8, PA9, PA10
 en_pin: PB1, PB0, PA7
@@ -99,7 +99,7 @@ flowchart TD
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: generic_6pwm
 high_pwm_pin: PA10, PA9, PA8
 low_pwm_pin: PB15, PB14, PB13

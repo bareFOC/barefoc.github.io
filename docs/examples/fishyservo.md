@@ -66,7 +66,7 @@ At startup, the firmware runs `Tmag5273::discover(&mut i2c1, &CLOCK)` across can
 
 ### 3. ISR-Driven MultiBus Server & Zero-Lockout Recovery
 
-Host communications on `I3C2` are serviced directly inside the `I3C2_EV` and `I3C2_ER` interrupt handlers (`Priority::P1`) via `Stm32I3cTarget::service_once()`, eliminating `TIM6` task-switch latency on back-to-back `W [reg] -> R [data]` transactions under `1 kHz` closed-loop load. On `WritePhase`, the ISR latches updated motor commands into `SHARED_QUAD` and immediately re-arms `TGTTDR` via `preload_read()`. `Stm32I3cTarget::desired_ier()` (`desired_ier_for_tx()`) enables `EVR_TXFNFF` only while `read_pos < read_len` so multi-byte reads (`> 8` bytes) refill in ISR without FIFO underruns or idle interrupt storms. `Stm32I3cTarget::preload_read()` clamps read-prefetch lengths to the remaining map extent, skips `CFGR_TXFLUSH` when `EVR_TXFEF` is already set, and arms `TGTTDR` without toggling `I3C2_CFGR.EN`.
+Host communications on `I3C2` are serviced directly inside the `I3C2_EV` and `I3C2_ER` interrupt handlers (`Priority::P1`) via `Stm32I3cTarget::service_once()`, eliminating `TIM6` task-switch latency on back-to-back `W [reg] -> R [data]` transactions under `1 kHz` closed-loop load. On `WritePhase`, the ISR latches updated motor commands into `SHARED_DC` and immediately re-arms `TGTTDR` via `preload_read()`. `Stm32I3cTarget::desired_ier()` (`desired_ier_for_tx()`) enables `EVR_TXFNFF` only while `read_pos < read_len` so multi-byte reads (`> 8` bytes) refill in ISR without FIFO underruns or idle interrupt storms. `Stm32I3cTarget::preload_read()` clamps read-prefetch lengths to the remaining map extent, skips `CFGR_TXFLUSH` when `EVR_TXFEF` is already set, and arms `TGTTDR` without toggling `I3C2_CFGR.EN`.
 
 Meanwhile, `i3c_target_task` runs on an Embassy `InterruptExecutor` bound to `TIM6` (`Priority::P2`) every `1 ms`, masking `I3C2_EV` and `I3C2_ER` (`with_i3c2_target()`) while running `sync_telemetry_into_target()` (when `is_frame_idle()`) and `check_and_recover_stuck_sda()` (which pulses `RCC_APB3RSTR.I3C2RST` if `PB4` (`SDA`) remains low continuously for 50 ms), and feeding `IWDG` when `I3C2_BUS_HEALTHY` holds. `ADC1` uses `ThreadModeRawMutex` so analog conversions never mask bus interrupts.
 
@@ -94,7 +94,7 @@ FishyServo uses the standard universal BareBoot hands-free entry (`0xF0` strobe,
 
 ## Board Manifest (`barefoc.cfg`)
 
-`examples/fishyservo/barefoc.cfg` omits inferred fields (`bootloader.enabled`, `mailbox_address`, `status_led`, `gate_driver.topology`) and specifies only board-specific overrides:
+`examples/fishyservo/barefoc.cfg` omits inferred fields (`bootloader.enabled`, `mailbox_address`, `status_led`, `motor_driver.topology`) and specifies only board-specific overrides:
 
 ```ini
 [board]
@@ -160,7 +160,7 @@ type: 1dof
 motor: 3
 sensor: 3
 
-[gate_driver]
+[motor_driver]
 type: drv8411a
 high_pwm_pin: PA9, PA8, PA6, PA15
 low_pwm_pin: PB0, PB15, PA7, PB5

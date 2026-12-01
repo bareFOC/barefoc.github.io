@@ -50,7 +50,7 @@ Retrieves the 48-bit factory base MAC address from eFuse, implementing `barefoc:
 name: esp32-actuator
 mcu: esp32s3             # esp32 | esp32s3 | esp32c3 | esp32c6
 
-[gate_driver]
+[motor_driver]
 type: generic_3pwm
 pwm_pin: GPIO4, GPIO5, GPIO6
 en_pin: GPIO7

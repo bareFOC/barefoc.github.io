@@ -38,7 +38,7 @@ max_voltage: 12.0
 [defaults]
 voltage_limit: 12.0
 
-[gate_driver]
+[motor_driver]
 type: generic_1pwm
 pwm_pin: PA8
 dir_pin: PB0
@@ -66,7 +66,7 @@ driver.set_pwm(6.0);
 
 ## Example: DC Servo Position Control
 
-Using `drv8411a` auto-infers `topology: h_bridge` and binds the `dc_quad` runner.
+Using `drv8411a` auto-infers `topology: h_bridge` and binds the `dc` runner.
 
 **barefoc.cfg:**
 
@@ -76,7 +76,7 @@ max_voltage: 6.0
 max_current: 2.0
 max_velocity_rad: 50.0
 
-[gate_driver]
+[motor_driver]
 type: drv8411a
 high_pwm_pin: PA9, PA8, PA6, PA15
 low_pwm_pin: PB0, PB15, PA7, PB5

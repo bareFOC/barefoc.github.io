@@ -40,7 +40,7 @@ rx_pin: GP1
 bitrate: 250000
 # peripheral omitted: resolved to UART0 on rp2350 from GP0/GP1; set `peripheral: UART0` to override
 
-[gate_driver]
+[motor_driver]
 type: generic_3pwm
 pwm_pin: GP2, GP4, GP6
 en_pin: GP8

@@ -21,7 +21,7 @@ Controls two full H-bridges (`pwm1a`/`pwm1b` for Coil A, `pwm2a`/`pwm2b` for Coi
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: generic_4pwm
 topology: h_bridge
 pwm_pin: PA8, PA9, PA10, PA11
@@ -55,7 +55,7 @@ Controls dual H-bridge driver ICs that accept one PWM magnitude pin and one dire
 **barefoc.cfg:**
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: generic_2pwm
 topology: h_bridge
 pwm_pin: PA8, PA9

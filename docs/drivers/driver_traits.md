@@ -96,7 +96,7 @@ pub trait StepperDriver: FOCDriver {
 
 ## Usage
 
-When using the declarative runner, `bare-bsp` synthesizes the `FOCDriver` / `BLDCDriver` implementation from `[gate_driver]` and enforces `[safety] max_voltage`.
+When using the declarative runner, `bare-bsp` synthesizes the `FOCDriver` / `BLDCDriver` implementation from `[motor_driver]` and enforces `[safety] max_voltage`.
 
 **barefoc.cfg:**
 
@@ -104,7 +104,7 @@ When using the declarative runner, `bare-bsp` synthesizes the `FOCDriver` / `BLD
 [safety]
 max_voltage: 12.6
 
-[gate_driver]
+[motor_driver]
 type: drv8311
 pwm_pin: PB5, PA9, PA8
 en_pin: PB1, PB0, PA7

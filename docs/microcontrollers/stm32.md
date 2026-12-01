@@ -107,7 +107,7 @@ mcu: stm32h503kbu6      # stm32h503kbu6 | stm32g431cbu6 | stm32f405rg
 vbus_adc_pin: PB1
 vbus_divider_scale: 4.7
 
-[gate_driver]
+[motor_driver]
 type: generic_3pwm
 pwm_pin: PB5, PA9, PA8
 en_pin: PB1, PB0, PA7

@@ -34,10 +34,10 @@ Power inverters convert low-voltage microcontroller logic signals into high-curr
 
 ## Configuring Gate Drivers in `barefoc.cfg`
 
-Declare `[gate_driver]` (or named `[gate_driver motor0]` sections for multi-axis boards). `bare-bsp` automatically solves a common PWM timer for your pins and derives safe boot states for `[board] initial_pins`:
+Declare `[motor_driver]` (or named `[motor_driver motor0]` sections for multi-axis boards). `bare-bsp` automatically solves a common PWM timer for your pins and derives safe boot states for `[board] initial_pins`:
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: drv8311         # drv8311 | drv8316 | drv8411a | generic_3pwm | generic_6pwm
 topology: half_bridge # half_bridge | h_bridge
 pwm_pin: PB5, PA9, PA8
@@ -49,7 +49,7 @@ fault_pin: ^!PB12     # Pull-up (^), active-low (!)
 For 6-PWM smart gate drivers with SPI configuration (such as `drv8316`):
 
 ```ini
-[gate_driver]
+[motor_driver]
 type: drv8316
 topology: half_bridge
 high_pwm_pin: PA10, PA9, PA8

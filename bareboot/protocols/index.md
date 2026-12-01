@@ -64,11 +64,11 @@ sequenceDiagram
 
 ## Transport Guides
 
-1. [**I2C Target (0xF0 Strobe)**](/bareboot/protocols/i2c/):
+1. <i class="fa fa-exchange bfoc-ico-blue" aria-hidden="true"></i> [**I2C Target (0xF0 Strobe)**](/bareboot/protocols/i2c/):
    1-byte strobe entry, `NOSTRETCH` compliance, multi-drop addressing, and CCITT-CRC16 framing.
-2. [**MIPI I3C (CCC RSTACT)**](/bareboot/protocols/i3c/):
+2. <i class="fa fa-bolt bfoc-ico-amber" aria-hidden="true"></i> [**MIPI I3C (CCC RSTACT)**](/bareboot/protocols/i3c/):
    Dynamic address allocation (ENTDAA/SETDASA), Common Command Code `RSTACT`, and high-speed SDR transfers up to 12.5 MHz.
-3. [**UART Serial Protocol**](/bareboot/protocols/uart/):
+3. <i class="fa fa-terminal bfoc-ico-green" aria-hidden="true"></i> [**UART Serial Protocol**](/bareboot/protocols/uart/):
    In-band magic tokens, framed serial break commands, and streaming flash transfers over RS-485 / TTL.
-4. [**USB CDC & DFU Touch**](/bareboot/protocols/usb/):
+4. <i class="fa fa-usb bfoc-ico-purple" aria-hidden="true"></i> [**USB CDC & DFU Touch**](/bareboot/protocols/usb/):
    Standard 1200-baud touch reset, USB DFU Detach requests, and vendor control endpoint transfers.

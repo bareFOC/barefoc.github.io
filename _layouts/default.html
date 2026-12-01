@@ -58,10 +58,10 @@ layout: table_wrappers
           {% endif %}
             <ul class="nav-custom">
               <li class="nav-item portal-nav-item">
-                <a href="{{ '/' | relative_url }}" class="portal-nav-link{% unless page.url contains '/bareboot/' or page.bareboot %} active{% endunless %}">BareFOC</a>
+                <a href="{{ '/' | relative_url }}" class="portal-nav-link{% unless page.url contains '/bareboot/' or page.bareboot %} active{% endunless %}"><i class="fa fa-cogs bfoc-ico-blue" aria-hidden="true"></i> BareFOC</a>
               </li>
               <li class="nav-item portal-nav-item">
-                <a href="{{ '/bareboot/' | relative_url }}" class="portal-nav-link{% if page.url contains '/bareboot/' or page.bareboot %} active{% endif %}">BareBoot</a>
+                <a href="{{ '/bareboot/' | relative_url }}" class="portal-nav-link{% if page.url contains '/bareboot/' or page.bareboot %} active{% endif %}"><i class="fa fa-bolt bfoc-ico-amber" aria-hidden="true"></i> BareBoot</a>
               </li>
               <li class="nav-item rm-md">
                 {% if page.url contains '/bareboot/' or page.bareboot %}

@@ -88,7 +88,7 @@ temp_limit_mosfet: 85.0
 [defaults]
 velocity_limit: 50.0
 
-[gate_driver]
+[motor_driver]
 type: drv8316
 high_pwm_pin: PA10, PA9, PA8
 low_pwm_pin: PB15, PB14, PB13

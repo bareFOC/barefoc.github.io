@@ -98,8 +98,8 @@ flowchart LR
 
 | Category | Overview | Key Supported Devices & Topologies |
 |---|---|---|
-| **[Actuators & Motors](/actuators/)** | Electromagnetic motor topologies and state machines | `BLDCMotor`, `StepperMotor`, `HybridStepperMotor`, `DCMotor` |
-| **[Drivers & Inverters](/drivers/)** | Power-stage abstractions and smart gate drivers | `BLDCDriver3PWM`, `BLDCDriver6PWM`, `DRV8311`, `DRV8316`, `DRV8323`, `DRV8411A` |
-| **[Sensors & Encoders](/sensors/)** | Rotor angle, velocity, and thermal sensing | `MT6701`, `AS5600`, `AS5048A`, `TMAG5273`, ABI Quadrature, 120 deg Hall, NTC/Internal Temp |
-| **[Current Sensing](/current_sensing/)** | Phase current reconstruction for torque FOC | Inline Shunt, Low-Side Shunt, Current Mirror (`IPROPI` / `SOx`) |
-| **[Microcontrollers](/microcontrollers/)** | Silicon-specific `barefoc-hal` peripheral bridges | `STM32` (`F4`/`G4`/`H5`), `ESP32` (`S3`/`C3`/`C6`), `CH32` (`CH32V307`), `RP2040`/`RP2350`, `PY32` (`F072`/`F403`) |
+| <i class="fa fa-cog bfoc-ico-blue" aria-hidden="true"></i> **[Actuators & Motors](/actuators/)** | Electromagnetic motor topologies and state machines | `BLDCMotor`, `StepperMotor`, `HybridStepperMotor`, `DCMotor` |
+| <i class="fa fa-bolt bfoc-ico-amber" aria-hidden="true"></i> **[Drivers & Inverters](/drivers/)** | Power-stage abstractions and smart gate drivers | `BLDCDriver3PWM`, `BLDCDriver6PWM`, `DRV8311`, `DRV8316`, `DRV8323`, `DRV8411A` |
+| <i class="fa fa-compass bfoc-ico-cyan" aria-hidden="true"></i> **[Sensors & Encoders](/sensors/)** | Rotor angle, velocity, and thermal sensing | `MT6701`, `AS5600`, `AS5048A`, `TMAG5273`, ABI Quadrature, 120 deg Hall, NTC/Internal Temp |
+| <i class="fa fa-tachometer bfoc-ico-green" aria-hidden="true"></i> **[Current Sensing](/current_sensing/)** | Phase current reconstruction for torque FOC | Inline Shunt, Low-Side Shunt, Current Mirror (`IPROPI` / `SOx`) |
+| <i class="fa fa-microchip bfoc-ico-purple" aria-hidden="true"></i> **[Microcontrollers](/microcontrollers/)** | Silicon-specific `barefoc-hal` peripheral bridges | `STM32` (`F4`/`G4`/`H5`), `ESP32` (`S3`/`C3`/`C6`), `CH32` (`CH32V307`), `RP2040`/`RP2350`, `PY32` (`F072`/`F403`) |

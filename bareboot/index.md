@@ -88,28 +88,28 @@ flowchart TD
 
 ## Documentation Sections
 
-1. [**Getting Started**](/bareboot/getting_started/):
+1. <i class="fa fa-rocket bfoc-ico-blue" aria-hidden="true"></i> [**Getting Started**](/bareboot/getting_started/):
    Quickstart guide for defining `bareboot.cfg` (or `barefoc.cfg`), building, flashing Sector 0, and updating applications handsfree.
 
-2. [**Configuration Reference**](/bareboot/config_reference/):
+2. <i class="fa fa-sliders bfoc-ico-cyan" aria-hidden="true"></i> [**Configuration Reference**](/bareboot/config_reference/):
    Klipper-style `.cfg` reference for `bareboot.cfg` (`[board] initial_pins`, `[memory]`, `[communication]`, `[bootloader]`) and `bareboot-engine` `TargetConfig`.
 
-3. [**Handsfree Updates**](/bareboot/handsfree/):
+3. <i class="fa fa-bolt bfoc-ico-amber" aria-hidden="true"></i> [**Handsfree Updates**](/bareboot/handsfree/):
    Universal architecture, sequence diagrams, RAM mailbox contracts, ISR-level trigger handling, and multi-drop bus topology recommendations.
 
-4. [**Protocols & Transports**](/bareboot/protocols/):
+4. <i class="fa fa-exchange bfoc-ico-green" aria-hidden="true"></i> [**Protocols & Transports**](/bareboot/protocols/):
    Wire format, handshake sequences, opcodes, and CRC validation across buses:
    - [I2C Target Protocol](/bareboot/protocols/i2c/) (`0xF0` strobe, `NOSTRETCH`, CCITT-CRC16)
    - [MIPI I3C Protocol](/bareboot/protocols/i3c/) (CCC `RSTACT`, dynamic address assignment, SDR speeds)
    - [UART Serial Protocol](/bareboot/protocols/uart/) (In-band magic tokens, framed break commands)
    - [USB CDC & DFU Protocol](/bareboot/protocols/usb/) (1200-baud touch, `DFU_DETACH`, vendor control endpoints)
 
-5. [**Target MCU Guides**](/bareboot/targets/):
+5. <i class="fa fa-microchip bfoc-ico-purple" aria-hidden="true"></i> [**Target MCU Guides**](/bareboot/targets/):
    Microcontroller flash layouts, memory boundaries, vector relocations, and linker scripts:
    - [STM32H503](/bareboot/targets/stm32h5/) (UFQFPN32, 128 KB flash, 16 KB bootloader, 32 KB RAM, dual ping-pong config storage)
    - [RP2350 & RP2040](/bareboot/targets/rp2350/) (Dual-image boundary, recovery bootloader, LittleFS preservation)
    - [CH32V203](/bareboot/targets/ch32v203/) (QingKe RISC-V, 64 KB flash, 8 KB bootloader, bxCAN / I2C / USB)
 
-6. [**Tools & Utilities**](/bareboot/tools/):
+6. <i class="fa fa-wrench bfoc-ico-blue" aria-hidden="true"></i> [**Tools & Utilities**](/bareboot/tools/):
    - [**GUI Workbench & Flasher**](/bareboot/tools/tui/): Cross-platform graphical workbench, `bareboot-engine` headless pipeline, makeflash orchestration, and integration into `bareConfig`.
    - [**Host Flashtool Reference**](/bareboot/tools/flashtool/): Command-line flashing guide with `bareboot-cli` and `multidrop_flashtool.py`.
