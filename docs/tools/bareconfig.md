@@ -28,7 +28,16 @@ Open [https://barefoc.github.io/bareConfig/](https://barefoc.github.io/bareConfi
 
 - **Board -> INI Backup (`read_runtime_profile_to_ini`):** Reads `ControlTable` identity, `[defaults]`, `[sensor s0..s3]`, `[kinematics j0..j3]`, and `[calibration]` registers and serializes them into `barefoc.cfg`-compatible `[section]\nkey: value` INI text.
 - **INI -> Board Restore (`apply_runtime_profile_from_ini`):** Validates `[identity]` (`board_name` and `model_number`) against the connected target via `validate_board_compatibility()` before writing any register, rejecting cross-board restores (e.g. Microspora onto FishyServo) with `BoardMismatch`, then transfers all registers and commits to Flash via `CMD_SAVE_CONFIG` (`0x55`).
-- **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.bash
+- **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.
+
+---
+
+## On-Demand Sensor Discovery & Manual Slot Assignment
+
+Firmware boots deterministically from `Sensor0..3Type` and `Sensor0..3BusAddr` in `ControlTable` / Flash without auto-assigning sensors on the bus.
+
+- **Scan Sensors (`CMD_SCAN_SENSORS` / `bareconfig_scan_sensors`):** Triggers an on-demand bus probe across `50 kHz`, `100 kHz`, `400 kHz`, and `1 MHz` (`STANDARD_I2C_FREQUENCIES_HZ`), reporting each discovered `(sensor_type, bus_addr_or_cs, max_freq_hz)` in read-only scan result registers (`REG_SCAN_SENSOR_COUNT` at `0x1BD`, `REG_SCAN_SENSOR0..3`).
+- **Manual Assignment (`bareconfig_assign_sensor`):** In **Calibration -> 0. On-Demand Sensor Discovery & Slot Assignment**, users select a target motor slot (`Motor 0..3`) and click **Assign**, writing `Sensor{i}Type` and `Sensor{i}BusAddr`, committing to Flash, and updating `{board_name}-{profile_name}.cfg`.bash
 cd bareFOC/bareConfig
 cargo run --release
 ```
@@ -42,6 +51,15 @@ cargo run --release
 - **Board -> INI Backup (`read_runtime_profile_to_ini`):** Reads `ControlTable` identity, `[defaults]`, `[sensor s0..s3]`, `[kinematics j0..j3]`, and `[calibration]` registers and serializes them into `barefoc.cfg`-compatible `[section]\nkey: value` INI text.
 - **INI -> Board Restore (`apply_runtime_profile_from_ini`):** Validates `[identity]` (`board_name` and `model_number`) against the connected target via `validate_board_compatibility()` before writing any register, rejecting cross-board restores (e.g. Microspora onto FishyServo) with `BoardMismatch`, then transfers all registers and commits to Flash via `CMD_SAVE_CONFIG` (`0x55`).
 - **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.
+
+---
+
+## On-Demand Sensor Discovery & Manual Slot Assignment
+
+Firmware boots deterministically from `Sensor0..3Type` and `Sensor0..3BusAddr` in `ControlTable` / Flash without auto-assigning sensors on the bus.
+
+- **Scan Sensors (`CMD_SCAN_SENSORS` / `bareconfig_scan_sensors`):** Triggers an on-demand bus probe across `50 kHz`, `100 kHz`, `400 kHz`, and `1 MHz` (`STANDARD_I2C_FREQUENCIES_HZ`), reporting each discovered `(sensor_type, bus_addr_or_cs, max_freq_hz)` in read-only scan result registers (`REG_SCAN_SENSOR_COUNT` at `0x1BD`, `REG_SCAN_SENSOR0..3`).
+- **Manual Assignment (`bareconfig_assign_sensor`):** In **Calibration -> 0. On-Demand Sensor Discovery & Slot Assignment**, users select a target motor slot (`Motor 0..3`) and click **Assign**, writing `Sensor{i}Type` and `Sensor{i}BusAddr`, committing to Flash, and updating `{board_name}-{profile_name}.cfg`.
 
 ---
 
@@ -89,7 +107,16 @@ On desktop builds, `bareConfig` includes a built-in Model Context Protocol (MCP)
 
 - **Board -> INI Backup (`read_runtime_profile_to_ini`):** Reads `ControlTable` identity, `[defaults]`, `[sensor s0..s3]`, `[kinematics j0..j3]`, and `[calibration]` registers and serializes them into `barefoc.cfg`-compatible `[section]\nkey: value` INI text.
 - **INI -> Board Restore (`apply_runtime_profile_from_ini`):** Validates `[identity]` (`board_name` and `model_number`) against the connected target via `validate_board_compatibility()` before writing any register, rejecting cross-board restores (e.g. Microspora onto FishyServo) with `BoardMismatch`, then transfers all registers and commits to Flash via `CMD_SAVE_CONFIG` (`0x55`).
-- **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.json
+- **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.
+
+---
+
+## On-Demand Sensor Discovery & Manual Slot Assignment
+
+Firmware boots deterministically from `Sensor0..3Type` and `Sensor0..3BusAddr` in `ControlTable` / Flash without auto-assigning sensors on the bus.
+
+- **Scan Sensors (`CMD_SCAN_SENSORS` / `bareconfig_scan_sensors`):** Triggers an on-demand bus probe across `50 kHz`, `100 kHz`, `400 kHz`, and `1 MHz` (`STANDARD_I2C_FREQUENCIES_HZ`), reporting each discovered `(sensor_type, bus_addr_or_cs, max_freq_hz)` in read-only scan result registers (`REG_SCAN_SENSOR_COUNT` at `0x1BD`, `REG_SCAN_SENSOR0..3`).
+- **Manual Assignment (`bareconfig_assign_sensor`):** In **Calibration -> 0. On-Demand Sensor Discovery & Slot Assignment**, users select a target motor slot (`Motor 0..3`) and click **Assign**, writing `Sensor{i}Type` and `Sensor{i}BusAddr`, committing to Flash, and updating `{board_name}-{profile_name}.cfg`.json
 {
   "mcpServers": {
     "bareconfig": {
@@ -110,3 +137,12 @@ On desktop builds, `bareConfig` includes a built-in Model Context Protocol (MCP)
 - **Board -> INI Backup (`read_runtime_profile_to_ini`):** Reads `ControlTable` identity, `[defaults]`, `[sensor s0..s3]`, `[kinematics j0..j3]`, and `[calibration]` registers and serializes them into `barefoc.cfg`-compatible `[section]\nkey: value` INI text.
 - **INI -> Board Restore (`apply_runtime_profile_from_ini`):** Validates `[identity]` (`board_name` and `model_number`) against the connected target via `validate_board_compatibility()` before writing any register, rejecting cross-board restores (e.g. Microspora onto FishyServo) with `BoardMismatch`, then transfers all registers and commits to Flash via `CMD_SAVE_CONFIG` (`0x55`).
 - **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.
+
+---
+
+## On-Demand Sensor Discovery & Manual Slot Assignment
+
+Firmware boots deterministically from `Sensor0..3Type` and `Sensor0..3BusAddr` in `ControlTable` / Flash without auto-assigning sensors on the bus.
+
+- **Scan Sensors (`CMD_SCAN_SENSORS` / `bareconfig_scan_sensors`):** Triggers an on-demand bus probe across `50 kHz`, `100 kHz`, `400 kHz`, and `1 MHz` (`STANDARD_I2C_FREQUENCIES_HZ`), reporting each discovered `(sensor_type, bus_addr_or_cs, max_freq_hz)` in read-only scan result registers (`REG_SCAN_SENSOR_COUNT` at `0x1BD`, `REG_SCAN_SENSOR0..3`).
+- **Manual Assignment (`bareconfig_assign_sensor`):** In **Calibration -> 0. On-Demand Sensor Discovery & Slot Assignment**, users select a target motor slot (`Motor 0..3`) and click **Assign**, writing `Sensor{i}Type` and `Sensor{i}BusAddr`, committing to Flash, and updating `{board_name}-{profile_name}.cfg`.

@@ -73,7 +73,7 @@ BareFOC and `barefoc-drivers` provide ready-to-use drivers across all common dig
 | **AS5048B** | 14-bit (16384 CPR) | I2C | `barefoc_drivers::encoders::AS5048B` | Configurable I2C address pins |
 | **AS5047P / AS5047D** | 14-bit (16384 CPR) | SPI | `barefoc_drivers::encoders::AS5047P` | DAEC dynamic angle error compensation up to 28,000 RPM |
 | **MT6701** | 14-bit (16384 CPR) | SSI / SPI | `mt6xxx_rs::MT6701` | High-speed simplex SSI, hardware CRC-6 checking |
-| **TMAG5273** | 16-bit (65536 CPR) | I2C | `tmag_rs::Tmag5273` | Multi-frequency auto-discovery (0x35, 0x22, 0x78, 0x44), CORDIC, 1-byte stream, 2-DOF plane angles |
+| **TMAG5273** | 16-bit (65536 CPR) | I2C | `tmag_rs::Tmag5273` | On-demand discovery (`0x35, 0x22, 0x78, 0x44`), CORDIC, 1-byte stream, 2-DOF plane angles |
 | **Generic SSI** | 10–18 bit | SSI | `barefoc_drivers::encoders::GenericSSI` | Configurable bit depth and framing |
 | **Analog / PWM** | Continuous | ADC / Timer | `barefoc::sensors::MagneticSensorAnalog` | Linear voltage to angle mapping |
 

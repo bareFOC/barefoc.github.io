@@ -25,6 +25,7 @@ This page documents the core 384-byte register layout (`0x00..0x17F`) — compri
 | `0x06` | `NodeId` | `u8` | R/W | `0x40` | – | Device bus target address (`NODE_ID`) |
 | `0x0B` | `CmdRebootBootloader` | `u8` | R/W | `0x00` | – | Writing `0x01` sets mailbox token `0x5984E3FA6CA1589B` & triggers BareBoot reset |
 | `0x0C` | `CmdRunCalibration` | `u8` | R/W | `0x00` | – | Writing `0x01` initiates guided non-blocking calibration state machine |
+| `0x0D` | `CmdScanSensors` | `u8` | R/W | `0x00` | – | Writing `0x01` triggers on-demand sensor bus discovery without modifying motor assignments |
 | `0x10` | `BoardNodeId` | `u8` | R/W | `0x40` | – | Primary bus device address alias (`REG_BOARD_NODE_ID`) |
 | `0x11` | `BoardName` | `str (15B)`| R/W | `""` | – | User-configurable board node name (null-padded UTF-8, `0x11..0x1F`) |
 
