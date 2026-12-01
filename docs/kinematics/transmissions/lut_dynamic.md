@@ -81,6 +81,15 @@ let linkage_pos: [f32; 1] = <DynamicTransmission<65> as Transmission<1, 1>>::for
 
 ---
 
+## 2b. Polar 2-DOF Workspace Boundary LUT (`BoundaryLut2D<K>`)
+
+When `kinematics-2dof` is enabled, `BoundaryLut2D<const K: usize>` (`K = 16`, 80 bytes) models arbitrary star-shaped 2-DOF joint workspaces around `center: [alpha_0, beta_0]` with `r_max: [f32; K]` and an inward `margin`:
+
+- **`clamp(target: [f32; 2]) -> [f32; 2]`:** Leaves interior targets untouched and radially projects out-of-bounds targets onto the safe interpolated boundary `(r_lim(phi) - margin).max(0.0)`.
+- **`Joint2DOF` & `Actuator2DOF`:** Both clamp `target_joint_angles` through `self.boundary.clamp(...)` before `transmission.inverse()`.
+
+---
+
 ## 3. Empirical LUT Joint (`Joint1DOF` + `LutTransmission<N>`)
 
 Drives tendon-routed or calibrated non-linear mechanisms from an empirically measured look-up table (`LutTransmission<N>`):
