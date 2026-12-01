@@ -101,7 +101,8 @@ flowchart LR
 `bareFOC::traits::sensor` also defines two `#![no_std]` traits for live runtime reconfiguration without tearing down hardware peripherals:
 
 - **`SensorBusControl`**: Inspects and reconfigures sensor bus clock frequency (`bus_frequency_hz`, `set_bus_frequency_hz`) and recovers stuck bus states (`recover_bus`). Implemented on STM32H5/G4 via `barefoc_stm32::Stm32I2cBusControl` (which updates `TIMINGR` with `PE=0/1` sequencing and provides `probe_max_frequency_hz`).
-- **`SensorRuntimeConfig`**: Reads and applies portable `SensorConfig` (`range`, `averaging`, `power_mode`, `crc_enabled`, `glitch_filter`) in-place via `sensor_config` and `apply_sensor_config`. Implemented by `tmag_rs::barefoc::Tmag5273Sensor` (backed by `Tmag5273::reconfigure` and per-field setters) and `mt6xxx_rs::Mt6701`.
+- **`SensorRuntimeConfig`**: Reads and applies portable `SensorConfig` (`range`, `averaging`, `power_mode`, `crc_enabled`, `glitch_filter`, `tempco`, `read_mode`, `gain_channel`, `gain`, `offset_1`, `offset_2`) in-place via `sensor_config` and `apply_sensor_config`. Implemented across `tmag_rs::barefoc::Tmag5273Sensor`, `mt6xxx_rs::Mt6701`, `As5048a`, `As5047p`, `As5600`, `GenericSsi`, `MagneticSensorI2C`, and `MagneticSensorSPI`, as well as `UniversalSensor` in the `bareFOC` firmware runners.
+- **ControlTable & MultiBus Persistence:** Exposed via `RegisterId` (`0xB5..=0xBF`: `SensorBusFreqHz`, `SensorRange`, `SensorAveraging`, `SensorCrcEnable`, `SensorFaultStatus`, `SensorTempco`, `SensorReadMode`, `SensorGainChannel`, `SensorGain`, `SensorOffset1`, `SensorOffset2`) and persisted in `ControlTable` EEPROM (`REG_SENSOR_*`) across `SaveConfig`.
 
 ---
 

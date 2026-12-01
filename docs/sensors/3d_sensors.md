@@ -79,6 +79,15 @@ sensor.update();
 let shaft_angle = sensor.get_angle();
 ```
 
-When `crc_enabled` is `true`, `Tmag5273` appends the TI TMAG5273 CRC-8 byte (`0x07` polynomial, `0xFF` init) to register writes and verifies the trailing CRC-8 byte on `read_register`, `read_registers`, and `read_angle`, returning `Error::CrcMismatch` on bus corruption so `Tmag5273Sensor` preserves its last valid angle.
+When `crc_enabled` is `true`, `Tmag5273` verifies CRC-8 (`0x07` polynomial, `0xFF` init) on every 4-data-byte chunk across `read_register`, `read_registers` (including 6-byte `read_magnetic`), `read_stream`, and `read_angle` (in both standard 3-byte and 1-byte short-frame `OneByte16Bit` / `OneByte8Bit` read modes), returning `Error::CrcMismatch` on bus corruption so `Tmag5273Sensor` preserves its last valid angle.
+
+### Temperature Compensation & Volatile Gain/Offset Calibration
+
+`Tmag5273` and `Tmag5273Sensor` support magnetic temperature compensation (`MagneticTempCoefficient`: `None`, `NdBFe` 0.12%/°C, `Ceramic` 0.2%/°C) in `DEVICE_CONFIG_1[6:5]` and volatile gain/offset calibration (`GainChannel` in `SENSOR_CONFIG_2[5:4]`, `MAG_GAIN_CONFIG` `0x09`, `MAG_OFFSET_CONFIG_1` `0x0A`, `MAG_OFFSET_CONFIG_2` `0x0B`) for off-axis ellipse correction.
+
+- **Builder & Reconfigure:** `.mag_tempco(...)`, `.gain_channel(...)`, `.mag_gain_config(...)`, `.mag_offset_1(...)`, `.mag_offset_2(...)`, and `reconfigure()` / `reconfigure_async()`.
+- **Live Setters:** `set_mag_tempco()` / `set_mag_tempco_async()` and `set_gain_offset()` / `set_gain_offset_async()`.
+- **Float Helpers:** `gain_config_from_factor(factor)` and `offset_config_from_mt(offset_mt, range_mt)`.
+- **Discovery:** `discovery::CANDIDATE_FREQUENCIES_HZ` probes `[100_000, 500_000, 1_000_000]` Hz.
 
 [Back to Sensors](/sensors/){: .btn .btn-docs } [Magnetic Encoders](/sensors/magnetic_sensors/){: .btn .btn-docs }
