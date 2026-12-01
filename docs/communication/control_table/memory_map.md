@@ -75,15 +75,20 @@ Each motor slot implements an identical internal layout relative to its slot bas
 
 #### Sensor Type Selection Matrix (`REG_SENSOR0_TYPE..REG_SENSOR3_TYPE` / `REG_MOTORx_SENSOR_TYPE`)
 
-Driven by `UniversalSensor::build_from_control_table()` and `SensorType`, the per-slot sensor type code dynamically selects the position feedback source without requiring firmware recompilation:
+Driven by `UniversalSensor::build_from_control_table()` and `SensorType`, the per-slot sensor type code dynamically selects the position feedback source without requiring firmware recompilation (constrained by `Sensor{0..3}SupportedMask` at `0x230..0x23C`, where bit 15 `0x8000` locks onboard fixed slots):
 
 - `0` (`None`): No sensor / auto-detect fallback.
-- `1` (`Tmag5273`): TI TMAG5273 3D Hall-effect sensor over I2C (default `0x35`).
-- `2` (`Mt6701`): MagnTek MT6701 14-bit magnetic encoder over SPI/SSI.
-- `3` (`As5048a`): ams AS5048A 14-bit magnetic encoder over SPI.
-- `4` (`As5047p`): ams AS5047P 14-bit magnetic encoder over SPI.
-- `5` (`As5600`): ams AS5600 12-bit magnetic encoder over I2C (default `0x36`).
-- `6` (`GenericSsi`): Generic binary/Gray-code SSI encoder over SPI/SSI.
+- `1` (`Virtual`): Virtual dummy sensor for open-loop diagnostics.
+- `2` (`Tmag5273`): TI TMAG5273 3D Hall-effect sensor over I2C (default `0x35`).
+- `3` (`As5600`): ams AS5600 12-bit magnetic encoder over I2C (default `0x36`).
+- `4` (`As5048b`): ams AS5048B 14-bit magnetic encoder over I2C (default `0x40`).
+- `5` (`Mt6701`): MagnTek MT6701 14-bit magnetic encoder over SPI/SSI.
+- `6` (`As5047p`): ams AS5047P 14-bit magnetic encoder over SPI.
+- `7` (`As5048a`): ams AS5048A 14-bit magnetic encoder over SPI.
+- `8` (`Ma730`): MPS MA730 14-bit magnetic encoder over SPI.
+- `9` (`GenericSsi`): Generic binary/Gray-code SSI encoder over SPI/SSI.
+- `10` (`Qei`): Quadrature Encoder Interface via hardware timer (ABZ pins).
+- `11` (`Hall`): 3-phase Hall-effect sensors (GPIO pins).
 
 ---
 

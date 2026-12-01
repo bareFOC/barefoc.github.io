@@ -70,17 +70,22 @@ pub enum AnySensor<
 
 ## 2. Runtime Sensor Selection Matrix (`SensorType` + `UniversalSensor`)
 
-`barefoc-registers` defines `SensorType` (`0=None`, `1=Tmag5273`, `2=Mt6701`, `3=As5048a`, `4=As5047p`, `5=As5600`, `6=GenericSsi`) persisted per slot in EEPROM (`REG_SENSOR0_TYPE..REG_SENSOR3_TYPE` at `0x73/0x93/0xB3/0xD3` and `REG_SENSOR0_BUS_ADDR..REG_SENSOR3_BUS_ADDR` at `0x44..0x47`). `UniversalSensor::build_from_control_table(slot, &table, i2c, spi)` instantiates the selected sensor on the board's compile-time I2C/SPI bus peripherals at runtime without per-board special-casing.
+`barefoc-registers` defines the canonical `SensorType` (`0=None`, `1=Virtual`, I2C: `2=Tmag5273`, `3=As5600`, `4=As5048b`, SPI/SSI: `5=Mt6701`, `6=As5047p`, `7=As5048a`, `8=Ma730`, `9=GenericSsi`, Timer/GPIO: `10=Qei`, `11=Hall`) and `SensorTransport` (`None`, `Virtual`, `I2c`, `Spi`, `Ssi`, `Qei`, `Hall`) persisted per slot in EEPROM (`REG_SENSOR0_TYPE..REG_SENSOR3_TYPE` at `0x73/0x93/0xB3/0xD3` and `REG_SENSOR0_BUS_ADDR..REG_SENSOR3_BUS_ADDR` at `0x44..0x47`), with per-slot capability masks exposed via `Sensor0..3SupportedMask` (`0x230..0x23C`, bit 15 = locked). `UniversalSensor::build_from_control_table(slot, &table, i2c, spi)` instantiates the selected sensor on the board's compile-time I2C/SPI bus peripherals at runtime without per-board special-casing.
 
-| Type ID | Enum Variant | Target Hardware & Protocol | Default Address / Settings |
-|:---:|---|---|---|
-| `0` | `None` | Fallback `DummySensor` | Open-loop / unequipped |
-| `1` | `Tmag5273` | TI TMAG5273 16-bit 3D Hall sensor | I2C (`0x35` default or `SensorBusAddr`) |
-| `2` | `Mt6701` | MagnTek MT6701 14-bit SSI/SPI sensor | SPI/SSI Mode 1 |
-| `3` | `As5048a` | ams AS5048A 14-bit SPI sensor | SPI |
-| `4` | `As5047p` | ams AS5047P 14-bit SPI sensor | SPI |
-| `5` | `As5600` | ams AS5600 12-bit I2C sensor | I2C (`0x36` default or `SensorBusAddr`) |
-| `6` | `GenericSsi` | Generic 14-bit SSI encoder | SPI/SSI |
+| Type ID | Enum Variant | Transport | Target Hardware & Protocol | Default Address / Settings |
+|:---:|---|---|---|---|
+| `0` | `None` | `None` | Fallback `DummySensor` | Open-loop / unequipped |
+| `1` | `Virtual` | `Virtual` | Virtual dummy sensor | Open-loop diagnostics |
+| `2` | `Tmag5273` | `I2c` | TI TMAG5273 16-bit 3D Hall sensor | I2C (`0x35` default or `SensorBusAddr`) |
+| `3` | `As5600` | `I2c` | ams AS5600 12-bit I2C sensor | I2C (`0x36` default or `SensorBusAddr`) |
+| `4` | `As5048b` | `I2c` | ams AS5048B 14-bit I2C sensor | I2C (`0x40` default or `SensorBusAddr`) |
+| `5` | `Mt6701` | `Ssi` | MagnTek MT6701 14-bit SSI/SPI sensor | SPI/SSI Mode 1 |
+| `6` | `As5047p` | `Spi` | ams AS5047P 14-bit SPI sensor | SPI |
+| `7` | `As5048a` | `Spi` | ams AS5048A 14-bit SPI sensor | SPI |
+| `8` | `Ma730` | `Spi` | MPS MA730 14-bit SPI sensor | SPI |
+| `9` | `GenericSsi` | `Ssi` | Generic 14-bit SSI encoder | SPI/SSI |
+| `10` | `Qei` | `Qei` | Quadrature Encoder Interface | Hardware timer ABZ pins |
+| `11` | `Hall` | `Hall` | 3-phase Hall-effect sensors | GPIO pins |
 
 ---
 
@@ -160,5 +165,5 @@ assert_eq!(any_sensor.get_sensor_angle(), core::f32::consts::PI);
 // Switch to hardware quadrature encoder
 let encoder = Stm32Encoder::new(tim3, ch1_pin, ch2_pin, 1000);
 any_sensor.switch_variant(AnySensor::from_encoder(encoder));
-assert_eq!(any_sensor.sensor_type(), Some(SensorType::EncoderQei));
+assert_eq!(any_sensor.sensor_type(), Some(SensorType::Qei));
 ```
