@@ -324,6 +324,9 @@
         input.value = String(v);
         val.textContent = fmt(v);
       },
+      refresh() {
+        val.textContent = fmt(parseFloat(input.value));
+      },
     };
   }
 
@@ -464,44 +467,45 @@
   function mountSvpwm(root) {
     const shell = createShell(
       root,
-      'SVPWM Hexagon + Center-Aligned PWM & Saddle Waveforms',
-      'Drag voltage vector inside hexagon or toggle auto-rotate',
-      370
+      'Space Vector PWM (barefoc_core::math::svpwm) - Hexagon, Saddle Duties & 7-Segment Timeline',
+      'Drag V_ref inside the hexagon to inspect active vector decomposition and center-aligned dwell times',
+      410
     );
 
     const state = {
       playing: true,
-      theta: rad(28),
-      modIndex: 1.1547, // 1.0 = SinePWM limit (0.5 Vdc), 1.1547 = SVPWM limit (0.577 Vdc)
-      showSine: true,
+      modIndex: 1.154,
+      theta: rad(32),
       dragging: false,
-      hexMeta: { cx: 140, cy: 185, scale: 140 },
+      hexMeta: { cx: 165, cy: 205, hexR: 110, scale: 165 },
     };
 
-    function calcDuties(va_n, vb_n) {
-      // Normalized to Vdc = 1.0; linear SVPWM circle radius = 1/sqrt(3)
-      const a = va_n;
-      const b = -0.5 * va_n + (SQRT3 * 0.5) * vb_n;
-      const c = -0.5 * va_n - (SQRT3 * 0.5) * vb_n;
+    const VECS = [
+      { id: 'V1', bits: '100', ang: 0 },
+      { id: 'V2', bits: '110', ang: Math.PI / 3 },
+      { id: 'V3', bits: '010', ang: (2 * Math.PI) / 3 },
+      { id: 'V4', bits: '011', ang: Math.PI },
+      { id: 'V5', bits: '001', ang: (4 * Math.PI) / 3 },
+      { id: 'V6', bits: '101', ang: (5 * Math.PI) / 3 },
+    ];
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+    function svpwmDuties(vaNorm, vbNorm) {
+      const a = vaNorm;
+      const b = -0.5 * vaNorm + (SQRT3 * 0.5) * vbNorm;
+      const c = -0.5 * vaNorm - (SQRT3 * 0.5) * vbNorm;
       const vMin = Math.min(a, b, c);
       const vMax = Math.max(a, b, c);
       const vOff = -0.5 * (vMin + vMax);
+      const rawA = a + vOff + 0.5;
+      const rawB = b + vOff + 0.5;
+      const rawC = c + vOff + 0.5;
+      const overmod = rawA < -1e-4 || rawA > 1.0001 || rawB < -1e-4 || rawB > 1.0001 || rawC < -1e-4 || rawC > 1.0001;
       return {
-        sv: [clamp(a + vOff + 0.5, 0, 1), clamp(b + vOff + 0.5, 0, 1), clamp(c + vOff + 0.5, 0, 1)],
-        sine: [clamp(a + 0.5, 0, 1), clamp(b + 0.5, 0, 1), clamp(c + 0.5, 0, 1)],
-        sineRaw: [a + 0.5, b + 0.5, c + 0.5],
+        duties: [clamp(rawA, 0, 1), clamp(rawB, 0, 1), clamp(rawC, 0, 1)],
+        overmod,
       };
     }
-
-    const VECS = [
-      { id: 'V1 (100)', ang: 0 },
-      { id: 'V2 (110)', ang: Math.PI / 3 },
-      { id: 'V3 (010)', ang: (2 * Math.PI) / 3 },
-      { id: 'V4 (011)', ang: Math.PI },
-      { id: 'V5 (001)', ang: (4 * Math.PI) / 3 },
-      { id: 'V6 (101)', ang: (5 * Math.PI) / 3 },
-    ];
-    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
     let lc;
     const playBtn = addButton(
@@ -516,119 +520,163 @@
       true
     );
 
-    const modSlider = addSlider(
+    const sMod = addSlider(
       shell.controls,
       'Mod Index',
       0.1,
-      1.155,
-      0.005,
+      1.2,
+      0.004,
       state.modIndex,
-      (v) => `${(v * 100).toFixed(1)}%`,
+      (v) => v.toFixed(3),
       (v) => {
         state.modIndex = v;
         lc.wake();
       }
     );
 
-    addButton(
+    const sAng = addSlider(
       shell.controls,
-      'SinePWM Overlay',
-      (btn) => {
-        state.showSine = !state.showSine;
-        btn.classList.toggle('active', state.showSine);
+      'Angle theta_e',
+      0,
+      360,
+      1,
+      32,
+      (v) => `${v.toFixed(0)} deg`,
+      (v) => {
+        state.theta = wrap2Pi(rad(v));
         lc.wake();
-      },
-      true
+      }
     );
 
-    addButton(shell.controls, '100% Sine', () => {
+    addButton(shell.controls, '1.000 (Sine)', () => {
       state.modIndex = 1.0;
-      modSlider.set(1.0);
+      sMod.set(1.0);
+      lc.wake();
+    });
+    addButton(shell.controls, '1.154 (SVPWM)', () => {
+      state.modIndex = 1.154;
+      sMod.set(1.154);
       lc.wake();
     });
 
-    addButton(shell.controls, '115.5% SVPWM', () => {
-      state.modIndex = 1.1547;
-      modSlider.set(1.1547);
-      lc.wake();
-    });
-
-    function updateFromPointer(e) {
+    function hitHex(e) {
       const rect = shell.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+      const { cx, cy, hexR } = state.hexMeta;
+      return { x, y, dist: Math.hypot(x - cx, y - cy), hexR };
+    }
+
+    function updateFromPointer(e) {
+      const { x, y } = hitHex(e);
       const { cx, cy, scale } = state.hexMeta;
       const dx = (x - cx) / scale;
       const dy = -(y - cy) / scale;
-      const r = Math.hypot(dx, dy);
-      const ang = wrap2Pi(Math.atan2(dy, dx));
-      // Limit to SVPWM linear inscribed circle (1/sqrt(3) = 0.57735)
-      const rClamped = clamp(r, 0.02, INV_SQRT3);
-      state.theta = ang;
-      state.modIndex = rClamped * 2; // 0.5 -> 1.0, 0.57735 -> 1.1547
-      modSlider.set(state.modIndex);
+      const rVdc = clamp(Math.hypot(dx, dy), 0.05, 0.6);
+      state.theta = wrap2Pi(Math.atan2(dy, dx));
+      state.modIndex = clamp(rVdc * 2, 0.1, 1.2);
+      sMod.set(state.modIndex);
+      sAng.set(deg(state.theta));
       lc.wake();
     }
 
     shell.canvas.addEventListener('pointerdown', (e) => {
-      const rect = shell.canvas.getBoundingClientRect();
-      if (e.clientX - rect.left < state.hexMeta.cx + state.hexMeta.scale * 0.8) {
+      const hit = hitHex(e);
+      if (hit.dist <= hit.hexR + 22) {
         state.dragging = true;
         state.playing = false;
         playBtn.textContent = 'Play';
         playBtn.classList.remove('active');
+        shell.canvas.style.cursor = 'grabbing';
         shell.canvas.setPointerCapture(e.pointerId);
         updateFromPointer(e);
       }
     });
     shell.canvas.addEventListener('pointermove', (e) => {
-      if (state.dragging) updateFromPointer(e);
+      if (state.dragging) {
+        updateFromPointer(e);
+        return;
+      }
+      const hit = hitHex(e);
+      shell.canvas.style.cursor = hit.dist <= hit.hexR + 22 ? 'grab' : 'default';
     });
     shell.canvas.addEventListener('pointerup', () => {
+      if (state.dragging) {
+        state.dragging = false;
+        shell.canvas.style.cursor = 'default';
+      }
+    });
+    shell.canvas.addEventListener('pointercancel', () => {
       state.dragging = false;
+      shell.canvas.style.cursor = 'default';
     });
 
     function render(dt) {
-      if (state.playing && !state.dragging) {
-        state.theta = wrap2Pi(state.theta + dt * 0.9);
+      if (state.playing && !state.dragging && dt > 0) {
+        state.theta = wrap2Pi(state.theta + dt * 0.85);
+        sAng.set(deg(state.theta));
       }
+
       const p = getPalette();
       const { ctx } = shell;
       const { w, h } = shell.getSize();
-      ctx.fillStyle = p.bg;
-      ctx.fillRect(0, 0, w, h);
+      ctxClear(ctx, w, h, p.bg);
 
       const pad = 10;
-      const leftW = Math.max(240, Math.min(315, Math.floor(w * 0.42)));
+      const leftW = Math.max(265, Math.min(355, Math.floor(w * 0.44)));
       const rightX = leftW + pad * 1.5;
       const rightW = w - rightX - pad;
 
-      // Left Panel: Hexagon
-      drawPanelFrame(ctx, pad, pad, leftW - pad * 0.5, h - pad * 2, 'SPACE VECTOR PLANE (Vα, Vβ)', p);
-      const cx = pad + (leftW - pad * 0.5) / 2;
-      const cy = h / 2 + 8;
-      const hexR = Math.min(leftW - 76, h - 92) * 0.5; // radius of 2/3 Vdc vertices
-      const scale = hexR / (2 / 3);
-      state.hexMeta = { cx, cy, scale };
-
+      const vMag = state.modIndex * 0.5;
+      const va = vMag * Math.cos(state.theta);
+      const vb = vMag * Math.sin(state.theta);
       const sectorIdx = Math.floor(state.theta / (Math.PI / 3)) % 6;
+      const nextIdx = (sectorIdx + 1) % 6;
+      const thetaLocal = state.theta - sectorIdx * (Math.PI / 3);
 
-      // Active sector wedge
+      let t1 = SQRT3 * vMag * Math.sin(Math.PI / 3 - thetaLocal);
+      let t2 = SQRT3 * vMag * Math.sin(thetaLocal);
+      const isHexOvermod = t1 + t2 > 1.0005;
+      const isCircOvermod = vMag > INV_SQRT3 + 0.0005;
+      if (t1 + t2 > 1) {
+        const s = 1 / (t1 + t2);
+        t1 *= s;
+        t2 *= s;
+      }
+      const svRes = svpwmDuties(va, vb);
+      const [ta, tb, tc] = svRes.duties;
+
+      const lPanelW = leftW - pad * 0.5;
+      drawPanelFrame(ctx, pad, pad, lPanelW, h - pad * 2, 'SPACE VECTOR HEXAGON (DRAG V_ref)', p);
+      const cx = pad + lPanelW / 2;
+      const cy = h * 0.51;
+      const hexR = Math.min(lPanelW - 96, h - 110) * 0.47;
+      const scale = hexR / (2 / 3);
+      state.hexMeta = { cx, cy, hexR, scale };
+
+      const rSine = 0.5 * scale;
+      const rSvpwm = INV_SQRT3 * scale;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSvpwm, 0, TAU, false);
+      ctx.arc(cx, cy, rSine, 0, TAU, true);
+      ctx.fillStyle = p.okFill;
+      ctx.fill();
+      ctx.restore();
+
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(cx + hexR * Math.cos(VECS[sectorIdx].ang), cy - hexR * Math.sin(VECS[sectorIdx].ang));
-      const nextIdx = (sectorIdx + 1) % 6;
       ctx.lineTo(cx + hexR * Math.cos(VECS[nextIdx].ang), cy - hexR * Math.sin(VECS[nextIdx].ang));
       ctx.closePath();
       ctx.fillStyle = p.sectorFill;
       ctx.fill();
       ctx.restore();
 
-      // Hexagon outline & sector spokes
-      ctx.save();
       ctx.strokeStyle = p.axis;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       VECS.forEach((v, i) => {
         const vx = cx + hexR * Math.cos(v.ang);
@@ -639,131 +687,581 @@
       ctx.closePath();
       ctx.stroke();
 
-      ctx.strokeStyle = p.grid;
-      ctx.lineWidth = 1;
       VECS.forEach((v, i) => {
         const vx = cx + hexR * Math.cos(v.ang);
         const vy = cy - hexR * Math.sin(v.ang);
+        const isActive = i === sectorIdx || i === nextIdx;
+
+        ctx.strokeStyle = isActive ? p.accent + 'aa' : p.grid;
+        ctx.lineWidth = isActive ? 1.5 : 1;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.lineTo(vx, vy);
         ctx.stroke();
 
-        // Vertex labels
-        const lx = cx + (hexR + 18) * Math.cos(v.ang);
-        const ly = cy - (hexR + 14) * Math.sin(v.ang);
-        ctx.fillStyle = i === sectorIdx || i === nextIdx ? p.accent : p.muted;
-        ctx.font = '600 9px ui-monospace, monospace';
+        const lx = cx + (hexR + 24) * Math.cos(v.ang);
+        const ly = cy - (hexR + 18) * Math.sin(v.ang);
+        ctx.fillStyle = isActive ? p.accent : p.muted;
+        ctx.font = '700 9px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(v.id.split(' ')[0], lx, ly);
+        ctx.fillText(v.id, lx, ly - 5);
+        ctx.font = '600 8px ui-monospace, monospace';
+        ctx.fillText(`(${v.bits})`, lx, ly + 5);
 
-        // Sector Roman numeral
         const midAng = v.ang + Math.PI / 6;
-        const sx = cx + hexR * 0.62 * Math.cos(midAng);
-        const sy = cy - hexR * 0.62 * Math.sin(midAng);
         ctx.fillStyle = i === sectorIdx ? p.accent : p.muted;
         ctx.font = '700 10px ui-monospace, monospace';
-        ctx.fillText(ROMAN[i], sx, sy);
+        ctx.fillText(ROMAN[i], cx + hexR * 0.72 * Math.cos(midAng), cy - hexR * 0.72 * Math.sin(midAng));
       });
 
-      // Inscribed SVPWM circle (0.577 Vdc)
-      ctx.strokeStyle = p.accent;
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = p.ok;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(cx, cy, INV_SQRT3 * scale, 0, TAU);
+      ctx.arc(cx, cy, rSvpwm, 0, TAU);
       ctx.stroke();
 
-      // SinePWM limit circle (0.500 Vdc)
-      if (state.showSine) {
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = p.cyan;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 0.5 * scale, 0, TAU);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = p.cyan;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSine, 0, TAU);
+      ctx.stroke();
       ctx.restore();
 
-      // Active voltage vector
-      const vMag = state.modIndex * 0.5;
-      const va = vMag * Math.cos(state.theta);
-      const vb = vMag * Math.sin(state.theta);
+      const p1x = cx + t1 * hexR * Math.cos(VECS[sectorIdx].ang);
+      const p1y = cy - t1 * hexR * Math.sin(VECS[sectorIdx].ang);
+      const p2x = cx + t2 * hexR * Math.cos(VECS[nextIdx].ang);
+      const p2y = cy - t2 * hexR * Math.sin(VECS[nextIdx].ang);
+      const synthX = cx + (p1x - cx) + (p2x - cx);
+      const synthY = cy + (p1y - cy) + (p2y - cy);
+
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(p1x, p1y);
+      ctx.lineTo(synthX, synthY);
+      ctx.lineTo(p2x, p2y);
+      ctx.stroke();
+      ctx.restore();
+
+      drawArrow(ctx, cx, cy, p1x, p1y, p.a, 2.2, 6);
+      drawArrow(ctx, cx, cy, p2x, p2y, p.c, 2.2, 6);
+
       const tipX = cx + va * scale;
       const tipY = cy - vb * scale;
-      drawArrow(ctx, cx, cy, tipX, tipY, p.text, 2.2, 8);
+      drawArrow(ctx, cx, cy, tipX, tipY, isHexOvermod ? p.err : p.text, 2.6, 8);
       ctx.beginPath();
       ctx.arc(tipX, tipY, 5, 0, TAU);
-      ctx.fillStyle = p.accent;
+      ctx.fillStyle = isHexOvermod ? p.err : p.accent;
       ctx.fill();
+      ctx.strokeStyle = p.panel;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
 
-      const duties = calcDuties(va, vb);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, TAU);
+      ctx.fillStyle = p.panel;
+      ctx.fill();
+      ctx.strokeStyle = p.text;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
 
-      // Top-Right Panel: Center-Aligned PWM pulses (Ta, Tb, Tc)
-      const pwmH = Math.floor((h - pad * 3) * 0.42);
-      drawPanelFrame(ctx, rightX, pad, rightW, pwmH, 'CENTER-ALIGNED PWM PERIOD (Ta, Tb, Tc)', p);
-      const phases = [
-        { name: 'A', d: duties.sv[0], col: p.a },
-        { name: 'B', d: duties.sv[1], col: p.b },
-        { name: 'C', d: duties.sv[2], col: p.c },
-      ];
-      const barLeft = rightX + 34;
-      const barW = rightW - 86;
-      const rowStep = (pwmH - 34) / 3;
-      phases.forEach((ph, i) => {
-        const y0 = pad + 26 + i * rowStep;
-        const bh = Math.max(12, rowStep - 12);
-        const yBot = y0 + bh;
-        ctx.fillStyle = ph.col;
-        ctx.font = '700 11px ui-monospace, monospace';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(ph.name, barLeft - 10, y0 + bh / 2);
+      ctx.fillStyle = p.muted;
+      ctx.font = '600 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Center: V0(000) / V7(111)  |  Green Ring: +15.4% Headroom', cx, h - 22);
 
-        // Baseline
-        ctx.strokeStyle = p.grid;
+      const topH = Math.floor((h - pad * 3) * 0.45);
+      drawPanelFrame(ctx, rightX, pad, rightW, topH, '3-PHASE SADDLE DUTIES (Ta, Tb, Tc) OVER [0, 360 deg]', p);
+      const gx1 = rightX + 38;
+      const gy1 = pad + 26;
+      const gw1 = rightW - 50;
+      const gh1 = topH - 42;
+
+      [0, 0.5, 1].forEach((lvl) => {
+        const y = gy1 + gh1 * (1 - lvl);
+        ctx.strokeStyle = lvl === 0.5 ? p.axis : p.grid;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(barLeft, yBot);
-        ctx.lineTo(barLeft + barW, yBot);
+        ctx.moveTo(gx1, y);
+        ctx.lineTo(gx1 + gw1, y);
         ctx.stroke();
+        ctx.fillStyle = p.muted;
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lvl.toFixed(1), gx1 - 6, y);
+      });
 
-        // Center-aligned pulse
-        const pw = ph.d * barW;
-        const px = barLeft + (barW - pw) / 2;
-        ctx.fillStyle = ph.col + '2e';
-        ctx.fillRect(px, y0, pw, bh);
-        ctx.strokeStyle = ph.col;
-        ctx.lineWidth = 1.8;
+      const phCols = [p.a, p.b, p.c];
+      const N = 180;
+      for (let ph = 0; ph < 3; ph++) {
+        ctx.strokeStyle = phCols[ph];
+        ctx.lineWidth = ph === 0 ? 2.1 : 1.5;
         ctx.beginPath();
-        ctx.moveTo(barLeft, yBot);
+        for (let i = 0; i <= N; i++) {
+          const th = (i / N) * TAU;
+          const d = svpwmDuties(vMag * Math.cos(th), vMag * Math.sin(th)).duties[ph];
+          const x = gx1 + (i / N) * gw1;
+          const y = gy1 + gh1 * (1 - d);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      const curX1 = gx1 + (state.theta / TAU) * gw1;
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(curX1, gy1);
+      ctx.lineTo(curX1, gy1 + gh1);
+      ctx.stroke();
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      [0, 90, 180, 270, 360].forEach((d) => {
+        ctx.fillText(`${d}`, gx1 + (d / 360) * gw1, gy1 + gh1 + 10);
+      });
+
+      const botY = pad * 2 + topH;
+      const botH = h - botY - pad;
+      drawPanelFrame(ctx, rightX, botY, rightW, botH, 'CENTER-ALIGNED 7-SEGMENT SWITCHING TIMELINE (T_pwm)', p);
+
+      const bx = rightX + 38;
+      const bw = rightW - 84;
+      const bandTop = botY + 28;
+      const bandH = botH - 60;
+
+      const sorted = [ta, tb, tc].slice().sort((x, y) => x - y);
+      const dMin = sorted[0];
+      const dMid = sorted[1];
+      const dMax = sorted[2];
+      const segT0Half = (1 - dMax) * 0.5;
+      const segFirst = (dMax - dMid) * 0.5;
+      const segSecond = (dMid - dMin) * 0.5;
+      const segT7Full = dMin;
+
+      const oddSector = sectorIdx % 2 === 0;
+      const lblA = oddSector ? 'T1' : 'T2';
+      const lblB = oddSector ? 'T2' : 'T1';
+
+      const segs = [
+        { len: segT0Half, lbl: 'T0/2', fill: p.hizFill },
+        { len: segFirst, lbl: lblA, fill: p.a + '16' },
+        { len: segSecond, lbl: lblB, fill: p.c + '16' },
+        { len: segT7Full, lbl: 'T7', fill: p.hizFill },
+        { len: segSecond, lbl: lblB, fill: p.c + '16' },
+        { len: segFirst, lbl: lblA, fill: p.a + '16' },
+        { len: segT0Half, lbl: 'T0/2', fill: p.hizFill },
+      ];
+
+      let accX = bx;
+      segs.forEach((seg) => {
+        const sw = seg.len * bw;
+        if (sw > 0.5) {
+          ctx.fillStyle = seg.fill;
+          ctx.fillRect(accX, bandTop, sw, bandH);
+          ctx.strokeStyle = p.grid;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(accX, bandTop);
+          ctx.lineTo(accX, bandTop + bandH);
+          ctx.stroke();
+
+          if (sw > 18) {
+            ctx.fillStyle = p.muted;
+            ctx.font = '700 8px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(seg.lbl, accX + sw / 2, bandTop + bandH + 5);
+          }
+        }
+        accX += sw;
+      });
+
+      const rowStep = bandH / 3;
+      const pulseArr = [
+        { name: 'A', d: ta, col: p.a },
+        { name: 'B', d: tb, col: p.b },
+        { name: 'C', d: tc, col: p.c },
+      ];
+      pulseArr.forEach((ph, i) => {
+        const y0 = bandTop + 5 + i * rowStep;
+        const phH = Math.max(12, rowStep - 12);
+        const yBot = y0 + phH;
+
+        ctx.fillStyle = ph.col;
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`T${ph.name}`, bx - 8, y0 + phH / 2);
+
+        const pw = ph.d * bw;
+        const px = bx + (bw - pw) * 0.5;
+        ctx.fillStyle = ph.col + '2b';
+        ctx.fillRect(px, y0, pw, phH);
+
+        ctx.strokeStyle = ph.col;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(bx, yBot);
         ctx.lineTo(px, yBot);
         ctx.lineTo(px, y0);
         ctx.lineTo(px + pw, y0);
         ctx.lineTo(px + pw, yBot);
-        ctx.lineTo(barLeft + barW, yBot);
+        ctx.lineTo(bx + bw, yBot);
         ctx.stroke();
 
         ctx.fillStyle = p.text;
-        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.font = '600 9px ui-monospace, monospace';
         ctx.textAlign = 'left';
-        ctx.fillText(`${(ph.d * 100).toFixed(0)}%`, barLeft + barW + 8, y0 + bh / 2);
+        ctx.fillText(`${(ph.d * 100).toFixed(0)}%`, bx + bw + 6, y0 + phH / 2);
       });
 
-      // Bottom-Right Panel: SVPWM Saddle vs SinePWM Waveforms
-      const waveY = pad * 2 + pwmH;
-      const waveH = h - waveY - pad;
-      drawPanelFrame(ctx, rightX, waveY, rightW, waveH, 'SVPWM SADDLE vs SINEPWM (+15.4% HEADROOM)', p);
-      const gx = rightX + 34;
-      const gy = waveY + 26;
-      const gw = rightW - 48;
-      const gh = waveH - 42;
+      ctx.save();
+      ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = p.axis;
+      ctx.beginPath();
+      ctx.moveTo(bx + bw / 2, bandTop);
+      ctx.lineTo(bx + bw / 2, bandTop + bandH);
+      ctx.stroke();
+      ctx.restore();
 
-      // Grid 0%, 50%, 100%
-      [0, 0.5, 1].forEach((lvl) => {
-        const y = gy + gh * (1 - lvl);
-        ctx.strokeStyle = lvl === 0.5 ? p.axis : p.grid;
+      const statusText = isHexOvermod
+        ? 'OVERMOD (HEX CLAMP)'
+        : isCircOvermod
+        ? 'OVERMOD (CORNER)'
+        : vMag > 0.5005
+        ? 'LINEAR SVPWM (+15.4% ZONE)'
+        : 'LINEAR';
+      const statusCol = isHexOvermod ? p.err : isCircOvermod ? p.warn : p.ok;
+
+      shell.stats.innerHTML =
+        `<span>Sector: <strong>${sectorIdx + 1} (${ROMAN[sectorIdx]})</strong></span>` +
+        `<span>Active Vectors: <strong>${VECS[sectorIdx].id}(${VECS[sectorIdx].bits}) + ${VECS[nextIdx].id}(${VECS[nextIdx].bits})</strong></span>` +
+        `<span>Duty (Ta, Tb, Tc): <strong>(${ta.toFixed(2)}, ${tb.toFixed(2)}, ${tc.toFixed(2)})</strong></span>` +
+        `<span>V_max / V_dc: <strong>${(vMag * 100).toFixed(1)}%</strong></span>` +
+        `<span>Status: <strong style="color:${statusCol}">${statusText}</strong></span>`;
+    }
+
+    lc = attachLifecycle(shell, render, () => state.playing);
+  }
+
+  function mountSinePwm(root) {
+    const shell = createShell(
+      root,
+      'Sine PWM (Inverse Clarke) - Phase Voltages, Line-to-Line Vab & 0.50 Vbus Ceiling',
+      'Push Vq past 0.50 Vbus to see SinePWM clipping where SVPWM still has +15.4% headroom',
+      400
+    );
+
+    const state = {
+      playing: true,
+      vbus: 24,
+      vqFrac: 0.45,
+      theta: rad(35),
+      compareSvpwm: true,
+    };
+
+    function sinePhases(th, vq, vbus) {
+      const mid = 0.5 * vbus;
+      const rawA = vq * Math.sin(th) + mid;
+      const rawB = vq * Math.sin(th - TAU / 3) + mid;
+      const rawC = vq * Math.sin(th + TAU / 3) + mid;
+      return {
+        raw: [rawA, rawB, rawC],
+        clamped: [clamp(rawA, 0, vbus), clamp(rawB, 0, vbus), clamp(rawC, 0, vbus)],
+      };
+    }
+
+    function svpwmPhaseA(th, vq, vbus) {
+      const a = vq * Math.sin(th);
+      const b = vq * Math.sin(th - TAU / 3);
+      const c = vq * Math.sin(th + TAU / 3);
+      const vOff = -0.5 * (Math.min(a, b, c) + Math.max(a, b, c));
+      return clamp(a + vOff + 0.5 * vbus, 0, vbus);
+    }
+
+    let lc;
+    addButton(
+      shell.controls,
+      'Pause',
+      (btn) => {
+        state.playing = !state.playing;
+        btn.textContent = state.playing ? 'Pause' : 'Play';
+        btn.classList.toggle('active', state.playing);
+        lc.wake();
+      },
+      true
+    );
+
+    let sVq;
+    addSlider(
+      shell.controls,
+      'Vbus',
+      6,
+      48,
+      1,
+      state.vbus,
+      (v) => `${v.toFixed(0)} V`,
+      (v) => {
+        state.vbus = v;
+        if (sVq) sVq.refresh();
+        lc.wake();
+      }
+    );
+
+    sVq = addSlider(
+      shell.controls,
+      'Vq / Amp',
+      0.1,
+      0.58,
+      0.01,
+      state.vqFrac,
+      (frac) => `${(frac * state.vbus).toFixed(1)}V`,
+      (frac) => {
+        state.vqFrac = frac;
+        lc.wake();
+      }
+    );
+
+    const sTheta = addSlider(
+      shell.controls,
+      'Angle theta_e',
+      0,
+      360,
+      1,
+      35,
+      (v) => `${v.toFixed(0)} deg`,
+      (v) => {
+        state.theta = wrap2Pi(rad(v));
+        lc.wake();
+      }
+    );
+
+    addButton(
+      shell.controls,
+      'Compare SVPWM',
+      (btn) => {
+        state.compareSvpwm = !state.compareSvpwm;
+        btn.classList.toggle('active', state.compareSvpwm);
+        lc.wake();
+      },
+      true
+    );
+
+    function render(dt) {
+      if (state.playing && dt > 0) {
+        state.theta = wrap2Pi(state.theta + dt * 0.9);
+        sTheta.set(deg(state.theta));
+      }
+
+      const vbus = state.vbus;
+      const vq = state.vqFrac * vbus;
+      const clipping = state.vqFrac > 0.5005;
+      const curPh = sinePhases(state.theta, vq, vbus);
+
+      let peakVab = 0;
+      for (let i = 0; i < 180; i++) {
+        const ph = sinePhases((i / 180) * TAU, vq, vbus).clamped;
+        peakVab = Math.max(peakVab, Math.abs(ph[0] - ph[1]));
+      }
+      const busUtilPct = (peakVab / vbus) * 100;
+
+      const p = getPalette();
+      const { ctx } = shell;
+      const { w, h } = shell.getSize();
+      ctxClear(ctx, w, h, p.bg);
+
+      const pad = 10;
+      const leftW = Math.max(245, Math.min(325, Math.floor(w * 0.40)));
+      const rightX = leftW + pad * 1.5;
+      const rightW = w - rightX - pad;
+
+      const lPanelW = leftW - pad * 0.5;
+      drawPanelFrame(ctx, pad, pad, lPanelW, h - pad * 2, 'PHASOR (Vq, theta_e) vs 0.50 Vbus CEILING', p);
+      const cx = pad + lPanelW / 2;
+      const cy = h * 0.49;
+      const rSvpwm = Math.min(lPanelW - 76, h - 128) * 0.47;
+      const scale = rSvpwm / INV_SQRT3;
+      const rSine = 0.5 * scale;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSvpwm, 0, TAU, false);
+      ctx.arc(cx, cy, rSine, 0, TAU, true);
+      ctx.fillStyle = clipping ? p.errFill : p.okFill;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = p.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - rSvpwm - 10, cy);
+      ctx.lineTo(cx + rSvpwm + 10, cy);
+      ctx.moveTo(cx, cy - rSvpwm - 10);
+      ctx.lineTo(cx, cy + rSvpwm + 10);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = p.ok;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSvpwm, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = clipping ? p.err : p.cyan;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSine, 0, TAU);
+      ctx.stroke();
+
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = p.ok;
+      ctx.fillText(`SVPWM 0.577 Vbus (${(INV_SQRT3 * vbus).toFixed(1)}V)`, cx, cy - rSvpwm - 12);
+      ctx.fillStyle = clipping ? p.err : p.cyan;
+      ctx.fillText(`SinePWM 0.50 Vbus (${(0.5 * vbus).toFixed(1)}V)`, cx, cy + rSvpwm + 16);
+
+      const rVec = state.vqFrac * scale;
+      const tipX = cx + rVec * Math.cos(state.theta);
+      const tipY = cy - rVec * Math.sin(state.theta);
+      drawArrow(ctx, cx, cy, tipX, tipY, clipping ? p.err : p.text, 2.6, 8);
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 4.5, 0, TAU);
+      ctx.fillStyle = clipping ? p.err : p.accent;
+      ctx.fill();
+
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = clipping ? p.err : p.ok;
+      ctx.fillText(
+        clipping ? 'SATURATED: Vq > 0.50 Vbus (CLIPPING)' : 'LINEAR SINEPWM (NO CLIPPING)',
+        cx,
+        h - 24
+      );
+
+      const topH = Math.floor((h - pad * 3) * 0.58);
+      drawPanelFrame(
+        ctx,
+        rightX,
+        pad,
+        rightW,
+        topH,
+        `PHASE-TO-GROUND VOLTAGES Va, Vb, Vc${state.compareSvpwm ? ' + DASHED SVPWM SADDLE' : ''}`,
+        p
+      );
+      const gx = rightX + 46;
+      const gy1 = pad + 28;
+      const gw = rightW - 58;
+      const gh1 = topH - 44;
+      const mapV1 = (volts) => gy1 + gh1 * (1 - clamp(volts / vbus, -0.15, 1.15));
+
+      if (clipping) {
+        ctx.fillStyle = p.errFill;
+        ctx.fillRect(gx, gy1, gw, 5);
+        ctx.fillRect(gx, gy1 + gh1 - 5, gw, 5);
+      }
+
+      [
+        { v: 0, lbl: '0 V', col: p.axis },
+        { v: 0.5 * vbus, lbl: `${(0.5 * vbus).toFixed(0)}V`, col: p.axis },
+        { v: vbus, lbl: `${vbus.toFixed(0)}V`, col: clipping ? p.err : p.axis },
+      ].forEach((r) => {
+        const y = mapV1(r.v);
+        ctx.strokeStyle = r.v === 0.5 * vbus ? p.axis : p.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(gx, y);
+        ctx.lineTo(gx + gw, y);
+        ctx.stroke();
+
+        ctx.fillStyle = r.col;
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(r.lbl, gx - 6, y);
+      });
+
+      const N = 180;
+      const phCols = [p.a, p.b, p.c];
+
+      if (state.compareSvpwm) {
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const th = (i / N) * TAU;
+          const x = gx + (i / N) * gw;
+          const y = mapV1(svpwmPhaseA(th, vq, vbus));
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (clipping) {
+        ctx.save();
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = p.a + '66';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const th = (i / N) * TAU;
+          const rawA = sinePhases(th, vq, vbus).raw[0];
+          const x = gx + (i / N) * gw;
+          const y = gy1 + gh1 * (1 - rawA / vbus);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let ph = 0; ph < 3; ph++) {
+        ctx.strokeStyle = phCols[ph];
+        ctx.lineWidth = ph === 0 ? 2.2 : 1.6;
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const th = (i / N) * TAU;
+          const val = sinePhases(th, vq, vbus).clamped[ph];
+          const x = gx + (i / N) * gw;
+          const y = mapV1(val);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      const curX = gx + (state.theta / TAU) * gw;
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(curX, gy1);
+      ctx.lineTo(curX, gy1 + gh1);
+      ctx.stroke();
+
+      const botY = pad * 2 + topH;
+      const botH = h - botY - pad;
+      drawPanelFrame(ctx, rightX, botY, rightW, botH, 'LINE-TO-LINE VOLTAGE Vab = Va - Vb (MAX 0.866 Vbus LINEAR)', p);
+      const gy2 = botY + 26;
+      const gh2 = botH - 44;
+      const mapV2 = (volts) => gy2 + gh2 * (0.5 - clamp(volts / vbus, -1.05, 1.05) * 0.46);
+
+      [-vbus, 0, vbus].forEach((val) => {
+        const y = mapV2(val);
+        ctx.strokeStyle = val === 0 ? p.axis : p.grid;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(gx, y);
@@ -773,62 +1271,43 @@
         ctx.font = '9px ui-monospace, monospace';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${lvl * 100}%`, gx - 5, y);
+        ctx.fillText(`${val > 0 ? '+' : ''}${val.toFixed(0)}V`, gx - 6, y);
       });
 
-      const N = 180;
-      const cols = [p.a, p.b, p.c];
-
-      // Optional SinePWM Phase A dashed reference (shows clipping above 100% Mod Index)
-      if (state.showSine) {
-        ctx.save();
-        ctx.setLineDash([4, 3]);
-        ctx.strokeStyle = p.cyan;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        for (let i = 0; i <= N; i++) {
-          const th = (i / N) * TAU;
-          const d = calcDuties(vMag * Math.cos(th), vMag * Math.sin(th)).sine[0];
-          const x = gx + (i / N) * gw;
-          const y = gy + gh * (1 - d);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // SVPWM 3-phase saddle curves
-      for (let ph = 0; ph < 3; ph++) {
-        ctx.strokeStyle = cols[ph];
-        ctx.lineWidth = ph === 0 ? 2 : 1.3;
-        ctx.beginPath();
-        for (let i = 0; i <= N; i++) {
-          const th = (i / N) * TAU;
-          const d = calcDuties(vMag * Math.cos(th), vMag * Math.sin(th)).sv[ph];
-          const x = gx + (i / N) * gw;
-          const y = gy + gh * (1 - d);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-
-      // Current angle cursor
-      const curX = gx + (state.theta / TAU) * gw;
-      ctx.strokeStyle = p.accent;
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = p.purple;
+      ctx.lineWidth = 2.1;
       ctx.beginPath();
-      ctx.moveTo(curX, gy);
-      ctx.lineTo(curX, gy + gh);
+      for (let i = 0; i <= N; i++) {
+        const th = (i / N) * TAU;
+        const cPh = sinePhases(th, vq, vbus).clamped;
+        const vab = cPh[0] - cPh[1];
+        const x = gx + (i / N) * gw;
+        const y = mapV2(vab);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
       ctx.stroke();
 
-      const clipping = state.modIndex > 1.001;
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(curX, gy2);
+      ctx.lineTo(curX, gy2 + gh2);
+      ctx.stroke();
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      [0, 90, 180, 270, 360].forEach((d) => {
+        ctx.fillText(`${d}`, gx + (d / 360) * gw, gy2 + gh2 + 10);
+      });
+
       shell.stats.innerHTML =
-        `<span>Sector: <strong>${ROMAN[sectorIdx]} (${VECS[sectorIdx].id} + ${VECS[nextIdx].id})</strong></span>` +
-        `<span>θe: <strong>${deg(state.theta).toFixed(1)}°</strong></span>` +
-        `<span>|V|/Vdc: <strong>${vMag.toFixed(3)}</strong></span>` +
-        `<span>SinePWM: <strong style="color:${clipping ? p.err : p.ok}">${clipping ? 'CLIPPING (>0.500)' : 'LINEAR'}</strong></span>`;
+        `<span>Vbus: <strong>${vbus.toFixed(0)} V</strong></span>` +
+        `<span>Vq: <strong style="color:${clipping ? p.err : p.text}">${vq.toFixed(2)} V</strong></span>` +
+        `<span>Va / Vb / Vc: <strong>${curPh.clamped[0].toFixed(1)} / ${curPh.clamped[1].toFixed(1)} / ${curPh.clamped[2].toFixed(1)} V</strong></span>` +
+        `<span>Line Peak Vab: <strong style="color:${p.purple}">${peakVab.toFixed(2)} V</strong></span>` +
+        `<span>Bus Utilization: <strong style="color:${clipping ? p.warn : p.ok}">${busUtilPct.toFixed(1)}%</strong></span>`;
     }
 
     lc = attachLifecycle(shell, render, () => state.playing);
@@ -7894,6 +8373,7 @@
 
   const REGISTRY = {
     svpwm: mountSvpwm,
+    sine_pwm: mountSinePwm,
     quadrature: mountQuadrature,
     lowside_adc: mountLowsideAdc,
     transforms: mountTransforms,

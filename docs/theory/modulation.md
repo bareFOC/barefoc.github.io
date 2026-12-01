@@ -40,6 +40,8 @@ let (duty_a, duty_b, duty_c) = svpwm(v_alpha, v_beta, v_bus);
 
 Sine PWM calculates sinusoidal phase voltages directly using the Inverse Clarke transform:
 
+<div class="bfoc-viz" data-viz="sine_pwm"></div>
+
 $$\begin{aligned}
 V_a &= V_q \sin(\theta_e) + \frac{V_{bus}}{2} \\
 V_b &= V_q \sin\left(\theta_e - \frac{2\pi}{3}\right) + \frac{V_{bus}}{2} \\

@@ -88,6 +88,6 @@ When `crc_enabled` is `true`, `Tmag5273` verifies CRC-8 (`0x07` polynomial, `0xF
 - **Builder & Reconfigure:** `.mag_tempco(...)`, `.gain_channel(...)`, `.mag_gain_config(...)`, `.mag_offset_1(...)`, `.mag_offset_2(...)`, and `reconfigure()` / `reconfigure_async()`.
 - **Live Setters:** `set_mag_tempco()` / `set_mag_tempco_async()` and `set_gain_offset()` / `set_gain_offset_async()`.
 - **Float Helpers:** `gain_config_from_factor(factor)` and `offset_config_from_mt(offset_mt, range_mt)`.
-- **Discovery:** `discovery::CANDIDATE_FREQUENCIES_HZ` probes `[100_000, 500_000, 1_000_000]` Hz.
+- **Discovery:** `discovery::CANDIDATE_FREQUENCIES_HZ` probes `[50_000, 100_000, 400_000, 1_000_000]` Hz.
 
 [Back to Sensors](/sensors/){: .btn .btn-docs } [Magnetic Encoders](/sensors/magnetic_sensors/){: .btn .btn-docs }
