@@ -71,8 +71,11 @@ Normalizing the outer position loop gain by the instantaneous transmission Jacob
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
 gear_ratio: 10.0
 
 [defaults]
@@ -101,11 +104,16 @@ Coordinates two motors driving a coupled 2-DOF pitch/roll wrist or spherical gim
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: two_2dof
+[kinematics wrist]
+type: 2dof
+motors: 0, 1
+sensors: 0, 1
+transmission: differential
 gear_ratio: 10.0
-sensor_map: 0, 1, 2, 3
+diff_matrix: 0.5, 0.5, 0.5, -0.5
 ```
+
+The `2dof` declaration derives `CouplingMask` bit `0x01` (motors `(0, 1)`) at build time; it can be changed at runtime by writing `0xE3` or issuing `KX <mask>`.
 
 **Rust (`barefoc-core`):**
 

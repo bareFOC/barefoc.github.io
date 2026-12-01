@@ -59,4 +59,4 @@ pub trait Transmission<const MOTORS: usize, const JOINTS: usize> {
 | [**Coupled Differential (`CoupledDifferential`)**](/kinematics/transmissions/differential/) | $2 \to 2$ | `Joint2DOF` | 2-DOF differential wrists and camera gimbals via 2x2 coupling matrices |
 | [**Analytical Linkages (`FourBarLinkage`, `EccentricCam`)**](/kinematics/transmissions/linkages/) | $1 \to 1$ | `Joint1DOF` | Exact closed-form Freudenstein 4-bar equation and eccentric cam geometry |
 | [**LUT & Dynamic (`LutTransmission<N>`, `DynamicTransmission`)**](/kinematics/transmissions/lut_dynamic/) | $1 \to 1$ / $2 \to 2$ | `Joint1DOF` / `Joint2DOF` | $\mathcal{O}(1)$ empirical interpolation and zero-heap runtime reconfiguration |
-| [**Multi-Axis Joints (`ActuatorAssembly<M, S>`)**](/kinematics/transmissions/multi_axis/) | $M \to J$ (up to 4) | `ActuatorAssembly` | Coordinated 4-axis topologies (`TopologyPreset`) and `sensor_map` routing |
+| [**Multi-Axis Joints (`ActuatorAssembly<M, S>`)**](/kinematics/transmissions/multi_axis/) | $M \to J$ (up to 4) | `ActuatorAssembly` | Named `1dof` / `2dof` joints, build-derived `CouplingMask` and `sensor_map` routing |

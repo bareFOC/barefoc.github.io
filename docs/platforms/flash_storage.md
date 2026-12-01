@@ -109,3 +109,20 @@ if let Err(e) = storage.load_config(&mut table) {
    When `save_config()` is called, the driver identifies the inactive slot (the one with the lower sequence number), erases its sector, writes the data payload, and then writes the 32-byte header with the incremented sequence counter and calculated CRC32.
 2. **Boot Recovery**:
    On reset, `load_config()` inspects both sectors. If power was cut while erasing or writing Sector 15, its CRC32 or magic header will fail validation. The driver automatically discards Sector 15 and loads valid parameters from Sector 14 without data loss.
+
+---
+
+## `barefoc.cfg` Persistence Defaults
+
+Initial factory values stored on first blank-flash boot are configured under `[defaults]` in `barefoc.cfg`:
+
+```ini
+[defaults]
+node_id: 1
+pole_pairs: 7
+voltage_limit: 12.0
+current_limit: 2.0
+velocity_limit: 50.0
+pid_velocity_p: 0.5
+pid_velocity_i: 1.0
+```

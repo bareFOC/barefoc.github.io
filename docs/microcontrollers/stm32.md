@@ -95,3 +95,20 @@ Provides access to the 96-bit unique factory electronic signature via `embassy_s
 - **`Stm32AdcPin<P, F>`**: Combines an ADC channel pin with a closure `F: FnMut(&mut P) -> u16` for sampling. Implements `read_raw()`, `read_millivolts(vref_mv)`, and calibrated VREFINT conversions.
 - **`Stm32AdcPinFixed`**: Provides fixed-reading / buffer-driven ADC reading implementing `AdcPin`, useful when values are refreshed via background DMA buffers or dual-injected conversions.
 - **VREFINT Calibration**: Implements `vrefint_to_millivolts(raw, vrefint_raw, vrefint_cal)` utilizing ST factory calibration words (such as STM32G4 / STM32H5 VREFINT calibration at 3.3V) for accurate voltage reference correction.
+
+---
+
+## `barefoc.cfg` Reference
+
+```ini
+[board]
+name: stm32-actuator
+mcu: stm32h503kbu6      # stm32h503kbu6 | stm32g431cbu6 | stm32f405rg
+vbus_adc_pin: PB1
+vbus_divider_scale: 4.7
+
+[gate_driver]
+type: generic_3pwm
+pwm_pin: PB5, PA9, PA8
+en_pin: PB1, PB0, PA7
+```

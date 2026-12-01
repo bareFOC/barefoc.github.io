@@ -129,11 +129,13 @@ pub trait BootloaderHandoff {
 enabled: true
 boot_window_ms: 250
 
-[communication uart1]
+[communication host_bus]
+protocol: uart
 bootloader: true
 tx_pin: PB6
 rx_pin: PB7
 bitrate: 250000
+# peripheral omitted: resolved from (mcu, protocol, tx_pin, rx_pin)
 ```
 
 **Rust (`barefoc-core`):**

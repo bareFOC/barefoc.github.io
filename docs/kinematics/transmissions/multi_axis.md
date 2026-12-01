@@ -13,35 +13,65 @@ For robotic platforms requiring coordinated multi-axis motion, dynamic different
 `ActuatorAssembly` supervises:
 - Inner high-frequency motor commutation loops (10 kHz - 25 kHz)
 - Decimated outer discrete-time joint position PID loops (e.g., 500 Hz - 1 kHz)
-- Runtime-reconfigurable kinematic topologies via `TopologyPreset`
+- Runtime-reconfigurable joint coupling via the `CouplingMask` register (`0xE3`)
 - Flexible sensor pool multiplexing (`sensor_map: [u8; M]`)
 - Global bus voltage monitoring (`vbus_voltage`) and auto-calibration sequencing
 
 ---
 
-## 1. Kinematic Topology Presets (`TopologyPreset`)
+## 1. Joint Declarations (`[kinematics <name>]`)
 
-Mechanisms can be reconfigured dynamically between standard multi-axis arrangements or custom configurations:
+Every joint is declared explicitly as a named `[kinematics <name>]` block in `barefoc.cfg`. A block is either `1dof` (one motor, one sensor) or `2dof` (two motors, two sensors); a single coupling bitmask replaces the former coarse preset enums.
 
-| Topology Preset | Value | Coupling Mask | Description |
-|---|:---:|:---:|---|
-| **`Four1Dof`** | `0` | `0x00` | 4 independent 1-DOF joint axes. Each motor drives a single dedicated joint. |
-| **`Two2Dof`** | `1` | `0x03` | 2 independent 2-DOF coupled differential joint pairs: motors `[0, 1]` drive differential gimbal 0 (Pitch/Roll), and motors `[2, 3]` drive differential gimbal 1 (Pitch/Roll). |
-| **`One1DofOne2Dof`** | `2` | `0x04` | 1 independent 1-DOF joint (motor 0) and 1 coupled 2-DOF differential joint pair (motors `[1, 2]`). |
-| **`Two1DofOne2Dof`** | `3` | `0x02` | 2 independent 1-DOF joints (motors 0 and 1) and 1 coupled 2-DOF differential joint pair (motors `[2, 3]`). |
-| **`Custom`** | `0xFF` | User-defined | Custom topology mapping driven by arbitrary coupling bitmasks. |
+**barefoc.cfg:**
+
+```ini
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
+gear_ratio: 10.0
+soft_limit_min_rad: -3.14159
+soft_limit_max_rad: 3.14159
+
+[kinematics j1]
+type: 1dof
+motor: 3
+sensor: 3
+transmission: linear_gear
+
+[kinematics wrist]
+type: 2dof
+motors: 1, 2
+sensors: 1, 2
+transmission: differential
+diff_matrix: 0.5, 0.5, 0.5, -0.5
+linkage_lengths: 1.0, 1.0, 1.0, 1.0
+```
+
+Validation at build time requires `type: 1dof | 2dof`, exactly two distinct motor indices for a `2dof` block, and no motor claimed by two blocks. Only the coupled pairs supported by `ActuatorAssembly` are accepted:
+
+| `CouplingMask` bit | Coupled motor pair | Description |
+|---|:---:|---|
+| `0x01` | `(0, 1)` | One 2-DOF differential joint on motors 0 and 1 |
+| `0x02` | `(2, 3)` | One 2-DOF differential joint on motors 2 and 3 |
+| `0x04` | `(1, 2)` | One 2-DOF differential joint on motors 1 and 2 (only when `0x01` / `0x02` do not claim motors 1 or 2) |
+
+Any motor not claimed by an active bit runs as an independent `1dof` joint. Non-adjacent pairs such as `(0, 3)` are rejected at compile time with a diagnostic. Register `0xE2` is reserved; `0xE3` (`CouplingMask`) is an R/W `u8` with default `0x00`.
+
+`bare-bsp` and `bareFOC/build.rs` derive and emit `KINEMATICS_JOINT_COUNT`, `KINEMATICS_COUPLING_MASK`, `KINEMATICS_SENSOR_MAP`, and a per-joint `KINEMATICS_JOINTS` descriptor array (instance name, DOF, motors, sensors, transmission, gear ratio, `diff_matrix`, `linkage_lengths`, soft limits). The firmware seeds these at boot when NVM flash is blank; runtime writes update only the live `CouplingMask` register.
 
 ---
 
 ## 2. Dynamic Sensor Channel Routing (`TopologyConfig`)
 
-Joint feedback sensors (encoders, resolvers, optical sensors) often differ in physical bus addresses or connector pinouts from motor inverter channels. The `TopologyConfig` descriptor maps sensor channel indices from the global sensor pool to motor/joint indices:
+Joint feedback sensors (encoders, resolvers, optical sensors) often differ in physical bus addresses or connector pinouts from motor inverter channels. The 5-byte `TopologyConfig` descriptor stores the sensor channel map and the active coupling mask:
 
 ```rust
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TopologyConfig {
-    pub preset: TopologyPreset,
     pub sensor_map: [u8; 4],     // sensor_map[motor_index] = sensor_pool_channel
     pub coupling_mask: u8,
 }
@@ -50,32 +80,47 @@ pub struct TopologyConfig {
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: two_2dof
-sensor_map: 2, 0, 1, 3
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 2
+
+[kinematics j1]
+type: 1dof
+motor: 1
+sensor: 0
+
+[kinematics wrist]
+type: 2dof
+motors: 2, 3
+sensors: 1, 3
+transmission: differential
 ```
 
 **Rust (`barefoc-core`):**
 
 ```rust,no_run
-use barefoc_core::kinematics::assembly::{ActuatorAssembly, TopologyPreset};
+use barefoc_core::kinematics::assembly::ActuatorAssembly;
 
 let mut assembly = ActuatorAssembly::<4, 4>::new();
 
-// Set active topology to Two2Dof (2x 2-DOF differential gimbals)
-assembly.set_topology(TopologyPreset::Two2Dof);
+// Couple motors (2, 3) as one 2-DOF wrist (bit 0x02)
+assembly.set_coupling_mask(0x02);
+assert_eq!(assembly.coupling_mask(), 0x02);
 
 // Route sensor channel 2 to motor axis 0, and sensor channel 0 to motor axis 1
 assembly.set_sensor_mapping(0, 2);
 assembly.set_sensor_mapping(1, 0);
 
 // Configure outer position loop setpoints (in radians)
-assembly.set_joint_target(0, 1.5708); // Gimbal 0 pitch setpoint
-assembly.set_joint_target(1, 0.7854); // Gimbal 0 roll setpoint
+assembly.set_joint_target(2, 1.5708); // Wrist pitch setpoint
+assembly.set_joint_target(3, 0.7854); // Wrist roll setpoint
 
 // Run synchronous step across all motors, sensors, and kinematics loops
 assembly.step_all(&mut motors, &mut sensors, &clock);
 ```
+
+`KX <mask>` in ASCII Commander and `servo.assembly.config.coupling_mask` over Fibre update the same register as MultiBus `0xE3`; master controllers use `FishyServoNode::set_coupling_mask(mask)` / `coupling_mask()`.
 
 ---
 

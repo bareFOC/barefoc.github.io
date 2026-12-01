@@ -33,10 +33,12 @@ description: Custom STM32G4 BLDC Driver
 mcu: stm32g431cbu6
 status_leds: PC6
 
-[communication fdcan1]
+[communication host_bus]
+protocol: fdcan
 tx_pin: PB9
 rx_pin: PB8
 bitrate: 1000000
+# peripheral omitted: resolved to FDCANx; set `peripheral: FDCAN1` to override
 
 [safety]
 max_voltage: 24.0
@@ -55,7 +57,7 @@ spi_bus: SPI3
 
 [sensor motor]
 type: mt6701
-bus: spi1
+bus: SPI1
 cs_pin: !PA4
 ```
 

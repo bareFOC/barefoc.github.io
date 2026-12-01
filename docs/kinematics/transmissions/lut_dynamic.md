@@ -53,8 +53,11 @@ pub enum DynamicTransmission<const LUT_N: usize> {
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: lut
 gear_ratio: 10.0
 ```
 
@@ -85,8 +88,11 @@ Drives tendon-routed or calibrated non-linear mechanisms from an empirically mea
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
+[kinematics tendon]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: lut
 ```
 
 **Rust (`barefoc-core`):**

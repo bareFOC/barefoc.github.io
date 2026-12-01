@@ -20,7 +20,7 @@ Bootloader and flashing workflow using **BareBoot**, BareFOC's single-slot hands
 |---|---|---|---|
 | `[board]` | Yes | Yes | MCU target, clock, and `[board] initial_pins` safe boot states |
 | `[memory]` | Optional | Optional | Flash/RAM/bootloader/app/NVM boundaries (auto-derived from `mcu` when omitted) |
-| `[communication <name>]` | Yes | Yes | Bootloader-facing transport (`bootloader: true`, pins, bitrate/address) |
+| `[communication <name>]` | Yes | Yes | Bootloader-facing transport; arbitrary `<name>`, **mandatory `protocol`** (`i2c`\|`i3c`\|`uart`\|`spi`\|`can`\|`fdcan`\|`usb`\|`rtt`), `bootloader: true`, pins, bitrate/address; `peripheral` auto-resolved from `(mcu, protocol, pins)` with optional `peripheral:` override; both `bareboot.cfg` (`parse_bareboot_cfg`) and `barefoc.cfg` reject a missing `protocol` |
 | `[bootloader]` | Yes | Yes | Boot window (`boot_window_ms`), NVM preservation, status LED, mailbox |
 | `[gate_driver]` / `[sensor]` / `[defaults]` | No | Yes | Motor control hardware; `bareConfig` auto-derives `initial_pins` from `[gate_driver]` |
 

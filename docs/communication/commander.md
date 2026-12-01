@@ -44,13 +44,12 @@ Commands can be invoked directly (e.g. `KT 0 1.57`) or prefixed with `K` under a
 K[SubCommand] [JointIndex] [Value]\n
 ```
 
-### A. Topology & Sensor Routing Subcommands
+### A. Coupling & Sensor Routing Subcommands
 
 | Command | Arguments | Purpose | Example | Description |
 |---|---|---|---|---|
-| `KM` | `<mode>` | Topology preset mode | `KM 1` | Sets topology preset: `0`=Four1Dof, `1`=Two2Dof, `2`=One1DofOne2Dof, `3`=Two1DofOne2Dof, `255`=Custom. Bare `KM` queries active mode. |
+| `KX` | `<mask>` | 2-DOF coupling bitmask (`0xE3`) | `KX 0x03` | Sets the `CouplingMask` register: `0x01` couples motors `(0, 1)`, `0x02` couples motors `(2, 3)`, `0x04` couples motors `(1, 2)`; `0x00` makes all motors independent `1dof` joints. Values are validated/clamped to `0x07`, and conflicting `0x04` with `0x01` or `0x02` is rejected. Bare `KX` queries the active mask. |
 | `KS` | `<mot>:<ch>` / `<mot>` | Sensor routing map | `KS 0:2` | Assigns sensor channel 2 to motor axis 0. `KS 0` queries motor 0 routing; bare `KS` prints all 4 sensor mappings. |
-| `KX` | `<mask>` | 2-DOF coupling bitmask | `KX 3` | Sets bitmask indicating coupled differential joint pairs (e.g. `0x03` couples axes [0, 1] and [2, 3]). |
 
 ---
 
@@ -115,14 +114,19 @@ flowchart TD
 **barefoc.cfg:**
 
 ```ini
-[communication uart1]
+[communication host_bus]
+protocol: uart
 tx_pin: PB6
 rx_pin: PB7
 bitrate: 250000
+# peripheral omitted: resolved from (mcu, protocol, tx_pin, rx_pin)
 
-[kinematics]
-topology: two_2dof
-sensor_map: 0, 1, 2, 3
+[kinematics wrist]
+type: 2dof
+motors: 0, 1
+sensors: 0, 1
+transmission: differential
+diff_matrix: 0.5, 0.5, 0.5, -0.5
 ```
 
 **Rust (`barefoc-core`):**
@@ -137,8 +141,8 @@ let mut cmd4 = Commander4Axis::new_with_clock(&clock);
 // 1. Command motor B to 10 rad/s velocity
 cmd4.run("B T 10.0\n");
 
-// 2. Set kinematics topology to Two2Dof (2x 2-DOF differential gimbals)
-cmd4.run("K KM 1\n");
+// 2. Couple motors (0, 1) and (2, 3) as two 2-DOF differential joints
+cmd4.run("K KX 0x03\n");
 
 // 3. Route sensor pool channel 3 to motor axis 2
 cmd4.run("K KS 2:3\n");
@@ -158,21 +162,22 @@ Output formatting across both motor and kinematics commands can be adjusted via 
 
 - **`Nothing`**: Completely silent execution (zero byte overhead).
 - **`Minimal`**: Returns only raw numeric values (ideal for embedded microcontrollers and lightweight parsers).
-- **`UserFriendly`**: Returns descriptive labels and engineering units (e.g., `Kinematics| Mode: Two2Dof, J0 target: 1.570 rad`).
-- **`MachineReadable`**: Formatted key-value pairs (`K:KM=1`, `K:KT0=1.570`) for host plotting tools and telemetry loggers.
+- **`UserFriendly`**: Returns descriptive labels and engineering units (e.g., `Kinematics| CouplingMask: 0x03, J0 target: 1.570 rad`).
+- **`MachineReadable`**: Formatted key-value pairs (`K:KX=3`, `K:KT0=1.570`) for host plotting tools and telemetry loggers.
 
 ---
 
 ## 5. Smart Servo Console Interface (`SmartServoCommander`)
 
-For actuators configured with the unified `ControlTable`, `barefoc-commander` provides `SmartServoCommander`. It parses high-level servo operations, multi-motor setpoints, kinematics presets, tuning gains, and bootloader triggers over ASCII streams.
+For actuators configured with the unified `ControlTable`, `barefoc-commander` provides `SmartServoCommander`. It parses high-level servo operations, multi-motor setpoints, joint coupling, tuning gains, and bootloader triggers over ASCII streams.
 
 **barefoc.cfg:**
 
-Declare a `[communication uart*]` port (optionally with `bootloader: true` for BareBoot hand-off):
+Declare a `[communication <name>]` UART port with `protocol: uart` (optionally with `bootloader: true` for BareBoot hand-off); `<name>` is arbitrary and `peripheral` is auto-resolved from pins:
 
 ```ini
-[communication uart1]
+[communication host_bus]
+protocol: uart
 bootloader: true
 tx_pin: PB6
 rx_pin: PB7
@@ -199,7 +204,7 @@ commander.process(&mut uart_stream, &mut table);
 | `JOINT <idx> NAME [str]` | Joint name query / set | `JOINT 0 NAME wrist_pitch` | Queries or updates joint name (up to 15 characters) |
 | `M<id> C <mode>` | Operating mode switch | `M0 C 2` | Switches motor 0 to Position mode (0–7) |
 | `M<id> T <val>` | Target setpoint | `M0 T 3.14` | Sets goal position / velocity setpoint |
-| `K M <preset>` | Topology preset | `K M 0` | Sets kinematics preset (`0`=4x1DOF, `1`=2x2DOF) |
+| `K X <mask>` | Coupling mask | `K X 0x03` | Writes `CouplingMask` (`0xE3`): `0x01`=(0,1), `0x02`=(2,3), `0x04`=(1,2) |
 | `K T <joint> <val>` | Kinematic joint target | `K T 0 1.57` | Commands outer joint position |
 | `P <gain>` | Position loop gain | `P 25.0` | Writes to `PositionPGain` register (`0x34`) |
 | `V <gain>` | Velocity loop gain | `V 0.5` | Writes to `VelocityPGain` register (`0x40`) |

@@ -59,21 +59,25 @@ name: microspora-stm32g4
 description: MicroSpora BLDC FOC Motor Driver (STM32G431CBU6 + DRV8316 + MT6701)
 mcu: stm32g431cbu6
 status_leds: PC6
-vbus_adc_peripheral: ADC1
+# vbus_adc_peripheral omitted: resolved to ADC1 on stm32g431 from vbus_adc_pin PB11; set `vbus_adc_peripheral` to override
 vbus_adc_pin: PB11
 vbus_divider_scale: 11.0
 
-[communication fdcan1]
+[communication host_bus]
+protocol: fdcan
 tx_pin: PB9
 rx_pin: PB8
 can_enable_pin: PC13
 bitrate: 1000000
+# peripheral omitted: resolved to FDCANx; set `peripheral: FDCAN1` to override
 
-[communication spi1]
+[communication sensor_bus]
+protocol: spi
 role: master
 sck_pin: PA5
 miso_pin: PA6
 mosi_pin: PA7
+# peripheral omitted: resolved to SPIx; set `peripheral: SPI1` to override
 
 [safety]
 max_voltage: 24.0
@@ -96,7 +100,7 @@ spi_miso_pin: PB4
 
 [sensor motor]
 type: mt6701
-bus: spi1
+bus: sensor_bus
 cs_pin: !PA4
 ```
 

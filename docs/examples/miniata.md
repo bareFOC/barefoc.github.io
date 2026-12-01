@@ -97,11 +97,13 @@ description: Miniata Ultra-Compact Integrated FOC Actuator (STM32H503KB)
 mcu: stm32h503kbu6
 status_leds: PC14, PB8
 
-[communication uart1]
+[communication host_bus]
+protocol: uart
 bootloader: true
 tx_pin: PB6
 rx_pin: PB7
 bitrate: 250000
+# peripheral omitted: resolved from (mcu, protocol, tx_pin, rx_pin); set `peripheral: USART1` to override
 
 [safety]
 max_voltage: 12.6

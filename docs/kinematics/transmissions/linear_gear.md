@@ -19,8 +19,11 @@ Models planetary gearboxes, harmonic drives, belt pulleys, and lead screws ($1 \
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
 gear_ratio: 50.0
 ```
 
@@ -59,8 +62,11 @@ Maps joint angle targets to a single motor through `LinearGear` using only the m
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
 gear_ratio: 10.0
 ```
 

@@ -146,12 +146,14 @@ BareFOC integrates high-speed hardware current protection directly into the 1 kH
 **barefoc.cfg:**
 
 ```ini
-[communication i3c2]
+[communication host_bus]
+protocol: i3c
 bootloader: true
 scl_pin: PB3
 sda_pin: PB4
 bitrate: 1000000
 address: 0x40
+# peripheral omitted: resolved to I3Cx; set `peripheral: I3C2` to override
 
 [safety]
 max_voltage: 6.0

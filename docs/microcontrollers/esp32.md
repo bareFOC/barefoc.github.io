@@ -40,3 +40,18 @@ Directly drives the ESP32 PCNT (Pulse Counter) unit:
 ## 4. Hardware Silicon Identifier (`Esp32Uid`)
 
 Retrieves the 48-bit factory base MAC address from eFuse, implementing `barefoc::traits::HardwareUid` with zero-allocation canonical hex formatting and trailing zero padding to 12 bytes.
+
+---
+
+## `barefoc.cfg` Reference
+
+```ini
+[board]
+name: esp32-actuator
+mcu: esp32s3             # esp32 | esp32s3 | esp32c3 | esp32c6
+
+[gate_driver]
+type: generic_3pwm
+pwm_pin: GPIO4, GPIO5, GPIO6
+en_pin: GPIO7
+```

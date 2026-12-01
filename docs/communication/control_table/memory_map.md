@@ -94,8 +94,8 @@ Driven by [`AnySensor`](/sensors/any_sensor/), the sensor type code dynamically 
 |:---:|---|---|:---:|:---:|:---:|---|
 | `0xE0` | *(reserved)* | `u8` | – | – | – | Reserved (legacy `OperatingMode` moved to `0x12D`) |
 | `0xE1` | `SecondaryId` | `u8` | R/W | `0xFD` | – | Secondary / group broadcast address |
-| `0xE2` | `TopologyPreset` | `u8` | R/W | `0` (4x 1-DOF) | – | Kinematics topology configuration mode |
-| `0xE3` | `CouplingMask` | `u8` | R/W | `0x00` | – | Differential joint coupling bitmask |
+| `0xE2` | *(reserved)* | `u8` | – | – | – | Reserved (legacy topology register removed) |
+| `0xE3` | `CouplingMask` | `u8` | R/W | `0x00` | – | 2-DOF coupling: bit `0x01` = motors `(0,1)`, `0x02` = motors `(2,3)`, `0x04` = motors `(1,2)` |
 | `0xE4` | `HomingOffset` | `f32` | R/W | `0.0` | rad | Zero reference mechanical offset |
 | `0xE8` | `CurrentLimit` | `f32` | R/W | `1.5` | A | Maximum continuous phase current |
 | `0xEC` | `AccelerationLimit` | `f32` | R/W | `50.0` | $\text{rad/s}^2$ | Maximum profile trajectory acceleration |
@@ -225,9 +225,29 @@ All board and joint names are stored as fixed 15-byte slices. When setting names
 [defaults]
 node_id: 1
 
-[kinematics]
-topology: four_1dof
-sensor_map: 0, 1, 2, 3
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
+
+[kinematics j1]
+type: 1dof
+motor: 1
+sensor: 1
+transmission: linear_gear
+
+[kinematics j2]
+type: 1dof
+motor: 2
+sensor: 2
+transmission: linear_gear
+
+[kinematics j3]
+type: 1dof
+motor: 3
+sensor: 3
+transmission: linear_gear
 ```
 
 **Rust (`barefoc-core`):**

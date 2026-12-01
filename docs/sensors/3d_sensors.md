@@ -43,14 +43,16 @@ For single-axis rotary shafts (on-axis or side-shaft), select the active coordin
 **`barefoc.cfg`:**
 
 ```ini
-[communication i2c1]
+[communication sensor_bus]
+protocol: i2c
 role: master
 scl_pin: PB6
 sda_pin: PB7
+# peripheral omitted: resolved to I2Cx; set `peripheral: I2C1` to override
 
 [sensor rotor]
 type: tmag5273
-bus: i2c1
+bus: sensor_bus
 motor: 0
 ```
 

@@ -103,9 +103,12 @@ $$\theta_{\text{continuous}} = 2\pi \cdot \text{rev} + \theta_k$$
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
-sensor_map: 0, 1, 2, 3
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
+gear_ratio: 1.0
 ```
 
 **Rust (`barefoc-core`):**

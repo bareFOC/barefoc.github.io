@@ -52,7 +52,7 @@ two-byte **big-endian** address.
 
 | Module | Responsibility |
 |---|---|
-| `registers` | `u16` register offsets, `error_flags`, `SensorStatus`, instruction constants, `OperatingMode` / `TopologyPreset` |
+| `registers` | `u16` register offsets, `error_flags`, `SensorStatus`, instruction constants, `OperatingMode` |
 | `multibus` | `RegisterId`, `ALIGNED_OFFSETS`, `reg_offset`, and `SimpleFocClient<T>` for 4-byte-aligned SimpleFOC MultiBus profiles |
 | `transport` | `Transport` trait, `TransportError<E>`, `I2cTransport<I>`, `StreamTransport<R, W>` |
 | `client` | `ControlTableClient<T>` typed read/write and bounds validation |
@@ -74,7 +74,7 @@ allocates. `unsafe_code` is forbidden by workspace lint inheritance.
 | `0x00` | `REG_MODEL_NUMBER` | `u16` | Fingerprinting |
 | `0x02` | `REG_FIRMWARE_VERSION` | `u8` | Fingerprinting |
 | `0x04` | `REG_HARDWARE_UID` | `[u8; 12]` | 96-bit silicon UID fingerprinting |
-| `0xE2` | `REG_TOPOLOGY_PRESET` | `u8` | `FishyServoNode::set_topology_mode` |
+| `0xE3` | `REG_COUPLING_MASK` | `u8` | `FishyServoNode::set_coupling_mask(mask)` / `coupling_mask()` (`0x01`=(0,1), `0x02`=(2,3), `0x04`=(1,2)); `0xE2` reserved |
 | `0x123` | `REG_SAVE_CONFIG_CMD` | `u8` | NVM commit trigger (`0x55`) |
 | `0x12C` | `REG_TORQUE_ENABLE` / `REG_COMMAND_BLOCK` | `u8` / 16 B | Emergency broadcast disarm (write `0`); start of 16-byte `CommandBlock` |
 | `0x12D` | `REG_OPERATING_MODE` | `u8` | `BldcFocNode::set_operating_mode` (Position = `2`) |
@@ -104,9 +104,10 @@ unchanged. The capability mask at `0x1F8` does not overlap the 15-byte
 `BoardName` field, so a full-length board name cannot corrupt hardware
 detection.
 
-`TopologyPreset` discriminants are preserved verbatim from firmware:
-`Independent4x1Dof = 0`, `Differential2x2Dof = 1`, `Hybrid1Dof2Dof = 2`,
-`Hybrid2x1Dof2Dof = 3`, `Custom = 0xFF`. `OperatingMode` variants likewise:
+`CouplingMask` bits are preserved verbatim from firmware:
+`0x01` couples motors `(0, 1)`, `0x02` couples motors `(2, 3)`, and `0x04`
+couples motors `(1, 2)` as 2-DOF joints; uncoupled motors run as independent
+1-DOF joints. `OperatingMode` variants are:
 `Torque = 0`, `Velocity = 1`, `Position = 2`, `MultiTurnPosition = 3`,
 `CurrentBasedPosition = 4`, `OpenLoopVoltage = 5`, `OpenLoopVelocity = 6`,
 `OpenLoopAngle = 7`.
@@ -192,10 +193,11 @@ Joint 0 targets `REG_GOAL_POSITION` (`0x130`). Joints 1..3 use slots 1..3 of
 registers.
 
 ```rust
-use barefoc_master::{FishyServoNode, TopologyPreset};
+use barefoc_master::FishyServoNode;
 
 let mut servo = FishyServoNode::new(0x40, i2c_transport);
-servo.set_topology_mode(TopologyPreset::Independent4x1Dof)?;
+servo.set_coupling_mask(0x01)?; // couple motors (0, 1) as one 2-DOF joint
+let mask = servo.coupling_mask()?;
 servo.set_joint_target(0, 1.5708)?;
 servo.set_joint_target(2, -0.75)?;
 let position = servo.present_position()?;

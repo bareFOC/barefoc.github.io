@@ -78,18 +78,28 @@ flowchart TD
 
 ## Configuring Host & Peripheral Buses in `barefoc.cfg`
 
-Declare `[communication <name>]` sections for host links (`uart1`, `i2c1`, `i3c2`, `fdcan1`) and internal sensor/driver buses (`spi1`, `i2c2`). Marking `bootloader: true` designates the port for BareBoot hand-off and auto-infers `[bootloader] enabled = true`:
+Declare `[communication <name>]` sections for host links and internal sensor/driver buses. `<name>` is a free-form, semantic identifier (for example `host_bus`, `sensor_bus`, `enc_bus`, `debug_uart`); **nothing is inferred from the section name**, and peripheral-named headers such as `[communication uart1]`, `[communication i2c1]`, `[communication i3c2]`, `[communication fdcan1]`, or `[communication spi1]` are not special-cased.
+
+**`protocol` is mandatory** on every `[communication <name>]` block: `i2c` | `i3c` | `uart` | `spi` | `can` | `fdcan` | `usb` | `rtt`. A missing `protocol` is a validation error; `protocol` is never inferred from `<name>`. `bitrate` is required for async `uart`, `can`, and `fdcan`. `role` is `target` (default), `master`, or `both`. `[sensor <name>]` `bus:` and `[gate_driver]` references resolve against the user-defined `<name>` key (or a real hardware peripheral); `bus` is strictly validated.
+
+The hardware peripheral instance is **resolved automatically** from `(board.mcu, protocol, pins)` by a pin-AF set-intersection solver (`peripheral` need not be written). `i2c`/`i3c` use `scl_pin`+`sda_pin`; `uart` uses `tx_pin`+`rx_pin`; `spi` uses `sck_pin`+`miso_pin`+`mosi_pin`; `can`/`fdcan` use `tx_pin`+`rx_pin`. Optional `peripheral: <INST>` overrides when pins are multiplexed or ambiguous. Unknown pins (no match) and ambiguous pins (>1 candidate) are validation errors directing you to set `peripheral:`. See [Config Reference](/config_reference/#communication-buses-communication-name).
+
+Marking `bootloader: true` designates the port for BareBoot hand-off and auto-infers `[bootloader] enabled = true`. `bare-bsp` emits `CommIrqs` interrupt bindings **dynamically** for whichever peripheral resolves (e.g. `I2C2`, `I3C2`, `USART2`, `FDCAN1`), not a hardcoded `FDCAN1`/`I2C1`/`USART1` list.
 
 ```ini
-[communication uart1]
+[communication host_bus]
+protocol: uart
 bootloader: true
 tx_pin: PB6
 rx_pin: PB7
 bitrate: 250000
+# peripheral omitted: resolved from (mcu, protocol, tx_pin, rx_pin)
 
-[communication fdcan1]
+[communication host_can]
+protocol: fdcan
 tx_pin: PB9
 rx_pin: PB8
 can_enable_pin: PC13
 bitrate: 1000000
+# peripheral omitted: resolved to FDCANx; set `peripheral: FDCAN1` to override
 ```

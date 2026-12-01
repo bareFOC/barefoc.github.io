@@ -86,18 +86,39 @@ graph TD
 | **`EccentricCam`** | `Transmission<1, 1>` | `Joint1DOF`, `DualLoop1DOF` (`Actuator1DOF`), `ActuatorAssembly` | Eccentric cam / rocker followers |
 | **`LutTransmission<N>`** | `Transmission<1, 1>` | `Joint1DOF`, `DualLoop1DOF` (`Actuator1DOF`), `ActuatorAssembly` | Tendon/cable drives & empirically calibrated curves |
 | **`CoupledDifferential`** | `Transmission<2, 2>` | `Joint2DOF`, `DualLoop2DOF` (`Actuator2DOF`), `ActuatorAssembly` | 2-DOF gimbals & differential pitch/roll wrists |
-| **`DynamicTransmission<LUT_N>`** | `Transmission<1, 1>` & `Transmission<2, 2>` | All 1-DOF, 2-DOF, and `ActuatorAssembly` presets | Runtime-reconfigurable multi-axis joints |
+| **`DynamicTransmission<LUT_N>`** | `Transmission<1, 1>` & `Transmission<2, 2>` | All 1-DOF, 2-DOF, and `ActuatorAssembly` joints | Runtime-reconfigurable multi-axis joints |
 
 ---
 
 ## Configuration
 
-Configure gear ratio or multi-axis linkage topology in `[kinematics]`, or use `barefoc_core::kinematics::{Joint1DOF, Joint2DOF, Actuator1DOF, Actuator2DOF, ActuatorAssembly, MultiTurnAccumulator}` directly for single-loop joints, dual-loop cascade controllers, and non-linear transmissions:
+Declare each joint as a named `[kinematics <name>]` block in `barefoc.cfg` with `type: 1dof` or `type: 2dof`; the build derives `KINEMATICS_COUPLING_MASK`, `KINEMATICS_SENSOR_MAP`, and `KINEMATICS_JOINTS` from these declarations. At runtime the coupling is exposed by the `CouplingMask` register (`0xE3`). Alternatively, use `barefoc_core::kinematics::{Joint1DOF, Joint2DOF, Actuator1DOF, Actuator2DOF, ActuatorAssembly, MultiTurnAccumulator}` directly for single-loop joints, dual-loop cascade controllers, and non-linear transmissions:
 
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
-sensor_map: 0, 1, 2, 3
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
+gear_ratio: 1.0
+soft_limit_min_rad: -3.14159
+soft_limit_max_rad: 3.14159
+
+[kinematics j1]
+type: 1dof
+motor: 1
+sensor: 1
+transmission: linear_gear
+gear_ratio: 1.0
+
+[kinematics wrist]
+type: 2dof
+motors: 2, 3
+sensors: 2, 3
+transmission: differential
+diff_matrix: 0.5, 0.5, 0.5, -0.5
 ```
+
+The supported 2-DOF motor pairs are `(0, 1)`, `(2, 3)`, and `(1, 2)`, mapped to `CouplingMask` bits `0x01`, `0x02`, and `0x04` respectively. Uncoupled motors run as independent 1-DOF joints. See [Multi-Axis Joints](/kinematics/transmissions/multi_axis/) for the full derivation rules.

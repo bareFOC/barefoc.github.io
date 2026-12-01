@@ -37,8 +37,11 @@ max_current: 2.0
 voltage_limit: 1.5
 velocity_limit: 1.0
 
-[kinematics]
-topology: four_1dof
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
 ```
 
 **Rust (`barefoc-core`):**
@@ -76,8 +79,11 @@ When an operator or host script positions the mechanism manually (or commands jo
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
 gear_ratio: 10.0
 ```
 
@@ -99,13 +105,13 @@ inter.process_command("calib min", current_motor_angle)?;
 
 ## 3. Calibration Persistence (`FlashCalibrationData`)
 
-Calibration results, kinematic parameters, and multi-axis topology routing are packed into a 64-byte quadword-aligned binary header (`FlashCalibrationData`). For the underlying power-loss-resilient flash driver and sector layout, see [Flash Configuration Persistence](/platforms/flash_storage/).
+Calibration results, kinematic parameters, and the multi-axis sensor routing / coupling mask are packed into a 64-byte quadword-aligned binary header (`FlashCalibrationData`). For the underlying power-loss-resilient flash driver and sector layout, see [Flash Configuration Persistence](/platforms/flash_storage/).
 
 ```rust
 #[repr(C, align(64))]
 pub struct FlashCalibrationData {
     pub magic: u32,               // Magic signature: 0x4246_4F43 ("BFOC")
-    pub version: u16,             // Format version (1)
+    pub version: u16,             // Format version (2)
     pub flags: u16,               // Feature flags
     pub gear_ratio: f32,          // Nominal gear ratio
     pub zero_offset: f32,         // Rotor zero offset (rad)
@@ -116,8 +122,8 @@ pub struct FlashCalibrationData {
     pub lut_mot_min: f32,         // LUT range minimum motor angle (rad)
     pub lut_mot_max: f32,         // LUT range maximum motor angle (rad)
     pub lut_points: u16,          // Number of points in LUT table
-    pub topology: TopologyConfig, // Multi-axis topology preset and sensor routing
-    pub reserved: [u8; 12],       // Quadword alignment padding
+    pub topology: TopologyConfig, // 5-byte sensor routing map + coupling mask
+    pub reserved: [u8; 13],       // Quadword alignment padding
     pub checksum: u32,            // IEEE 802.3 CRC32 checksum over preceding 60 bytes
 }
 ```
@@ -136,9 +142,9 @@ pub struct FlashCalibrationData {
 | `0x18` – `0x1F` | `joint_min`, `joint_max` | `f32`, `f32` | Calibrated mechanical travel limits (rad) |
 | `0x20` – `0x27` | `lut_mot_min`, `lut_mot_max` | `f32`, `f32` | Non-linear LUT input range bounds |
 | `0x28` – `0x29` | `lut_points` | `u16` | Number of discretized interpolation samples |
-| `0x2A` – `0x2F` | `topology` | `TopologyConfig` | Topology preset (`u8`), sensor routing map (`[u8; 4]`), coupling mask (`u8`) |
-| `0x30` – `0x3B` | `reserved` | `[u8; 12]` | Reserved padding for 64-byte alignment |
-| `0x3C` – `0x3F` | `checksum` | `u32` | IEEE 802.3 CRC32 data integrity checksum over `0x00..0x3C` |
+| `0x2A` – `0x2E` | `topology` | `TopologyConfig` | 5-byte sensor routing map (`[u8; 4]`) and coupling mask (`u8`) |
+| `0x2F` – `0x3B` | `reserved` | `[u8; 13]` | Reserved padding for 64-byte alignment |
+| `0x3C` – `0x3F` | `checksum` | `u32` | IEEE 802.3 CRC32 data integrity checksum over `0x00..=0x3B` |
 
 ### CRC32 Verification & Serialization APIs
 
@@ -147,8 +153,11 @@ Data integrity is protected with the standard IEEE 802.3 CRC32 polynomial (`0xED
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
 gear_ratio: 42.0
 ```
 
@@ -168,6 +177,6 @@ let block: [u8; 64] = data.serialize_to_block();
 let restored = FlashCalibrationData::deserialize_from_block(&block)
     .expect("Flash calibration valid and CRC32 verified");
 
-// Apply restored topology and kinematics directly to the actuator assembly
+// Apply restored sensor routing, coupling mask, and kinematics directly to the assembly
 assembly.load_from_flash(&restored);
 ```

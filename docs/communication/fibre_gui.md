@@ -31,14 +31,14 @@ flowchart TD
 
 ## 2. 4-Axis Kinematics Schema (`BAREFOC_4AXIS_KINEMATICS_JSON`)
 
-Upon initial handshake, the host GUI requests **Endpoint 0**. `barefoc-fibre` returns the compressed JSON schema `BAREFOC_4AXIS_KINEMATICS_JSON`, defining 58 structured endpoints covering system supply voltage, topology presets, motor commutation telemetry, outer joint position controllers, and on-device auto-calibration.
+Upon initial handshake, the host GUI requests **Endpoint 0**. `barefoc-fibre` returns the compressed JSON schema `BAREFOC_4AXIS_KINEMATICS_JSON`, defining 58 structured endpoints covering system supply voltage, the 2-DOF joint coupling mask, motor commutation telemetry, outer joint position controllers, and on-device auto-calibration.
 
 ### Schema Hierarchy & Endpoint Map (58 Endpoints):
 
 ```json
 [
   {"name": "vbus_voltage", "id": 1, "type": "float", "access": "r"},
-  {"name": "topology_mode", "id": 2, "type": "uint32", "access": "rw"},
+  {"name": "coupling_mask", "id": 2, "type": "uint8", "access": "rw"},
   {
     "name": "axis0",
     "type": "object",
@@ -81,7 +81,7 @@ Upon initial handshake, the host GUI requests **Endpoint 0**. `barefoc-fibre` re
 
 | Endpoint Range | Category | Parameters & Access | Description |
 |:---:|---|---|---|
-| `1` – `2` | **System Global** | `vbus_voltage` (RO float)<br/>`topology_mode` (RW uint32) | DC bus voltage and active kinematic topology preset (`0`=Four1Dof, `1`=Two2Dof, `2`=One1DofOne2Dof, `3`=Two1DofOne2Dof) |
+| `1` – `2` | **System Global** | `vbus_voltage` (RO float)<br/>`coupling_mask` (RW uint8) | DC bus voltage and active `CouplingMask` (`0xE3`, default `0x00`): `0x01`=(0,1), `0x02`=(2,3), `0x04`=(1,2) |
 | `3` – `7` | **Axis 0 (Motor)** | `target` (RW), `current` (RO), `shaft_angle` (RO), `shaft_velocity` (RO), `sensor_channel` (RW) | Inner motor commutation telemetry, velocity/torque command, and assigned sensor channel |
 | `8` – `12` | **Axis 1 (Motor)** | `target` (RW), `current` (RO), `shaft_angle` (RO), `shaft_velocity` (RO), `sensor_channel` (RW) | Inner motor axis 1 telemetry and sensor mapping |
 | `13` – `17` | **Axis 2 (Motor)** | `target` (RW), `current` (RO), `shaft_angle` (RO), `shaft_velocity` (RO), `sensor_channel` (RW) | Inner motor axis 2 telemetry and sensor mapping |
@@ -107,7 +107,7 @@ Each endpoint is registered with zero-allocation accessors:
 ```rust
 // Global System
 Endpoint::readonly_f32(1, |a| a.vbus_voltage),
-Endpoint::readwrite_u32(2, |a| a.topology_mode, |a, v| a.topology_mode = v),
+Endpoint::readwrite_u8(2, |a| a.coupling_mask(), |a, v| a.set_coupling_mask(v)),
 
 // Axis 0
 Endpoint::readwrite_f32(3, |a| a.axes[0].target, |a, v| a.axes[0].target = v),
@@ -140,12 +140,16 @@ Endpoint::readonly_u32(58, |a| a.calib.flash_status),
 **barefoc.cfg:**
 
 ```ini
-[communication usb]
+[communication host_usb]
+protocol: usb
 role: device
 
-[kinematics]
-topology: four_1dof
-sensor_map: 0, 1, 2, 3
+[kinematics wrist]
+type: 2dof
+motors: 0, 1
+sensors: 0, 1
+transmission: differential
+diff_matrix: 0.5, 0.5, 0.5, -0.5
 ```
 
 **Rust (`barefoc-core`):**
@@ -181,6 +185,7 @@ For actuators using the unified 512-byte `ControlTable`, `barefoc-fibre::servo` 
 This schema exposes:
 - **`eeprom` Object**: `node_id`, `operating_mode`, `current_limit`, `velocity_limit`, `position_p`, `velocity_p`, `current_p`.
 - **`ram` Object**: `torque_enable`, `goal_position`, `goal_velocity`, `goal_current`, `present_position`, `present_velocity`, `present_current`, `present_voltage`, `present_temp`, `hardware_error_status`.
+- **Assembly Configuration**: `servo.assembly.config.coupling_mask` (u8, R/W) mirrors `REG_COUPLING_MASK` (`0xE3`) and accepts the same bitmask as Commander `KX` (`0x01`=(0,1), `0x02`=(2,3), `0x04`=(1,2)).
 - **RPC Functions**:
   - `save_configuration()`: Commits active EEPROM settings to on-chip Flash storage.
   - `reboot_bootloader()`: Hands off execution to the BareBoot bootloader for over-the-air firmware update.
@@ -188,10 +193,12 @@ This schema exposes:
 **barefoc.cfg:**
 
 ```ini
-[communication uart1]
+[communication host_bus]
+protocol: uart
 tx_pin: PA9
 rx_pin: PA10
 bitrate: 115200
+# peripheral omitted: resolved from (mcu, protocol, tx_pin, rx_pin)
 ```
 
 **Rust (`barefoc-core`):**

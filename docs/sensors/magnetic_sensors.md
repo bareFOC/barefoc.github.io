@@ -86,15 +86,17 @@ The MT6701 is an optimal sensor for high-performance BLDC servos due to its low 
 **barefoc.cfg:**
 
 ```ini
-[communication spi1]
+[communication sensor_bus]
+protocol: spi
 role: master
 sck_pin: PA5
 miso_pin: PA6
 mosi_pin: PA7
+# peripheral omitted: resolved to SPIx; set `peripheral: SPI1` to override
 
 [sensor motor]
 type: mt6701
-bus: spi1
+bus: sensor_bus
 cs_pin: !PA4
 ```
 
@@ -122,15 +124,17 @@ The AS5047P includes DAEC (Dynamic Angle Error Compensation) which internally ca
 **barefoc.cfg:**
 
 ```ini
-[communication spi1]
+[communication sensor_bus]
+protocol: spi
 role: master
 sck_pin: PA5
 miso_pin: PA6
 mosi_pin: PA7
+# peripheral omitted: resolved to SPIx; set `peripheral: SPI1` to override
 
 [sensor motor]
 type: as5047p
-bus: spi1
+bus: sensor_bus
 cs_pin: !PA4
 ```
 
@@ -154,14 +158,16 @@ let shaft_angle = sensor.get_mechanical_angle();
 **barefoc.cfg:**
 
 ```ini
-[communication i2c1]
+[communication sensor_bus]
+protocol: i2c
 role: master
 sda_pin: PB7
 scl_pin: PB6
+# peripheral omitted: resolved to I2Cx; set `peripheral: I2C1` to override
 
 [sensor motor]
 type: as5600
-bus: i2c1
+bus: sensor_bus
 i2c_addr: 0x36
 ```
 

@@ -75,11 +75,13 @@ Administrative trigger commanding the actuator to disarm PWM and reset into Kata
 **barefoc.cfg:**
 
 ```ini
-[communication fdcan1]
+[communication host_bus]
+protocol: fdcan
 tx_pin: PB9
 rx_pin: PB8
 can_enable_pin: PC13
 bitrate: 1000000
+# peripheral omitted: resolved to FDCANx from (mcu, protocol, tx_pin, rx_pin); set `peripheral: FDCAN1` to override
 ```
 
 **Rust (`barefoc-core`):**

@@ -16,7 +16,7 @@ The FishyServo board (`examples/fishyservo/barefoc.cfg`) is the canonical BareFO
 
 ```mermaid
 flowchart TD
-    Host["Host Controller / USB-I2C"] -->|"I2C2 @ 0x40 (PB3/PB4)"| Stm32["STM32H503KBU6 (Arm Cortex-M33 @ 250 MHz)"]
+    Host["Host Controller / USB-I2C"] -->|"I3C2 @ 0x40 (PB3/PB4)"| Stm32["STM32H503KBU6 (Arm Cortex-M33 @ 250 MHz)"]
     Console["Serial Terminal / RTT"] <-->|"USART1 / Segger RTT"| Stm32
     
     subgraph stm32_peripherals ["On-Chip Peripherals"]
@@ -41,7 +41,7 @@ flowchart TD
 | **MCU** | STM32H503KBU6 | UFQFPN-32 | Arm Cortex-M33 @ up to 250 MHz, 128 KB Flash, 32 KB SRAM |
 | **Bridge Drivers** | 2 × TI DRV8411ARTE | IN/IN Timer Channels | 4 full H-bridge channels, up to 1.5 A peak per bridge |
 | **Angle Sensor** | TI TMAG5273 | `PB6` (SCL) / `PB7` (SDA) | 3D Hall-effect sensor on dedicated internal `I2C1` |
-| **Host Bus** | MultiBus Target | `PB3` (SCL) / `PB4` (SDA) | I2C target at address `0x40` on `I2C2` |
+| **Host Bus** | MultiBus Target | `PB3` (SCL) / `PB4` (SDA) | I3C target at address `0x40` on `I3C2` |
 | **Current Sense** | Low-Side Current Mirrors | `PA2`, `PA3`, `PA4`, `PA5` | $A_{IPROPI} = 200\ \mu\text{A/A}$ into 1 k$\Omega$ shunt ($0.2\text{ V/A}$) via ADC1 |
 | **Bus Voltage** | Resistor Divider | `PB1` (VSENS) | 12-bit ADC1 bus voltage telemetry |
 | **Debug & CLI** | USART1 / RTT | `PA11` (RX) / `PA12` (TX) | 115200 baud ASCII Commander & telemetry |
@@ -51,16 +51,14 @@ flowchart TD
 
 ## Key Firmware Capabilities
 
-### 1. Multi-Topology Kinematics (`ActuatorAssembly`)
+### 1. 1-DOF / 2-DOF Joint Kinematics (`ActuatorAssembly`)
 
-The firmware instantiates BareFOC's `ActuatorAssembly<4, 4>` to map joint targets into motor setpoints at 1 kHz with outer-loop decimation:
+The firmware instantiates BareFOC's `ActuatorAssembly<4, 4>` to map joint targets into motor setpoints at 1 kHz with outer-loop decimation. Every joint is declared in `barefoc.cfg` as a named `[kinematics <name>]` block of `type: 1dof` (one motor, one sensor) or `type: 2dof` (two motors, two sensors); the stock manifest declares four independent `1dof` joints:
 
-- **`Four1Dof`**: 4 independent 1-DOF joints (default).
-- **`Differential2Dof`**: 2-DOF differential transmission coupling (e.g. wrist pitch/yaw).
-- **`Parallel2Dof`**: 2-DOF parallel linkage coupling.
-- **`QuadCoordinated`**: Synchronized 4-wheel drive or Cartesian coordination.
+- **`[kinematics j0]` .. `[kinematics j3]`**: four independent 1-DOF joints, each with its own transmission, gear ratio, and soft limits.
+- **Optional 2-DOF joints**: declare `type: 2dof`, `motors: a, b`, `sensors: a, b`, `transmission: differential`, and `diff_matrix` to couple a motor pair (supported pairs: `(0, 1)`, `(2, 3)`, `(1, 2)`).
 
-Topology presets can be switched at runtime without resetting via MultiBus register `0x78` (`REG_TOPOLOGY_MODE`) or Commander command `KM <mode>`.
+`bare-bsp` derives `KINEMATICS_COUPLING_MASK`, `KINEMATICS_SENSOR_MAP`, and `KINEMATICS_JOINTS` at build time. The live coupling can be changed at runtime without resetting through MultiBus register `0xE3` (`CouplingMask`) or Commander command `KX <mask>` (`0x01` = motors `(0, 1)`, `0x02` = motors `(2, 3)`, `0x04` = motors `(1, 2)`). Register `0xE2` is reserved.
 
 ### 2. TMAG5273 Zero-Config Auto-Discovery
 
@@ -76,7 +74,7 @@ Supported Control Table registers include:
 
 - `0x00`..`0x07`: Model identifier (`0x0201`), firmware version, node ID, baud rates.
 - `0x24`: `TORQUE_ENABLE` (1 = active drive, 0 = safe Hi-Z coast).
-- `0x78`: `REG_TOPOLOGY_MODE` runtime preset selector.
+- `0xE3`: `CouplingMask` runtime 2-DOF joint selector (`u8`, default `0x00`); `0xE2` is reserved.
 - `0x80`..`0x8F`: Goal joint positions and velocities.
 - `0x98`..`0xAF`: Real-time measured joint positions, velocities, and currents.
 - `0xDC`: `REG_SAVE_CONFIG` (write `0x01` to trigger `H5FlashStorage` ping-pong write).
@@ -104,21 +102,25 @@ name: fishyservo-stm32h5
 description: FishyServo Quad H-Bridge Multi-Topology Servo (STM32H503KB)
 mcu: stm32h503kbu6
 status_leds: !PA1, PA0
-vbus_adc_peripheral: ADC1
+# vbus_adc_peripheral omitted: resolved to ADC1 on stm32h503 from vbus_adc_pin PB1; set `vbus_adc_peripheral: ADC1` to override
 vbus_adc_pin: PB1
 vbus_divider_scale: 4.703704
 
-[communication i3c2]
+[communication host_bus]
+protocol: i3c
 bootloader: true
 scl_pin: PB3
 sda_pin: PB4
 bitrate: 1000000
 address: 0x40
+# peripheral omitted: resolved to I3C2; set `peripheral: I3C2` to override
 
-[communication i2c1]
+[communication sensor_bus]
+protocol: i2c
 role: master
 scl_pin: PB6
 sda_pin: PB7
+# peripheral omitted: resolved to I2C1; set `peripheral: I2C1` to override
 
 [safety]
 max_voltage: 6.0
@@ -138,9 +140,25 @@ pid_velocity_d: 0.0
 pid_angle_d: 0.1
 lpf_velocity_tf: 0.02
 
-[kinematics]
-topology: four_1dof
-sensor_map: 0, 1, 2, 3
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+
+[kinematics j1]
+type: 1dof
+motor: 1
+sensor: 1
+
+[kinematics j2]
+type: 1dof
+motor: 2
+sensor: 2
+
+[kinematics j3]
+type: 1dof
+motor: 3
+sensor: 3
 
 [gate_driver]
 type: drv8411a
@@ -152,17 +170,17 @@ ripropi_ohms: 1000.0
 
 [sensor s0]
 type: tmag5273
-bus: i2c1
+bus: sensor_bus
 motor: 0
 
 [sensor s1]
 type: tmag5273
-bus: i2c1
+bus: sensor_bus
 motor: 1
 
 [sensor s2]
 type: tmag5273
-bus: i2c1
+bus: sensor_bus
 motor: 2
 ```
 
@@ -220,18 +238,18 @@ D <rad/s>     # Target velocity or angle for Motor D
 KT <j> <rad>  # Set Joint target angle (e.g. KT 0 1.5708)
 KA <j>        # Read Joint measured angle (rad)
 KV <j>        # Read Joint measured velocity (rad/s)
-KM <mode>     # Set topology preset (0=Four1Dof, 1=Diff2Dof, 2=Parallel2Dof, 3=QuadCoord)
+KX <mask>     # Set 2-DOF coupling mask (0x01=(0,1), 0x02=(2,3), 0x04=(1,2))
 ```
 
 ---
 
 ## Runtime Kinematics & Config Commissioning (Flash-Once Workflow)
 
-FishyServo separates fixed PCB hardware pinouts (`barefoc.cfg`, auto-deriving `memory.x` in `build.rs` from `board.mcu` and `bootloader`) from per-joint robot kinematics (`TopologyPreset`, `sensor_map`, `DynamicTransmission` variant, `CoupledDifferential` matrix, `LinearGear` ratio/backlash, `FourBarLinkage` lengths, `LutTransmission` table, joint zero offsets, and outer joint PIDs).
+FishyServo separates fixed PCB hardware pinouts (`barefoc.cfg`, auto-deriving `memory.x` in `build.rs` from `board.mcu` and `bootloader`) from per-joint robot kinematics (named `1dof` / `2dof` joint declarations, build-derived `KINEMATICS_COUPLING_MASK` / `KINEMATICS_SENSOR_MAP`, runtime `CouplingMask`, `DynamicTransmission` variant, `CoupledDifferential` matrix, `LinearGear` ratio/backlash, `FourBarLinkage` lengths, `LutTransmission` table, joint zero offsets, and outer joint PIDs).
 
-### Non-Volatile Persistence (`H5FlashStorage` v2)
+### Non-Volatile Persistence (`H5FlashStorage` v3)
 
-`H5FlashStorage` (`FLASH_SCHEMA_VERSION = 2`) stores a 320-byte ping-pong record (32-byte header + 96-byte `ControlTable` EEPROM + 192-byte `KinematicsFlashConfig`) protected by IEEE 802.3 CRC32 across Bank 2 Sectors 14 & 15 (`0x0801_C000..0x0802_0000`). On `SaveConfig` (`0x55` written to `REG_SAVE_CONFIG` at `0x230`), both motor settings and active kinematics are committed atomically and restored on every cold boot.
+`H5FlashStorage` (`FLASH_SCHEMA_VERSION = 3`) stores a ping-pong record (32-byte header + 96-byte `ControlTable` EEPROM + `KinematicsFlashConfig` holding `coupling_mask` and `sensor_map`) protected by IEEE 802.3 CRC32 across Bank 2 Sectors 14 & 15 (`0x0801_C000..0x0802_0000`). On `SaveConfig` (`0x55` written to `REG_SAVE_CONFIG` at `0x230`), both motor settings and active joint coupling are committed atomically and restored on every cold boot. The barefoc-core `TopologyConfig` uses the matching 5-byte layout with `FLASH_VERSION = 2`.
 
 ### Host Config Commissioning (`configure_fishyservo_i3c.py`)
 
@@ -241,11 +259,11 @@ Boards can be flashed once with `fishyservo_stm32h5_i3c.bin` and commissioned ov
 # 1. Scan I3C bus via RSTDAA + ENTDAA
 python3 FishyServo/test-scripts/configure_fishyservo_i3c.py --scan
 
-# 2. Read current kinematics, topology, sensor_map, and PIDs
+# 2. Read current kinematics, coupling mask, sensor_map, and PIDs
 python3 FishyServo/test-scripts/configure_fishyservo_i3c.py --addr 0x40 --show
 
 # 3. Commission from a TOML profile and persist to Bank 2 Sectors 14 & 15
 python3 FishyServo/test-scripts/configure_fishyservo_i3c.py --addr 0x40 --config servo_profile.toml --save --show
 ```
 
-Supported `.cfg` sections include `[identity]` (`node_id`), `[kinematics]` (`topology`, `sensor_map`, `transmission`, `gear_ratio`, `backlash_delta`, `joint_offset_alpha`, `joint_offset_beta`, `outer_downsample`), `[kinematics.differential]` (`matrix`), `[kinematics.linkage]` (`l1..l4`), `[kinematics.lut]` (`mot_min`, `mot_max`, `table`), `[kinematics.outer_pid_alpha]`, `[kinematics.outer_pid_beta]`, and `[defaults]` / `[motor]`.
+Supported `.cfg` sections include `[identity]` (`node_id`), named `[kinematics <name>]` blocks (`type: 1dof | 2dof`, `motor` / `motors`, `sensor` / `sensors`, `transmission`, `gear_ratio`, `diff_matrix`, `linkage_lengths`, `soft_limit_min_rad`, `soft_limit_max_rad`, `backlash_delta`, `joint_offset_alpha`, `joint_offset_beta`, `outer_downsample`), `[defaults]` / `[motor]`, plus runtime writes to `CouplingMask` (`0xE3`) and the joint identity registers.

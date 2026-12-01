@@ -193,12 +193,14 @@ The `Resources<'r>` associated type is the concrete `ActuatorBus` value. Pass a
 **barefoc.cfg (downstream actuator node):**
 
 ```ini
-[communication i3c2]
+[communication host_bus]
+protocol: i3c
 bootloader: true
 scl_pin: PB3
 sda_pin: PB4
 bitrate: 1000000
 address: 0x40
+# peripheral omitted: resolved to I3Cx; set `peripheral: I3C2` to override
 
 [defaults]
 node_id: 64

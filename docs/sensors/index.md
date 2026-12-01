@@ -45,7 +45,7 @@ When using the declarative `barefoc` runner, declare one or more `[sensor <name>
 ```ini
 [sensor motor]
 type: mt6701_ssi      # mt6701_ssi | mt6701 | tmag5273 | as5048 | as5600
-bus: SPI2             # SPI/I2C peripheral name
+bus: SPI2             # `[communication <name>]` key OR a real hardware peripheral (SPI2); strictly validated
 clk_pin: PA12         # Optional when bus pins are defined in [communication <bus>]
 data_pin: PA15
 cs_pin: !PA11         # Active-low chip select
@@ -56,12 +56,14 @@ bus: SPI2
 cs_pin: !PC15         # Shares SPI2 with [sensor motor] using a distinct CS pin
 ```
 
+**Strict `bus` validation**: `[sensor <name>]` `bus:` must name either the exact `<name>` key of a declared `[communication <name>]` block or a real hardware peripheral identifier for the target MCU (e.g. `SPI1`..`SPI4`, `I2C1`..`I2C4`, `I3C1`/`I3C2`, `SPI2`, `I2C2`). A referenced `[communication <name>]` must have `role: master` or `role: both` and resolve a peripheral. Unknown strings / typos are rejected before codegen; no `peripherals::<TYPO>` is emitted.
+
 For I2C-chained sensors (such as multiple TMAG5273 axes), specify `bus`, `addresses`, and `supported`:
 
 ```ini
 [sensor joints]
 type: tmag5273
-bus: i2c2
+bus: I2C2
 addresses: 0x35, 0x22, 0x23, 0x24
 supported: mt6701_ssi, tmag5273
 ```

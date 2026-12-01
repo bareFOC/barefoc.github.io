@@ -80,10 +80,12 @@ pwm_pin: PA8, PA9, PA10
 type: mt6701_ssi
 bus: SPI1
 
-[communication i2c1]
+[communication host_bus]
+protocol: i2c
 scl_pin: PB6
 sda_pin: PB7
 address: 0x40
+# peripheral omitted: resolved to I2Cx; set `peripheral: I2C1` to override
 ```
 
 **Rust (`barefoc-core`):**

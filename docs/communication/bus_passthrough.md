@@ -175,17 +175,19 @@ stateDiagram-v2
 
 ## 6. Host and device setup
 
-Declare the downstream bus (`i2c1`) and upstream host link (`uart1` / USB) in `barefoc.cfg` on the passthrough bridge board, or bind `barefoc_passthrough` to your `embedded_io` USB/USART stream and `embedded_hal::i2c::I2c` master directly in custom flight-controller firmware.
+Declare the downstream bus and upstream host link in `barefoc.cfg` on the passthrough bridge board, or bind `barefoc_passthrough` to your `embedded_io` USB/USART stream and `embedded_hal::i2c::I2c` master directly in custom flight-controller firmware. `[communication <name>]` names are semantic; `protocol` is mandatory and `peripheral` is auto-resolved from pins.
 
 **barefoc.cfg:**
 
 ```ini
-[communication uart1]
+[communication host_link]
+protocol: uart
 tx_pin: PA9
 rx_pin: PA10
 bitrate: 115200
 
-[communication i2c1]
+[communication downstream_bus]
+protocol: i2c
 role: master
 scl_pin: PB6
 sda_pin: PB7

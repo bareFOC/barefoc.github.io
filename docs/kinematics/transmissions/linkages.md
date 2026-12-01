@@ -45,8 +45,12 @@ Drives closed-form planar 4-bar linkages or `EccentricCam` mechanisms from the r
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: four_1dof
+[kinematics linkage]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: four_bar
+linkage_lengths: 0.100, 0.030, 0.090, 0.050
 ```
 
 **Rust (`barefoc-core`):**

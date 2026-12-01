@@ -41,9 +41,13 @@ flowchart LR
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: two_2dof
+[kinematics wrist]
+type: 2dof
+motors: 0, 1
+sensors: 0, 1
+transmission: differential
 gear_ratio: 10.0
+diff_matrix: 0.5, 0.5, 0.5, -0.5
 ```
 
 **Rust (`barefoc-core`):**
@@ -70,8 +74,11 @@ Coordinates two motors through `CoupledDifferential` for 2-axis camera gimbals o
 **barefoc.cfg:**
 
 ```ini
-[kinematics]
-topology: two_2dof
+[kinematics gimbal]
+type: 2dof
+motors: 0, 1
+sensors: 0, 1
+transmission: differential
 gear_ratio: 2.0
 ```
 

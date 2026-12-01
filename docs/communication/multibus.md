@@ -21,7 +21,7 @@ flowchart TD
     BUS["I2C / SPI Address Bus (e.g., Slave 0x30)"] --> DISP["Multibus RegMap Dispatcher"]
     DISP -->|"Register 0x70 == 0"| M0["Motor Axis 0 (Window 0x00..0x6C)<br/>PID gains, target, angle, vel"]
     DISP -->|"Register 0x70 == 1"| M1["Motor Axis 1 (Window 0x00..0x6C)<br/>PID gains, target, angle, vel"]
-    M0 --> KIN["Global Kinematics (0x71..0xB4)<br/>Topology, Transmissions, Calib"]
+    M0 --> KIN["Global Kinematics (0x71..0xB4)<br/>Coupling Mask, Transmissions, Calib"]
     M1 --> KIN
 ```
 
@@ -29,7 +29,7 @@ flowchart TD
 
 - **Motor Window (`0x00..=0x6C`)**: Routes dynamically to the currently selected motor (`ctx.motors[ctx.selected]`). Commands written to target (`0x01`), velocity limits (`0x52`), or PID gains (`0x30..0x4B`) apply exclusively to the selected axis. Register `0x64` (`REG_SAVE_CONFIG`) triggers non-volatile parameter persistence across soft and hard resets when commanded (e.g. `0x55`).
 - **Motor Selector (`0x70`)**: R/W register (`MotorSelect`). Writing an index $0 \le \text{idx} < N$ switches the active motor. Out-of-bounds selector writes are rejected, leaving `selected` intact while the register bank self-clears to 0.
-- **Board & Kinematics Window (`0x71..=0xB4`)**: Global system parameters, multi-axis kinematics, analytical linkage lengths, empirical LUT tables, and calibration state machines route to global context (`ctx.motors[0]`). Register `0x78` (`REG_TOPOLOGY_MODE`) enables dynamic switching between multi-axis joint configurations.
+- **Board & Kinematics Window (`0x71..=0xB4`)**: Global system parameters, multi-axis kinematics, analytical linkage lengths, empirical LUT tables, and calibration state machines route to global context (`ctx.motors[0]`). Runtime 2-DOF joint coupling is exposed through `CouplingMask` (`0xE3`, u8 R/W, default `0x00`) in the Control Table window; `0xE2` is reserved and `0x78` is no longer defined.
 
 ### State Structure:
 
@@ -57,8 +57,9 @@ The control table exposes the complete runtime configuration surface for SimpleF
 | `0x70` | `MotorSelect` | `u8` | R/W | Active motor index ($0 \le \text{idx} < N$) for windowed registers `0x00..0x6C` |
 | `0x71` | `NumMotors` | `u8` | RO | Total number of motor axes ($N$) attached to this bus node |
 | `0x72` | `SysTime` | `u32` | RO | Microcontroller uptime in milliseconds |
-| `0x78` | `TopologyMode` | `u8` | R/W | Active topology preset (`0`=Four1Dof, `1`=Two2Dof, `2`=One1DofOne2Dof, `3`=Two1DofOne2Dof, `0xFF`=Custom) |
 | `0x7F` | `MotorAddress` | `u8` | R/W | Bus device hardware address (e.g., 7-bit I2C address) |
+
+`CouplingMask` (`0xE3`) is registered in `multi_motor_profile` with a validation hook: bits `0x01` = motors `(0, 1)`, `0x02` = motors `(2, 3)`, `0x04` = motors `(1, 2)`. Writes are masked to `0x07`; a conflicting `0x04` while `0x01` or `0x02` is set is rejected. Host controllers can also use `KX <mask>` over ASCII Commander or `servo.assembly.config.coupling_mask` over Fibre.
 
 ---
 
@@ -153,13 +154,18 @@ Writing calibration tables of 65 to 257 points individually would incur severe b
 **barefoc.cfg:**
 
 ```ini
-[communication i2c1]
+[communication host_bus]
+protocol: i2c
 scl_pin: PB6
 sda_pin: PB7
 address: 0x40
 
-[kinematics]
-topology: four_1dof
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
+gear_ratio: 1.0
 ```
 
 **Rust (`barefoc-core`):**
@@ -244,7 +250,8 @@ sequenceDiagram
 **barefoc.cfg:**
 
 ```ini
-[communication i2c1]
+[communication host_bus]
+protocol: i2c
 scl_pin: PB6
 sda_pin: PB7
 address: 0x40
@@ -279,7 +286,8 @@ In multi-joint robotics (such as coupled differential wrists or multi-DOF manipu
 **barefoc.cfg:**
 
 ```ini
-[communication uart1]
+[communication host_bus]
+protocol: uart
 tx_pin: PB6
 rx_pin: PB7
 bitrate: 1000000
@@ -312,14 +320,35 @@ When a `SYNC_WRITE` (`0x83`) frame arrives on the bus, `parse_sync_write_setpoin
 **barefoc.cfg:**
 
 ```ini
-[communication uart1]
+[communication host_bus]
+protocol: uart
 tx_pin: PB6
 rx_pin: PB7
 bitrate: 1000000
 
-[kinematics]
-topology: four_1dof
-sensor_map: 0, 1, 2, 3
+[kinematics j0]
+type: 1dof
+motor: 0
+sensor: 0
+transmission: linear_gear
+
+[kinematics j1]
+type: 1dof
+motor: 1
+sensor: 1
+transmission: linear_gear
+
+[kinematics j2]
+type: 1dof
+motor: 2
+sensor: 2
+transmission: linear_gear
+
+[kinematics j3]
+type: 1dof
+motor: 3
+sensor: 3
+transmission: linear_gear
 ```
 
 **Rust (`barefoc-core`):**
@@ -355,7 +384,7 @@ When an external host controller issues command `0x55` to register `0x123` (`Sav
 
 `simplefoc_profile` and `multi_motor_profile` place every `RegisterId` on a strict 4-byte-aligned, non-overlapping `u16` byte offset via `RegisterId::aligned_offset()` / `barefoc_multibus::reg_offset(id)` inside a 640-byte `RegMap` (`160` max entries). Profile builders assert on `RegMap::add_register` so overlapping or out-of-capacity descriptors never drop silently.
 
-- **Safety & Calibration Registers Exposed**: `MinPositionLimit` (`0x57`), `MaxPositionLimit` (`0x58`), `StallTimeoutMs` (`0x59`), `HardwareErrorStatus` (`0x5A`, RO), `PresentBusVoltage` (`0x5B`, RO), `PresentTemperature` (`0x5C`, RO), `CalibCommand` (`0xB0`), `REG_SAVE_CONFIG`, and `REG_TOPOLOGY_MODE`.
+- **Safety & Calibration Registers Exposed**: `MinPositionLimit` (`0x57`), `MaxPositionLimit` (`0x58`), `StallTimeoutMs` (`0x59`), `HardwareErrorStatus` (`0x5A`, RO), `PresentBusVoltage` (`0x5B`, RO), `PresentTemperature` (`0x5C`, RO), `CalibCommand` (`0xB0`), `REG_SAVE_CONFIG`, and `REG_COUPLING_MASK` (`0xE3`).
 - **Runtime Sensor & Bus Registers Exposed**: `SensorBusFreqHz` (`0xB5`, `u32` R/W), `SensorRange` (`0xB6`, `u8` R/W), `SensorAveraging` (`0xB7`, `u8` R/W), `SensorCrcEnable` (`0xB8`, `u8` R/W), and `SensorFaultStatus` (`0xB9`, `u8` RO), persisted across power cycles in `ControlTable` EEPROM (`0x54..0x5A`) via `SaveConfig`.
 
 ---
@@ -390,7 +419,8 @@ To flash one servo on a populated bus without disturbing sibling servos, `flash_
 **barefoc.cfg:**
 
 ```ini
-[communication i3c2]
+[communication host_bus]
+protocol: i3c
 bootloader: true
 scl_pin: PB3
 sda_pin: PB4

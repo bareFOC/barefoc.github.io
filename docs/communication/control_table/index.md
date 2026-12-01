@@ -46,7 +46,7 @@ flowchart TD
 
     subgraph RAM ["Volatile RAM Area (0xE0..0x1FF, 288 Bytes)"]
         direction TB
-        MODE["Operating Configuration (0xE0..0xE3)<br/>Reserved (0xE0) • SecondaryId • TopologyPreset • CouplingMask"]
+        MODE["Operating Configuration (0xE0..0xE3)<br/>Reserved (0xE0) • SecondaryId • Reserved (0xE2) • CouplingMask (0xE3)"]
         LIMITS["Safety Ceilings & Calibration (0xE4..0x10B)<br/>HomingOffset • CurrentLimit • VelocityLimit • VoltageLimit • TempLimit"]
         GAINS["Control Loop Gains (0x10C..0x11F)<br/>Position PID • Velocity PID"]
         CTRL["Execution Controls (0x120..0x12B)<br/>LedStatus • StatusReturnLevel • RebootCmd • SaveConfigCmd • ProfileVelocity • ProfileAcceleration"]

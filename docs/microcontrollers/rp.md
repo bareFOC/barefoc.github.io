@@ -22,3 +22,26 @@ permalink: /microcontrollers/rp/
 - **Hardware Unique ID (`Rp2350Uid`, `Rp2040Uid`)**: Reads 64-bit OTP UID (`0x4013_0000`) on RP2350 and QSPI Flash RUID (`0x4B`) on RP2040.
 - **BareBoot Handoff (`RpBootTarget`, `enter_bareboot`)**: Writes `REQUEST_BOOTLOADER` to the SRAM mailbox and triggers `SCB::AIRCR` `SYSRESETREQ`.
 - **No-FPU Optimization**: RP2040 targets automatically enable `barefoc-core/fast-trig-lut` (65-entry quarter-wave LUT with linear interpolation).
+
+---
+
+## `barefoc.cfg` Reference
+
+```ini
+[board]
+name: rp2350-actuator
+mcu: rp2350a             # rp2040 | rp2350a
+
+[communication host_bus]
+protocol: uart
+bootloader: true
+tx_pin: GP0
+rx_pin: GP1
+bitrate: 250000
+# peripheral omitted: resolved to UART0 on rp2350 from GP0/GP1; set `peripheral: UART0` to override
+
+[gate_driver]
+type: generic_3pwm
+pwm_pin: GP2, GP4, GP6
+en_pin: GP8
+```
