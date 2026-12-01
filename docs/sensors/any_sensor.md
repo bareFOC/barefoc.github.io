@@ -68,21 +68,19 @@ pub enum AnySensor<
 
 ---
 
-## 2. Sensor Type Selection Matrix
+## 2. Runtime Sensor Selection Matrix (`SensorType` + `UniversalSensor`)
 
-The `ControlTable` register `REG_MOTORx_SENSOR_TYPE` (`0x13` relative to motor base) maps numerical IDs (`0..7`) to sensor configurations:
+`barefoc-registers` defines `SensorType` (`0=None`, `1=Tmag5273`, `2=Mt6701`, `3=As5048a`, `4=As5047p`, `5=As5600`, `6=GenericSsi`) persisted per slot in EEPROM (`REG_SENSOR0_TYPE..REG_SENSOR3_TYPE` at `0x73/0x93/0xB3/0xD3` and `REG_SENSOR0_BUS_ADDR..REG_SENSOR3_BUS_ADDR` at `0x44..0x47`). `UniversalSensor::build_from_control_table(slot, &table, i2c, spi)` instantiates the selected sensor on the board's compile-time I2C/SPI bus peripherals at runtime without per-board special-casing.
 
 | Type ID | Enum Variant | Target Hardware & Protocol | Default Address / Settings |
 |:---:|---|---|---|
-| `0` | `DefaultOnboard` | Board BSP default interface | Auto-detected from available bus |
-| `1` | `As5600` | AMS AS5600 12-bit magnetic sensor | I2C address `0x36`, angle reg `0x0C` |
-| `2` | `As5048b` | AMS AS5048B 14-bit magnetic sensor | I2C address `0x40`, angle reg `0xFE` |
-| `3` | `Mt6701` | MagnTek MT6701 14-bit SSI/SPI sensor | SPI Mode 0, 1 MHz, angle reg `0x03` |
-| `4` | `As5047p` | AMS AS5047P / MA730 14-bit SPI sensor | SPI Mode 1, 1 MHz, angle reg `0x3FFF` |
-| `5` | `EncoderQei` | Hardware Timer Quadrature Encoder | Hardware 4x decoding, timer peripheral QEI |
-| `6` | `Hall` | 3-phase digital Hall effect sensors | 3 digital GPIO inputs with EXTI interrupts |
-| `7` | `Virtual` | `DummySensor` open-loop angle source | User-settable virtual angle |
-| `8` | `Tmag5273` | TI TMAG5273 16-bit 3D magnetic sensor | I2C candidate addresses (`0x35`, `0x22`, `0x78`, `0x44`) |
+| `0` | `None` | Fallback `DummySensor` | Open-loop / unequipped |
+| `1` | `Tmag5273` | TI TMAG5273 16-bit 3D Hall sensor | I2C (`0x35` default or `SensorBusAddr`) |
+| `2` | `Mt6701` | MagnTek MT6701 14-bit SSI/SPI sensor | SPI/SSI Mode 1 |
+| `3` | `As5048a` | ams AS5048A 14-bit SPI sensor | SPI |
+| `4` | `As5047p` | ams AS5047P 14-bit SPI sensor | SPI |
+| `5` | `As5600` | ams AS5600 12-bit I2C sensor | I2C (`0x36` default or `SensorBusAddr`) |
+| `6` | `GenericSsi` | Generic 14-bit SSI encoder | SPI/SSI |
 
 ---
 

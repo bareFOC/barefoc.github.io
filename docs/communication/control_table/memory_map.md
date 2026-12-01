@@ -40,6 +40,7 @@ This page documents the core 384-byte register layout (`0x00..0x17F`) — compri
 | `0x31` | `Joint1Name` | `str (15B)`| R/W | `""` | – | Joint 1 kinematic name (null-padded UTF-8) |
 | `0x40` | `Joint2Addr` | `u8` | R/W | `2` | – | Joint 2 servo communication address (0..127) |
 | `0x41` | `Joint2Name` | `str (15B)`| R/W | `""` | – | Joint 2 kinematic name (null-padded UTF-8) |
+| `0x44..0x47` | `Sensor0..3BusAddr` | `4 x u8` | R/W | `0` | – | Per-slot 7-bit I2C address or SPI CS index (`REG_SENSOR0_BUS_ADDR..REG_SENSOR3_BUS_ADDR`) |
 | `0x48` | `KpVelocity` | `f32` | R/W | `0.5` | – | Velocity loop proportional gain Kp (takes effect next control cycle) |
 | `0x50` | `Joint3Addr` | `u8` | R/W | `3` | – | Joint 3 servo communication address (0..127) |
 | `0x51` | `Joint3Name` | `str (15B)`| R/W | `""` | – | Joint 3 kinematic name (null-padded UTF-8) |
@@ -71,18 +72,17 @@ Each motor slot implements an identical internal layout relative to its slot bas
 | `+0x1C` | `REG_MOTORx_CURRENT_OFFSET_A` | `f32` | R/W | `0.0` | A | Phase A current shunt analog offset |
 | `+0x20` | `REG_MOTORx_CURRENT_OFFSET_B` | `f32` | R/W | `0.0` | A | Phase B current shunt analog offset |
 
-#### Sensor Type Selection Matrix (`REG_MOTORx_SENSOR_TYPE`)
+#### Sensor Type Selection Matrix (`REG_SENSOR0_TYPE..REG_SENSOR3_TYPE` / `REG_MOTORx_SENSOR_TYPE`)
 
-Driven by [`AnySensor`](/sensors/any_sensor/), the sensor type code dynamically selects the position feedback source without requiring firmware recompilation:
+Driven by `UniversalSensor::build_from_control_table()` and `SensorType`, the per-slot sensor type code dynamically selects the position feedback source without requiring firmware recompilation:
 
-- `0` (`DefaultOnboard`): Board BSP default interface auto-detected from available bus.
-- `1` (`As5600`): AMS AS5600 12-bit magnetic sensor over I2C (address `0x36`).
-- `2` (`As5048b`): AMS AS5048B 14-bit magnetic sensor over I2C (address `0x40`).
-- `3` (`Mt6701`): MagnTek MT6701 14-bit magnetic sensor over SPI/SSI (Mode 0).
-- `4` (`As5047p`): AMS AS5047P / MA730 14-bit magnetic sensor over SPI (Mode 1).
-- `5` (`EncoderQei`): Hardware timer quadrature encoder interface (QEI).
-- `6` (`Hall`): 3-phase digital Hall effect position sensors.
-- `7` (`Virtual`): Virtual dummy sensor for open-loop diagnostic sweeps.
+- `0` (`None`): No sensor / auto-detect fallback.
+- `1` (`Tmag5273`): TI TMAG5273 3D Hall-effect sensor over I2C (default `0x35`).
+- `2` (`Mt6701`): MagnTek MT6701 14-bit magnetic encoder over SPI/SSI.
+- `3` (`As5048a`): ams AS5048A 14-bit magnetic encoder over SPI.
+- `4` (`As5047p`): ams AS5047P 14-bit magnetic encoder over SPI.
+- `5` (`As5600`): ams AS5600 12-bit magnetic encoder over I2C (default `0x36`).
+- `6` (`GenericSsi`): Generic binary/Gray-code SSI encoder over SPI/SSI.
 
 ---
 

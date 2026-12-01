@@ -18,10 +18,30 @@ permalink: /tools/bareconfig/
 Open [https://barefoc.github.io/bareConfig/](https://barefoc.github.io/bareConfig/) directly in any modern browser.
 
 ### Desktop Application
-```bash
+```
+
+---
+
+## Runtime INI Profiles & Bidirectional Sync
+
+`bareConfig` separates compile-time PCB hardware (`barefoc.cfg`) from deployment-specific runtime settings (`{board_name}-{profile_name}.cfg`, e.g. `fishyservo-lowerleg.cfg`, `fishyservo-torso.cfg`).
+
+- **Board -> INI Backup (`read_runtime_profile_to_ini`):** Reads `ControlTable` identity, `[defaults]`, `[sensor s0..s3]`, `[kinematics j0..j3]`, and `[calibration]` registers and serializes them into `barefoc.cfg`-compatible `[section]\nkey: value` INI text.
+- **INI -> Board Restore (`apply_runtime_profile_from_ini`):** Validates `[identity]` (`board_name` and `model_number`) against the connected target via `validate_board_compatibility()` before writing any register, rejecting cross-board restores (e.g. Microspora onto FishyServo) with `BoardMismatch`, then transfers all registers and commits to Flash via `CMD_SAVE_CONFIG` (`0x55`).
+- **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.bash
 cd bareFOC/bareConfig
 cargo run --release
 ```
+
+---
+
+## Runtime INI Profiles & Bidirectional Sync
+
+`bareConfig` separates compile-time PCB hardware (`barefoc.cfg`) from deployment-specific runtime settings (`{board_name}-{profile_name}.cfg`, e.g. `fishyservo-lowerleg.cfg`, `fishyservo-torso.cfg`).
+
+- **Board -> INI Backup (`read_runtime_profile_to_ini`):** Reads `ControlTable` identity, `[defaults]`, `[sensor s0..s3]`, `[kinematics j0..j3]`, and `[calibration]` registers and serializes them into `barefoc.cfg`-compatible `[section]\nkey: value` INI text.
+- **INI -> Board Restore (`apply_runtime_profile_from_ini`):** Validates `[identity]` (`board_name` and `model_number`) against the connected target via `validate_board_compatibility()` before writing any register, rejecting cross-board restores (e.g. Microspora onto FishyServo) with `BoardMismatch`, then transfers all registers and commits to Flash via `CMD_SAVE_CONFIG` (`0x55`).
+- **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.
 
 ---
 
@@ -59,7 +79,17 @@ The top-right utility bar provides a **GitHub** link button and an icon-only **T
 
 On desktop builds, `bareConfig` includes a built-in Model Context Protocol (MCP) server accessible from the **MCP** button in the top bar (HTTP/SSE on `127.0.0.1:8765`) or via headless stdio (`bareconfig --mcp`):
 
-```json
+```
+
+---
+
+## Runtime INI Profiles & Bidirectional Sync
+
+`bareConfig` separates compile-time PCB hardware (`barefoc.cfg`) from deployment-specific runtime settings (`{board_name}-{profile_name}.cfg`, e.g. `fishyservo-lowerleg.cfg`, `fishyservo-torso.cfg`).
+
+- **Board -> INI Backup (`read_runtime_profile_to_ini`):** Reads `ControlTable` identity, `[defaults]`, `[sensor s0..s3]`, `[kinematics j0..j3]`, and `[calibration]` registers and serializes them into `barefoc.cfg`-compatible `[section]\nkey: value` INI text.
+- **INI -> Board Restore (`apply_runtime_profile_from_ini`):** Validates `[identity]` (`board_name` and `model_number`) against the connected target via `validate_board_compatibility()` before writing any register, rejecting cross-board restores (e.g. Microspora onto FishyServo) with `BoardMismatch`, then transfers all registers and commits to Flash via `CMD_SAVE_CONFIG` (`0x55`).
+- **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.json
 {
   "mcpServers": {
     "bareconfig": {
@@ -70,3 +100,13 @@ On desktop builds, `bareConfig` includes a built-in Model Context Protocol (MCP)
   }
 }
 ```
+
+---
+
+## Runtime INI Profiles & Bidirectional Sync
+
+`bareConfig` separates compile-time PCB hardware (`barefoc.cfg`) from deployment-specific runtime settings (`{board_name}-{profile_name}.cfg`, e.g. `fishyservo-lowerleg.cfg`, `fishyservo-torso.cfg`).
+
+- **Board -> INI Backup (`read_runtime_profile_to_ini`):** Reads `ControlTable` identity, `[defaults]`, `[sensor s0..s3]`, `[kinematics j0..j3]`, and `[calibration]` registers and serializes them into `barefoc.cfg`-compatible `[section]\nkey: value` INI text.
+- **INI -> Board Restore (`apply_runtime_profile_from_ini`):** Validates `[identity]` (`board_name` and `model_number`) against the connected target via `validate_board_compatibility()` before writing any register, rejecting cross-board restores (e.g. Microspora onto FishyServo) with `BoardMismatch`, then transfers all registers and commits to Flash via `CMD_SAVE_CONFIG` (`0x55`).
+- **Live Editor & MCP Sync:** Saving a runtime INI profile in `cfg_editor` or clicking **Backup Runtime INI** / **Restore Runtime INI** in Setup synchronizes both disk and board. The MCP server exposes `bareconfig_backup_ini` and `bareconfig_restore_ini`.
