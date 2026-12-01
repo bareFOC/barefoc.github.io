@@ -17,11 +17,11 @@ layout: table_wrappers
   <div class="page-wrap">
     <div class="side-bar">
       <div class="site-header">
-        <img src="{{'assets/images/logo.png' | absolute_url }}" class="logo-image" style="height:58px">
+        <img src="{{ '/assets/images/logo.png' | relative_url }}" class="logo-image" style="height:58px">
         {% if page.url contains '/bareboot/' or page.bareboot %}
-        <a href="{{ site.url }}/bareboot/" class="site-title lh-tight head-custom">Bare<span class="head-custom-blue">BOOT</span>Docs</a>
+        <a href="{{ '/bareboot/' | relative_url }}" class="site-title lh-tight head-custom">Bare<span class="head-custom-blue">BOOT</span>Docs</a>
         {% else %}
-        <a href="{{ site.url }}" class="site-title lh-tight head-custom">Bare<span class="head-custom-blue">FOC</span>Docs</a>
+        <a href="{{ '/' | relative_url }}" class="site-title lh-tight head-custom">Bare<span class="head-custom-blue">FOC</span>Docs</a>
         {% endif %}
         <button class="menu-button fs-3 js-main-nav-trigger" data-text-toggle="Hide" type="button">Menu</button>
       </div>
@@ -130,7 +130,7 @@ layout: table_wrappers
               {% for child in children_list %}
                 {% if child.parent == page.title and child.title != page.title %}
                 <li>
-                  <a href="{{ child.url | absolute_url }}">{{ child.title }}</a>{% if child.summary %} - {{ child.summary }}{% endif %}
+                  <a href="{{ child.url | relative_url }}">{{ child.title }}</a>{% if child.summary %} - {{ child.summary }}{% endif %}
                 </li>
                 {% endif %}
               {% endfor %}

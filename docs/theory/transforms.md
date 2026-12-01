@@ -138,31 +138,7 @@ V_c &= -\frac{1}{2} V_\alpha - \frac{\sqrt{3}}{2} V_\beta
 
 All trigonometric operations require angle inputs bounded within $[0, 2\pi)$. BareFOC provides a branchless normalization utility in `barefoc::math::normalize_angle`:
 
-<svg viewBox="0 0 680 210" width="100%" style="max-width:680px;display:block;margin:1rem auto;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:inherit;" role="img" aria-label="Comparison of [0, 2pi) and [-pi, +pi] angle normalization">
-  <rect x="8" y="8" width="320" height="194" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
-  <rect x="352" y="8" width="320" height="194" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
-  <text x="168" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">[0, 2pi) — normalize_angle(theta)</text>
-  <text x="512" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">[-pi, +pi] — Signed Shortest Error</text>
-  <!-- Left circle [0, 2pi) -->
-  <circle cx="168" cy="108" r="56" fill="none" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.5"/>
-  <path d="M 224 108 A 56 56 0 1 0 216.5 136" fill="none" stroke="#0891b2" stroke-width="3.5"/>
-  <circle cx="224" cy="108" r="3.5" fill="#d97706"/>
-  <text x="233" y="112" font-size="10" fill="currentColor">0 / 2pi</text>
-  <text x="168" y="46" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.7">pi/2</text>
-  <text x="103" y="112" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.7">pi</text>
-  <text x="168" y="178" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.7">3pi/2</text>
-  <text x="168" y="194" text-anchor="middle" font-size="10" fill="#0891b2">Used for sin/cos LUT &amp; sector lookup</text>
-  <!-- Right circle [-pi, +pi] -->
-  <circle cx="512" cy="108" r="56" fill="none" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.5"/>
-  <path d="M 568 108 A 56 56 0 0 0 456 108" fill="none" stroke="#16a34a" stroke-width="3.5"/>
-  <path d="M 568 108 A 56 56 0 0 1 456 108" fill="none" stroke="#dc2626" stroke-width="3.5"/>
-  <circle cx="568" cy="108" r="3.5" fill="#d97706"/>
-  <text x="577" y="112" font-size="10" fill="currentColor">0</text>
-  <text x="512" y="46" text-anchor="middle" font-size="10" fill="#16a34a">+pi/2 (+)</text>
-  <text x="448" y="112" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.7">+/-pi</text>
-  <text x="512" y="178" text-anchor="middle" font-size="10" fill="#dc2626">-pi/2 (-)</text>
-  <text x="512" y="194" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.8">Used for shortest-path angle error</text>
-</svg>
+<div class="bfoc-viz" data-viz="angle_norm"></div>
 
 ```rust
 use barefoc_core::math::normalize_angle;

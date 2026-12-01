@@ -30,6 +30,7 @@
   const rad = (d) => (d * Math.PI) / 180;
   const wrapPi = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
   const wrap2Pi = (a) => ((a % TAU) + TAU) % TAU;
+  const ctxClear = (ctx, w, h, bg) => { ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); };
 
   /* --------------------------------------------------------------------------
    * Theme & Minimal Flat CSS Injection
@@ -3749,285 +3750,310 @@
   function mountTrapezoidal6Step(root) {
     const shell = createShell(
       root,
-      'Trapezoidal 6-Step Modulation (120 deg / 150 deg)',
-      'Compare 120 deg Hi-Z floating phase vs 150 deg smooth ramp transition',
-      350
+      'Trapezoidal Modulation: 120 deg 6-Step vs 150 deg Extended Commutation',
+      'Compare 2-phase active + Hi-Z floating windows (120 deg) against 3-phase overlap transitions (150 deg)',
+      370
     );
 
     const state = {
       playing: true,
       mode150: false,
-      theta: rad(30),
-      vCmd: 0.85,
+      thetaDeg: 30,
+      duty: 0.85,
     };
-
-    const SECTORS_120 = [
-      ['HIGH', 'LOW', 'Hi-Z'],
-      ['HIGH', 'Hi-Z', 'LOW'],
-      ['Hi-Z', 'HIGH', 'LOW'],
-      ['LOW', 'HIGH', 'Hi-Z'],
-      ['LOW', 'Hi-Z', 'HIGH'],
-      ['Hi-Z', 'LOW', 'HIGH'],
-    ];
-
-    function evalPhase120(theta, phaseShift) {
-      const u = wrap2Pi(theta - phaseShift);
-      const degU = (u * 180) / Math.PI;
-      if (degU < 120) return { val: 1, hiz: false };
-      if (degU < 180) return { val: 0, hiz: true };
-      if (degU < 300) return { val: -1, hiz: false };
-      return { val: 0, hiz: true };
-    }
-
-    function evalPhase150(theta, phaseShift) {
-      // Shift by -15 deg so the 150 deg plateau centers on the same 60 deg midpoint as 120 deg
-      const u = wrap2Pi(theta - phaseShift + rad(15));
-      const degU = (u * 180) / Math.PI;
-      if (degU < 150) return { val: 1, hiz: false };
-      if (degU < 180) return { val: 1 - 2 * ((degU - 150) / 30), hiz: false };
-      if (degU < 330) return { val: -1, hiz: false };
-      return { val: -1 + 2 * ((degU - 330) / 30), hiz: false };
-    }
-
-    function evalPhases(theta) {
-      const fn = state.mode150 ? evalPhase150 : evalPhase120;
-      return [fn(theta, 0), fn(theta, (2 * Math.PI) / 3), fn(theta, (4 * Math.PI) / 3)];
-    }
 
     let lc;
     const playBtn = addButton(
       shell.controls,
       'Pause',
-      () => {
+      (btn) => {
         state.playing = !state.playing;
-        playBtn.textContent = state.playing ? 'Pause' : 'Play';
-        playBtn.classList.toggle('active', state.playing);
+        btn.textContent = state.playing ? 'Pause' : 'Play';
+        btn.classList.toggle('active', state.playing);
         lc.wake();
       },
       true
     );
-    const modeBtn = addButton(shell.controls, 'Mode: 120 deg', () => {
-      state.mode150 = !state.mode150;
-      modeBtn.textContent = state.mode150 ? 'Mode: 150 deg' : 'Mode: 120 deg';
-      modeBtn.classList.toggle('active', state.mode150);
-      lc.wake();
-    });
-    const thSlider = addSlider(
+
+    addButton(
       shell.controls,
-      'theta_e',
+      'Mode: 120 deg',
+      (btn) => {
+        state.mode150 = !state.mode150;
+        btn.textContent = state.mode150 ? 'Mode: 150 deg' : 'Mode: 120 deg';
+        btn.classList.toggle('active', state.mode150);
+        lc.wake();
+      },
+      false
+    );
+
+    const sTheta = addSlider(
+      shell.controls,
+      'Angle theta_e',
       0,
       360,
       1,
-      Math.round(deg(state.theta)),
-      (v) => `${Math.round(v)} deg`,
+      state.thetaDeg,
+      (v) => `${v.toFixed(0)} deg`,
       (v) => {
-        state.playing = false;
-        playBtn.textContent = 'Play';
-        playBtn.classList.remove('active');
-        state.theta = rad(v);
+        state.thetaDeg = v % 360;
         lc.wake();
       }
     );
+
     addSlider(
       shell.controls,
-      'V_cmd',
-      0.2,
+      'Duty / Amp',
+      0.1,
       1.0,
       0.05,
-      state.vCmd,
+      state.duty,
       (v) => `${(v * 100).toFixed(0)}%`,
       (v) => {
-        state.vCmd = v;
+        state.duty = v;
         lc.wake();
       }
     );
+
+    function evalPhase(degAngle, phaseOffsetDeg, is150, dutyAmp) {
+      const a = (((degAngle - phaseOffsetDeg) % 360) + 360) % 360;
+      const vHi = dutyAmp;
+      const vLo = 0;
+      if (!is150) {
+        if (a < 120) return { s: 1, v: vHi };
+        if (a < 180) return { s: 0, v: vHi * (1 - (a - 120) / 60) };
+        if (a < 300) return { s: -1, v: vLo };
+        return { s: 0, v: vHi * ((a - 300) / 60) };
+      } else {
+        const b = (a + 15) % 360;
+        if (b < 150) return { s: 1, v: vHi };
+        if (b < 180) return { s: 0, v: vHi * (1 - (b - 150) / 30) };
+        if (b < 330) return { s: -1, v: vLo };
+        return { s: 0, v: vHi * ((b - 330) / 30) };
+      }
+    }
+
+    const SECTOR_LABELS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
 
     function render(dt) {
       if (state.playing && dt > 0) {
-        state.theta = wrap2Pi(state.theta + dt * 1.15);
-        thSlider.set(Math.round(deg(state.theta)));
+        state.thetaDeg = (state.thetaDeg + dt * 95) % 360;
+        sTheta.set(state.thetaDeg);
       }
+
+      const phStates = [
+        evalPhase(state.thetaDeg, 0, state.mode150, state.duty),
+        evalPhase(state.thetaDeg, 120, state.mode150, state.duty),
+        evalPhase(state.thetaDeg, 240, state.mode150, state.duty),
+      ];
+      const sectorIdx = Math.floor(state.thetaDeg / 60) % 6;
 
       const p = getPalette();
+      const { ctx } = shell;
       const { w, h } = shell.getSize();
-      ctxClear(shell.ctx, w, h, p.bg);
+      ctxClear(ctx, w, h, p.bg);
 
-      const pad = 12;
-      const leftW = Math.min(265, Math.max(210, Math.floor(w * 0.34)));
-      const rightX = pad + leftW + 10;
+      const pad = 10;
+      const leftW = Math.max(250, Math.min(325, Math.floor(w * 0.42)));
+      const rightX = leftW + pad * 1.5;
       const rightW = w - rightX - pad;
-      const panelH = h - pad * 2;
 
-      drawPanelFrame(shell.ctx, pad, pad, leftW, panelH, '6-STEP STATOR & COMMUTATION', p);
-      drawPanelFrame(shell.ctx, rightX, pad, rightW, panelH, 'PHASE VOLTAGES (0..360 deg)', p);
+      drawPanelFrame(ctx, pad, pad, leftW - pad * 0.5, h - pad * 2, 'STATOR 6-SECTOR HEXAGON & PHASOR', p);
+      const lInnerW = leftW - pad * 0.5;
+      const cx = pad + lInnerW / 2;
+      const cy = h * 0.48;
+      const hexR = Math.min(lInnerW - 86, h - 125) * 0.48;
 
-      const ctx = shell.ctx;
-      const sector = Math.floor(wrap2Pi(state.theta) / (Math.PI / 3)) % 6;
-      const phases = evalPhases(state.theta);
-      const cols = [p.a, p.b, p.c];
-      const names = ['A', 'B', 'C'];
+      const a0 = rad(sectorIdx * 60);
+      const a1 = rad((sectorIdx + 1) * 60);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + hexR * Math.cos(a0), cy - hexR * Math.sin(a0));
+      ctx.lineTo(cx + hexR * Math.cos(a1), cy - hexR * Math.sin(a1));
+      ctx.closePath();
+      ctx.fillStyle = p.sectorFill;
+      ctx.fill();
+      ctx.restore();
 
-      // Left: 6-sector circle + phase terminals
-      const cx = pad + leftW * 0.5;
-      const cy = pad + panelH * 0.52;
-      const r = Math.min(leftW, panelH) * 0.33;
+      ctx.save();
+      ctx.strokeStyle = p.axis;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = rad(i * 60);
+        const vx = cx + hexR * Math.cos(ang);
+        const vy = cy - hexR * Math.sin(ang);
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.stroke();
 
-      for (let s = 0; s < 6; s++) {
-        const a0 = s * (Math.PI / 3);
-        const a1 = (s + 1) * (Math.PI / 3);
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, r, -a1, -a0);
-        ctx.closePath();
-        ctx.fillStyle = s === sector ? p.sectorFill : 'transparent';
-        ctx.fill();
+      for (let i = 0; i < 6; i++) {
+        const ang = rad(i * 60);
         ctx.strokeStyle = p.grid;
         ctx.lineWidth = 1;
-        ctx.stroke();
-
-        const am = -(a0 + a1) * 0.5;
-        ctx.fillStyle = s === sector ? p.accent : p.muted;
-        ctx.font = s === sector ? '700 10px ui-monospace, monospace' : '500 9px ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`S${s + 1}`, cx + Math.cos(am) * r * 0.72, cy + Math.sin(am) * r * 0.72);
-      }
-
-      // Draw phase nodes at 0, 120, 240 deg
-      const phaseAngs = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
-      for (let i = 0; i < 3; i++) {
-        const ang = -phaseAngs[i];
-        const nx = cx + Math.cos(ang) * (r + 16);
-        const ny = cy + Math.sin(ang) * (r + 16);
-        const ph = phases[i];
         ctx.beginPath();
-        ctx.arc(nx, ny, 12, 0, TAU);
-        ctx.fillStyle = ph.hiz ? p.hizFill : p.panel;
-        ctx.fill();
-        ctx.strokeStyle = ph.hiz ? p.muted : cols[i];
-        ctx.lineWidth = ph.hiz ? 1.5 : 2.5;
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + hexR * Math.cos(ang), cy - hexR * Math.sin(ang));
         ctx.stroke();
 
-        ctx.fillStyle = ph.hiz ? p.muted : cols[i];
-        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.fillStyle = p.muted;
+        ctx.font = '600 9px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const tag = ph.hiz ? 'Z' : ph.val > 0.15 ? '+' : ph.val < -0.15 ? '-' : '0';
-        ctx.fillText(`${names[i]}${tag}`, nx, ny);
-      }
+        ctx.fillText(
+          `${i * 60}`,
+          cx + (hexR + 18) * Math.cos(ang),
+          cy - (hexR + 15) * Math.sin(ang)
+        );
 
-      // Electrical vector arrow
-      drawArrow(
-        ctx,
+        const midAng = ang + Math.PI / 6;
+        ctx.fillStyle = i === sectorIdx ? p.accent : p.muted;
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.fillText(
+          SECTOR_LABELS[i],
+          cx + hexR * 0.62 * Math.cos(midAng),
+          cy - hexR * 0.62 * Math.sin(midAng)
+        );
+      }
+      ctx.restore();
+
+      const thRad = rad(state.thetaDeg);
+      const vecR = hexR * 0.86 * state.duty;
+      drawArrow(ctx, cx, cy, cx + vecR * Math.cos(thRad), cy - vecR * Math.sin(thRad), p.text, 2.5, 8);
+      ctx.beginPath();
+      ctx.arc(cx + vecR * Math.cos(thRad), cy - vecR * Math.sin(thRad), 4, 0, TAU);
+      ctx.fillStyle = p.accent;
+      ctx.fill();
+
+      const fmtBadge = (name, st) => (st.s === 1 ? `${name}+` : st.s === -1 ? `${name}-` : `${name}: Hi-Z`);
+      const badgeStr = `${fmtBadge('A', phStates[0])}  /  ${fmtBadge('B', phStates[1])}  /  ${fmtBadge('C', phStates[2])}`;
+      ctx.fillStyle = p.text;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(badgeStr, cx, h - 38);
+
+      const hizActive = phStates.some((x) => x.s === 0);
+      ctx.fillStyle = hizActive ? p.accent : p.ok;
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.fillText(
+        hizActive ? '2-Phase Active + Hi-Z Floating' : '3-Phase Overlap Transition (150 deg)',
         cx,
-        cy,
-        cx + Math.cos(-state.theta) * r * 0.85 * state.vCmd,
-        cy + Math.sin(-state.theta) * r * 0.85 * state.vCmd,
-        p.accent,
-        2.5,
-        7
+        h - 22
       );
 
-      // Right: 3 stacked phase waveforms over 0..360 deg
-      const gx = rightX + 38;
-      const gw = rightW - 52;
-      const laneTop = pad + 34;
-      const laneH = (panelH - 56) / 3;
-      const amp = laneH * 0.34;
-      const steps = 180;
+      drawPanelFrame(
+        ctx,
+        rightX,
+        pad,
+        rightW,
+        h - pad * 2,
+        `3-PHASE STATE WAVEFORMS (${state.mode150 ? '150 DEG MODE' : '120 DEG MODE'})`,
+        p
+      );
+      const gx = rightX + 42;
+      const gw = rightW - 56;
+      const topPad = pad + 32;
+      const availH = h - pad * 2 - 58;
+      const rowH = availH / 3;
+      const traceH = Math.max(38, rowH - 22);
 
-      // Sector vertical dividers
       for (let s = 0; s <= 6; s++) {
         const sx = gx + (s / 6) * gw;
-        ctx.strokeStyle = s % 6 === 0 ? p.axis : p.grid;
+        ctx.strokeStyle = p.grid;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(sx, laneTop);
-        ctx.lineTo(sx, laneTop + laneH * 3 - 8);
+        ctx.moveTo(sx, topPad - 6);
+        ctx.lineTo(sx, topPad + availH - 8);
         ctx.stroke();
+
         if (s < 6) {
-          ctx.fillStyle = p.muted;
-          ctx.font = '600 9px ui-monospace, monospace';
+          ctx.fillStyle = s === sectorIdx ? p.accent : p.muted;
+          ctx.font = '700 9px ui-monospace, monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(`S${s + 1}`, gx + ((s + 0.5) / 6) * gw, laneTop - 10);
+          ctx.fillText(`S${s + 1}`, sx + gw / 12, topPad + availH + 6);
         }
       }
 
-      for (let i = 0; i < 3; i++) {
-        const midY = laneTop + i * laneH + laneH * 0.48;
-        ctx.fillStyle = cols[i];
-        ctx.font = '700 10px ui-monospace, monospace';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`V${names[i].toLowerCase()}`, gx - 8, midY);
+      const pCols = [p.a, p.b, p.c];
+      const pNames = ['Ph A', 'Ph B', 'Ph C'];
+      const N = 180;
 
-        // Zero line
+      for (let ph = 0; ph < 3; ph++) {
+        const y0 = topPad + ph * rowH;
+        const yBot = y0 + traceH;
+        const yMid = y0 + traceH / 2;
+
         ctx.strokeStyle = p.grid;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(gx, midY);
-        ctx.lineTo(gx + gw, midY);
+        ctx.moveTo(gx, y0);
+        ctx.lineTo(gx + gw, y0);
+        ctx.moveTo(gx, yBot);
+        ctx.lineTo(gx + gw, yBot);
         ctx.stroke();
 
-        // Shade Hi-Z intervals in 120 deg mode
-        if (!state.mode150) {
-          ctx.fillStyle = p.hizFill;
-          for (let k = 0; k < steps; k++) {
-            const th = (k / steps) * TAU;
-            const res = evalPhase120(th, phaseAngs[i]);
-            if (res.hiz) {
-              const x0 = gx + (k / steps) * gw;
-              const x1 = gx + ((k + 1) / steps) * gw;
-              ctx.fillRect(x0, midY - amp, x1 - x0 + 0.5, amp * 2);
-            }
+        for (let i = 0; i < N; i++) {
+          const aMid = ((i + 0.5) / N) * 360;
+          const st = evalPhase(aMid, ph * 120, state.mode150, state.duty);
+          if (st.s === 0) {
+            ctx.fillStyle = p.hizFill;
+            ctx.fillRect(gx + (i / N) * gw, y0, gw / N + 0.7, traceH);
           }
         }
 
-        // Draw waveform segments (solid when driven, dashed at 0 when Hi-Z)
-        ctx.lineWidth = 2;
-        for (let k = 0; k < steps; k++) {
-          const th0 = (k / steps) * TAU;
-          const th1 = ((k + 1) / steps) * TAU;
-          const r0 = state.mode150 ? evalPhase150(th0, phaseAngs[i]) : evalPhase120(th0, phaseAngs[i]);
-          const r1 = state.mode150 ? evalPhase150(th1, phaseAngs[i]) : evalPhase120(th1, phaseAngs[i]);
-          const x0 = gx + (k / steps) * gw;
-          const x1 = gx + ((k + 1) / steps) * gw;
-          const y0 = midY - r0.val * state.vCmd * amp;
-          const y1 = midY - r1.val * state.vCmd * amp;
+        for (let i = 0; i < N; i++) {
+          const a1 = (i / N) * 360;
+          const a2 = ((i + 1) / N) * 360;
+          const st1 = evalPhase(a1 + 0.15, ph * 120, state.mode150, state.duty);
+          const st2 = evalPhase(a2 - 0.15, ph * 120, state.mode150, state.duty);
+          const x1 = gx + (i / N) * gw;
+          const x2 = gx + ((i + 1) / N) * gw;
+          const py1 = yBot - st1.v * traceH;
+          const py2 = yBot - st2.v * traceH;
 
           ctx.save();
-          ctx.strokeStyle = r0.hiz && r1.hiz ? p.muted : cols[i];
-          if (r0.hiz || r1.hiz) ctx.setLineDash([3, 3]);
+          if (st1.s === 0) {
+            ctx.setLineDash([3, 2]);
+            ctx.strokeStyle = p.muted;
+            ctx.lineWidth = 1.6;
+          } else {
+            ctx.strokeStyle = pCols[ph];
+            ctx.lineWidth = 2.2;
+          }
           ctx.beginPath();
-          ctx.moveTo(x0, y0);
-          ctx.lineTo(x1, y1);
+          ctx.moveTo(x1, py1);
+          ctx.lineTo(x2, py2);
           ctx.stroke();
           ctx.restore();
         }
+
+        ctx.fillStyle = pCols[ph];
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pNames[ph], gx - 8, yMid);
       }
 
-      // Live theta_e cursor
-      const curX = gx + (wrap2Pi(state.theta) / TAU) * gw;
+      const curX = gx + (state.thetaDeg / 360) * gw;
       ctx.strokeStyle = p.accent;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(curX, laneTop);
-      ctx.lineTo(curX, laneTop + laneH * 3 - 8);
+      ctx.moveTo(curX, topPad - 6);
+      ctx.lineTo(curX, topPad + availH - 8);
       ctx.stroke();
 
-      const lbl120 = SECTORS_120[sector];
-      const fmtPh = (i) =>
-        state.mode150
-          ? `${(phases[i].val * state.vCmd * 100).toFixed(0)}%`
-          : lbl120[i];
+      const stateText = (st) => (st.s === 1 ? 'HIGH' : st.s === -1 ? 'LOW' : 'Hi-Z');
+      const stateCol = (st) => (st.s === 1 ? p.a : st.s === -1 ? p.c : p.muted);
 
       shell.stats.innerHTML =
-        `<span>Mode: <strong>${state.mode150 ? '150 deg Trapezoidal' : '120 deg 6-Step'}</strong></span>` +
-        `<span>Sector: <strong>S${sector + 1}</strong></span>` +
-        `<span>theta_e: <strong>${deg(state.theta).toFixed(0)} deg</strong></span>` +
-        `<span>A: <strong style="color:${p.a}">${fmtPh(0)}</strong></span>` +
-        `<span>B: <strong style="color:${p.b}">${fmtPh(1)}</strong></span>` +
-        `<span>C: <strong style="color:${p.c}">${fmtPh(2)}</strong></span>`;
+        `<span>Sector: <strong>${sectorIdx + 1} / 6</strong></span>` +
+        `<span>theta_e: <strong>${state.thetaDeg.toFixed(0)} deg</strong></span>` +
+        `<span>Phase A: <strong style="color:${stateCol(phStates[0])}">${stateText(phStates[0])}</strong></span>` +
+        `<span>Phase B: <strong style="color:${stateCol(phStates[1])}">${stateText(phStates[1])}</strong></span>` +
+        `<span>Phase C: <strong style="color:${stateCol(phStates[2])}">${stateText(phStates[2])}</strong></span>`;
     }
 
     lc = attachLifecycle(shell, render, () => state.playing);
@@ -4039,32 +4065,33 @@
   function mountPolePairsAngle(root) {
     const shell = createShell(
       root,
-      'Electrical vs. Mechanical Angle (theta_e = PP * theta_m - offset)',
-      'Drag mechanical rotor or adjust pole pairs PP and zero offset',
-      350
+      'Electrical vs. Mechanical Angle - theta_e = wrap2pi(PP * theta_m - theta_offset)',
+      'Drag the rotor dial to rotate theta_m or tune pole pairs (PP) and zero-alignment offset',
+      380
     );
 
     const state = {
       playing: true,
       pp: 7,
-      thetaM: rad(32),
-      offset: 0,
+      thetaM: rad(30),
+      offset: rad(0),
       dragging: false,
-      dial: { cx: 140, cy: 185, r: 90 },
+      dialMeta: { cx: 150, cy: 190, rOut: 100 },
     };
 
     let lc;
     const playBtn = addButton(
       shell.controls,
       'Pause',
-      () => {
+      (btn) => {
         state.playing = !state.playing;
-        playBtn.textContent = state.playing ? 'Pause' : 'Play';
-        playBtn.classList.toggle('active', state.playing);
+        btn.textContent = state.playing ? 'Pause' : 'Play';
+        btn.classList.toggle('active', state.playing);
         lc.wake();
       },
       true
     );
+
     addSlider(
       shell.controls,
       'PP',
@@ -4072,251 +4099,448 @@
       14,
       1,
       state.pp,
-      (v) => `${Math.round(v)}`,
+      (v) => `${v}`,
       (v) => {
         state.pp = Math.round(v);
         lc.wake();
       }
     );
-    const thMSlider = addSlider(
+
+    const sThetaM = addSlider(
       shell.controls,
       'theta_m',
       0,
       360,
       1,
-      Math.round(deg(state.thetaM)),
-      (v) => `${Math.round(v)} deg`,
+      30,
+      (v) => `${v.toFixed(0)} deg`,
       (v) => {
-        state.playing = false;
-        playBtn.textContent = 'Play';
-        playBtn.classList.remove('active');
-        state.thetaM = rad(v);
+        state.thetaM = wrap2Pi(rad(v));
         lc.wake();
       }
     );
+
     addSlider(
       shell.controls,
       'offset',
       0,
       360,
-      5,
-      Math.round(deg(state.offset)),
-      (v) => `${Math.round(v)} deg`,
+      1,
+      0,
+      (v) => `${v.toFixed(0)} deg`,
       (v) => {
-        state.offset = rad(v);
+        state.offset = wrap2Pi(rad(v));
         lc.wake();
       }
     );
 
-    function updatePointer(e) {
+    function hitDial(e) {
       const rect = shell.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      const { cx, cy } = state.dial;
-      state.thetaM = wrap2Pi(Math.atan2(cy - y, x - cx));
-      thMSlider.set(Math.round(deg(state.thetaM)));
+      const { cx, cy, rOut } = state.dialMeta;
+      return { x, y, dist: Math.hypot(x - cx, y - cy), rOut };
+    }
+
+    function updateDialFromPointer(e) {
+      const { x, y } = hitDial(e);
+      const { cx, cy } = state.dialMeta;
+      state.thetaM = wrap2Pi(Math.atan2(-(y - cy), x - cx));
+      sThetaM.set(deg(state.thetaM));
       lc.wake();
     }
 
     shell.canvas.addEventListener('pointerdown', (e) => {
-      const rect = shell.canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      if (Math.hypot(x - state.dial.cx, y - state.dial.cy) <= state.dial.r + 24) {
+      const hit = hitDial(e);
+      if (hit.dist <= hit.rOut + 26) {
         state.dragging = true;
         state.playing = false;
         playBtn.textContent = 'Play';
         playBtn.classList.remove('active');
+        shell.canvas.style.cursor = 'grabbing';
         shell.canvas.setPointerCapture(e.pointerId);
-        updatePointer(e);
+        updateDialFromPointer(e);
       }
     });
+
     shell.canvas.addEventListener('pointermove', (e) => {
-      if (state.dragging) updatePointer(e);
+      if (state.dragging) {
+        updateDialFromPointer(e);
+        return;
+      }
+      const hit = hitDial(e);
+      shell.canvas.style.cursor = hit.dist <= hit.rOut + 26 ? 'grab' : 'default';
     });
+
     shell.canvas.addEventListener('pointerup', () => {
+      if (state.dragging) {
+        state.dragging = false;
+        shell.canvas.style.cursor = 'default';
+      }
+    });
+
+    shell.canvas.addEventListener('pointercancel', () => {
       state.dragging = false;
+      shell.canvas.style.cursor = 'default';
     });
 
     function render(dt) {
-      if (state.playing && dt > 0) {
-        state.thetaM = wrap2Pi(state.thetaM + dt * 0.45);
-        thMSlider.set(Math.round(deg(state.thetaM)));
+      if (state.playing && !state.dragging && dt > 0) {
+        state.thetaM = wrap2Pi(state.thetaM + dt * 0.42);
+        sThetaM.set(deg(state.thetaM));
       }
 
+      const thetaE = wrap2Pi(state.pp * state.thetaM - state.offset);
       const p = getPalette();
+      const { ctx } = shell;
       const { w, h } = shell.getSize();
-      ctxClear(shell.ctx, w, h, p.bg);
+      ctxClear(ctx, w, h, p.bg);
 
-      const pad = 12;
-      const leftW = Math.min(280, Math.max(220, Math.floor(w * 0.36)));
-      const rightX = pad + leftW + 10;
+      const pad = 10;
+      const leftW = Math.max(255, Math.min(345, Math.floor(w * 0.44)));
+      const rightX = leftW + pad * 1.5;
       const rightW = w - rightX - pad;
-      const panelH = h - pad * 2;
 
-      drawPanelFrame(shell.ctx, pad, pad, leftW, panelH, `MECHANICAL ROTOR (${state.pp} POLE PAIRS)`, p);
-      drawPanelFrame(shell.ctx, rightX, pad, rightW, panelH, 'ELECTRICAL ANGLE & SAWTOOTH WRAP', p);
+      const lPanelW = leftW - pad * 0.5;
+      drawPanelFrame(
+        ctx,
+        pad,
+        pad,
+        lPanelW,
+        h - pad * 2,
+        `MECHANICAL ROTOR (${state.pp * 2} POLES - DRAG TO ROTATE)`,
+        p
+      );
 
-      const ctx = shell.ctx;
-      const cx = pad + leftW * 0.5;
-      const cy = pad + panelH * 0.54;
-      const r = Math.min(leftW, panelH) * 0.33;
-      state.dial = { cx, cy, r };
+      const cx = pad + lPanelW / 2;
+      const cy = h * 0.51;
+      const rOut = Math.min(lPanelW - 84, h - 110) * 0.47;
+      const rHub = rOut * 0.56;
+      state.dialMeta = { cx, cy, rOut };
 
-      // Draw alternating N/S pole wedges rotating with thetaM
-      const poles = state.pp * 2;
-      const poleSpan = TAU / poles;
-      for (let i = 0; i < poles; i++) {
-        const a0 = -(state.thetaM + i * poleSpan);
-        const a1 = -(state.thetaM + (i + 1) * poleSpan);
-        const isNorth = i % 2 === 0;
+      ctx.strokeStyle = p.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rOut + 10, 0, TAU);
+      ctx.stroke();
+
+      if (state.thetaM > 1e-3) {
+        ctx.save();
+        ctx.strokeStyle = p.cyan + '66';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, r, a1, a0);
+        ctx.arc(cx, cy, rOut + 10, 0, -state.thetaM, true);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const numPoles = state.pp * 2;
+      const poleSpan = TAU / numPoles;
+      const magAngle0 = state.thetaM - state.offset / state.pp;
+
+      for (let i = 0; i < numPoles; i++) {
+        const aCenter = magAngle0 + i * poleSpan;
+        const aStart = -(aCenter - poleSpan * 0.5);
+        const aEnd = -(aCenter + poleSpan * 0.5);
+        const isNorth = i % 2 === 0;
+        const col = isNorth ? p.a : p.c;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOut, aStart, aEnd, true);
+        ctx.arc(cx, cy, rHub, aEnd, aStart, false);
         ctx.closePath();
         ctx.fillStyle = isNorth ? p.errFill : p.blueFill;
         ctx.fill();
-        ctx.strokeStyle = p.border;
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        if (state.pp <= 9) {
-          const am = (a0 + a1) * 0.5;
-          ctx.fillStyle = isNorth ? p.a : p.c;
-          ctx.font = '700 9px ui-monospace, monospace';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(isNorth ? 'N' : 'S', cx + Math.cos(am) * r * 0.78, cy + Math.sin(am) * r * 0.78);
-        }
+        const rMid = (rOut + rHub) * 0.5;
+        const lx = cx + rMid * Math.cos(aCenter);
+        const ly = cy - rMid * Math.sin(aCenter);
+        ctx.fillStyle = col;
+        ctx.font = `700 ${state.pp <= 8 ? 10 : state.pp <= 11 ? 8 : 7}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isNorth ? 'N' : 'S', lx, ly);
       }
 
-      // Inner hub + mechanical reference arrow
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.32, 0, TAU);
+      ctx.arc(cx, cy, rHub, 0, TAU);
       ctx.fillStyle = p.panel;
       ctx.fill();
-      ctx.strokeStyle = p.axis;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      drawArrow(
-        ctx,
-        cx,
-        cy,
-        cx + Math.cos(-state.thetaM) * (r + 14),
-        cy + Math.sin(-state.thetaM) * (r + 14),
-        p.accent,
-        2.5,
-        7
-      );
-
-      // Right top: Electrical phasor circle
-      const thetaE = wrap2Pi(state.pp * state.thetaM - state.offset);
-      const ex = rightX + 68;
-      const ey = pad + 88;
-      const er = 44;
-
-      ctx.beginPath();
-      ctx.arc(ex, ey, er, 0, TAU);
       ctx.strokeStyle = p.border;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.strokeStyle = p.grid;
-      ctx.beginPath();
-      ctx.moveTo(ex - er, ey);
-      ctx.lineTo(ex + er, ey);
-      ctx.moveTo(ex, ey - er);
-      ctx.lineTo(ex, ey + er);
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      drawArrow(
-        ctx,
-        ex,
-        ey,
-        ex + Math.cos(-thetaE) * (er - 4),
-        ey + Math.sin(-thetaE) * (er - 4),
-        p.cyan,
-        2.5,
-        7
-      );
+      ctx.strokeStyle = p.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - rHub + 4, cy);
+      ctx.lineTo(cx + rHub - 4, cy);
+      ctx.moveTo(cx, cy - rHub + 4);
+      ctx.lineTo(cx, cy + rHub - 4);
+      ctx.stroke();
+
+      ctx.fillStyle = p.accent;
+      ctx.beginPath();
+      ctx.moveTo(cx + rOut + 14, cy - 5);
+      ctx.lineTo(cx + rOut + 14, cy + 5);
+      ctx.lineTo(cx + rOut + 4, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0', cx + rOut + 18, cy);
+
+      const ptrTipX = cx + (rOut - 4) * Math.cos(state.thetaM);
+      const ptrTipY = cy - (rOut - 4) * Math.sin(state.thetaM);
+      drawArrow(ctx, cx, cy, ptrTipX, ptrTipY, p.text, 2.5, 8);
+
+      const knobX = cx + (rOut + 10) * Math.cos(state.thetaM);
+      const knobY = cy - (rOut + 10) * Math.sin(state.thetaM);
+      ctx.beginPath();
+      ctx.arc(knobX, knobY, 5.5, 0, TAU);
+      ctx.fillStyle = p.cyan;
+      ctx.fill();
+      ctx.strokeStyle = p.panel;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, TAU);
+      ctx.fillStyle = p.text;
+      ctx.fill();
+
       ctx.fillStyle = p.muted;
       ctx.font = '600 10px ui-monospace, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('theta_e [0, 2pi)', ex, ey + er + 14);
+      ctx.fillText(
+        `theta_m = ${deg(state.thetaM).toFixed(1)} deg (${state.thetaM.toFixed(2)} rad)`,
+        cx,
+        h - 24
+      );
 
-      // Right info block next to phasor
-      const infoX = ex + er + 22;
-      ctx.textAlign = 'left';
-      ctx.fillStyle = p.text;
-      ctx.font = '600 11px ui-monospace, monospace';
-      ctx.fillText(`theta_e = wrap2Pi(${state.pp} * theta_m - off)`, infoX, ey - 22);
-      ctx.fillStyle = p.accent;
-      ctx.fillText(`theta_m = ${state.thetaM.toFixed(2)} rad (${deg(state.thetaM).toFixed(0)} deg)`, infoX, ey - 2);
-      ctx.fillStyle = p.cyan;
-      ctx.fillText(`theta_e = ${thetaE.toFixed(2)} rad (${deg(thetaE).toFixed(0)} deg)`, infoX, ey + 18);
+      const topH = Math.floor((h - pad * 3) * 0.46);
+      drawPanelFrame(
+        ctx,
+        rightX,
+        pad,
+        rightW,
+        topH,
+        `ELECTRICAL PHASOR theta_e (${state.pp}x SPEED) & LIVE EQUATION`,
+        p
+      );
 
-      // Right bottom: Sawtooth plot of theta_e vs theta_m in [0, 2pi)
-      const px = rightX + 38;
-      const py = pad + 162;
-      const pw = rightW - 54;
-      const ph = panelH - 186;
+      const eR = Math.min(topH * 0.34, rightW * 0.17, 54);
+      const eCx = rightX + eR + 30;
+      const eCy = pad + topH * 0.56;
 
-      ctx.strokeStyle = p.border;
+      ctx.strokeStyle = p.grid;
       ctx.lineWidth = 1;
-      ctx.strokeRect(px, py, pw, ph);
-
-      ctx.fillStyle = p.muted;
-      ctx.font = '600 9px ui-monospace, monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText('2pi', px - 6, py + 6);
-      ctx.fillText('0', px - 6, py + ph);
-      ctx.textAlign = 'left';
-      ctx.fillText('0', px, py + ph + 12);
-      ctx.textAlign = 'right';
-      ctx.fillText('2pi (mech)', px + pw, py + ph + 12);
-
-      // Draw sawtooth curve with wrap detection
-      ctx.strokeStyle = p.cyan;
-      ctx.lineWidth = 1.8;
-      const samples = 360;
-      let prevE = null;
       ctx.beginPath();
-      for (let k = 0; k <= samples; k++) {
-        const tm = (k / samples) * TAU;
-        const te = wrap2Pi(state.pp * tm - state.offset);
-        const sx = px + (tm / TAU) * pw;
-        const sy = py + ph - (te / TAU) * ph;
-        if (prevE === null || Math.abs(te - prevE) > Math.PI) {
-          ctx.moveTo(sx, sy);
-        } else {
-          ctx.lineTo(sx, sy);
-        }
-        prevE = te;
+      ctx.moveTo(eCx - eR - 6, eCy);
+      ctx.lineTo(eCx + eR + 6, eCy);
+      ctx.moveTo(eCx, eCy - eR - 6);
+      ctx.lineTo(eCx, eCy + eR + 6);
+      ctx.stroke();
+
+      ctx.strokeStyle = p.axis;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(eCx, eCy, eR, 0, TAU);
+      ctx.stroke();
+
+      if (thetaE > 1e-3) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(eCx, eCy);
+        ctx.arc(eCx, eCy, eR, 0, -thetaE, true);
+        ctx.closePath();
+        ctx.fillStyle = p.sectorFill;
+        ctx.fill();
+
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(eCx, eCy, eR * 0.65, 0, -thetaE, true);
+        ctx.stroke();
+        ctx.restore();
       }
-      ctx.stroke();
 
-      // Current marker
-      const mx = px + (state.thetaM / TAU) * pw;
-      const my = py + ph - (thetaE / TAU) * ph;
-      ctx.strokeStyle = p.accent;
-      ctx.setLineDash([3, 3]);
+      const eTipX = eCx + eR * Math.cos(thetaE);
+      const eTipY = eCy - eR * Math.sin(thetaE);
+      drawArrow(ctx, eCx, eCy, eTipX, eTipY, p.accent, 2.5, 7);
       ctx.beginPath();
-      ctx.moveTo(mx, py);
-      ctx.lineTo(mx, py + ph);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.beginPath();
-      ctx.arc(mx, my, 4.5, 0, TAU);
+      ctx.arc(eTipX, eTipY, 3.8, 0, TAU);
       ctx.fillStyle = p.accent;
       ctx.fill();
 
+      ctx.fillStyle = p.muted;
+      ctx.font = '600 9px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0', eCx + eR + 6, eCy);
+      ctx.textAlign = 'center';
+      ctx.fillText('pi/2', eCx, eCy - eR - 9);
+      ctx.textAlign = 'right';
+      ctx.fillText('pi', eCx - eR - 6, eCy);
+
+      const eqX = eCx + eR + 28;
+      const eqY = pad + 34;
+      const rawElec = state.pp * state.thetaM - state.offset;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.fillText('barefoc::math::normalize_angle', eqX, eqY);
+
+      ctx.fillStyle = p.text;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(
+        `theta_m = ${state.thetaM.toFixed(3)} rad (${deg(state.thetaM).toFixed(1)} deg)`,
+        eqX,
+        eqY + 20
+      );
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.fillText(
+        `theta_offset = ${state.offset.toFixed(3)} rad (${deg(state.offset).toFixed(0)} deg)`,
+        eqX,
+        eqY + 39
+      );
+
+      ctx.fillText(
+        `PP*theta_m - theta_off = ${rawElec.toFixed(2)} rad`,
+        eqX,
+        eqY + 57
+      );
+
+      ctx.fillStyle = p.accent;
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.fillText(
+        `theta_e = ${thetaE.toFixed(3)} rad (${deg(thetaE).toFixed(1)} deg)`,
+        eqX,
+        eqY + 78
+      );
+
+      const botY = pad * 2 + topH;
+      const botH = h - botY - pad;
+      drawPanelFrame(ctx, rightX, botY, rightW, botH, 'SAWTOOTH WRAP: theta_e [0, 2pi) vs theta_m [0, 2pi)', p);
+
+      const gx = rightX + 38;
+      const gy = botY + 26;
+      const gw = rightW - 52;
+      const gh = botH - 48;
+      const mapX = (m) => gx + (m / TAU) * gw;
+      const mapY = (e) => gy + gh * (1 - e / TAU);
+
+      [
+        { val: 0, lbl: '0' },
+        { val: Math.PI, lbl: 'pi' },
+        { val: TAU, lbl: '2pi' },
+      ].forEach((t) => {
+        const y = mapY(t.val);
+        ctx.strokeStyle = t.val === 0 ? p.axis : p.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(gx, y);
+        ctx.lineTo(gx + gw, y);
+        ctx.stroke();
+
+        ctx.fillStyle = p.muted;
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.lbl, gx - 6, y);
+      });
+
+      [
+        { val: 0, lbl: '0' },
+        { val: Math.PI * 0.5, lbl: 'pi/2' },
+        { val: Math.PI, lbl: 'pi' },
+        { val: Math.PI * 1.5, lbl: '3pi/2' },
+        { val: TAU, lbl: '2pi' },
+      ].forEach((t) => {
+        const x = mapX(t.val);
+        ctx.strokeStyle = t.val === 0 ? p.axis : p.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, gy);
+        ctx.lineTo(x, gy + gh);
+        ctx.stroke();
+
+        ctx.fillStyle = p.muted;
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(t.lbl, x, gy + gh + 5);
+      });
+
+      const pp = state.pp;
+      const off = state.offset;
+      const kMin = Math.floor(-off / TAU);
+      const kMax = Math.floor((pp * TAU - off) / TAU);
+
+      ctx.strokeStyle = p.cyan;
+      ctx.lineWidth = 2;
+      for (let k = kMin; k <= kMax; k++) {
+        const m0 = Math.max(0, (off + k * TAU) / pp);
+        const m1 = Math.min(TAU, (off + (k + 1) * TAU) / pp);
+        if (m1 <= m0 + 1e-6) continue;
+
+        const e0 = clamp(pp * m0 - off - k * TAU, 0, TAU);
+        const e1 = clamp(pp * m1 - off - k * TAU, 0, TAU);
+
+        ctx.beginPath();
+        ctx.moveTo(mapX(m0), mapY(e0));
+        ctx.lineTo(mapX(m1), mapY(e1));
+        ctx.stroke();
+
+        if (pp <= 6 && m1 < TAU - 1e-4) {
+          const wx = mapX(m1);
+          ctx.beginPath();
+          ctx.arc(wx, mapY(TAU), 2.5, 0, TAU);
+          ctx.fillStyle = p.panel;
+          ctx.fill();
+          ctx.strokeStyle = p.cyan;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(wx, mapY(0), 2.5, 0, TAU);
+          ctx.fillStyle = p.cyan;
+          ctx.fill();
+          ctx.lineWidth = 2;
+        }
+      }
+
+      const curX = mapX(state.thetaM);
+      const curY = mapY(thetaE);
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(curX, gy);
+      ctx.lineTo(curX, gy + gh);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(curX, curY, 5, 0, TAU);
+      ctx.fillStyle = p.accent;
+      ctx.fill();
+      ctx.strokeStyle = p.panel;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
       shell.stats.innerHTML =
-        `<span>Pole Pairs (PP): <strong>${state.pp}</strong></span>` +
-        `<span>theta_m: <strong>${state.thetaM.toFixed(2)} rad</strong></span>` +
-        `<span>offset: <strong>${state.offset.toFixed(2)} rad</strong></span>` +
-        `<span>theta_e: <strong style="color:${p.cyan}">${thetaE.toFixed(2)} rad</strong></span>` +
-        `<span>Elec Cycles / Rev: <strong>${state.pp}x</strong></span>`;
+        `<span>Pole Pairs (PP): <strong>${state.pp} (${state.pp * 2} poles)</strong></span>` +
+        `<span>theta_m: <strong>${state.thetaM.toFixed(3)} rad</strong></span>` +
+        `<span>offset: <strong>${state.offset.toFixed(3)} rad</strong></span>` +
+        `<span>theta_e: <strong style="color:${p.accent}">${thetaE.toFixed(3)} rad</strong></span>` +
+        `<span>Elec Cycles / Rev: <strong style="color:${p.cyan}">${state.pp}x</strong></span>`;
     }
 
     lc = attachLifecycle(shell, render, () => state.playing);
@@ -4328,296 +4552,355 @@
   function mountLpfBode(root) {
     const shell = createShell(
       root,
-      'Discrete LowPassFilter Frequency & Step Response',
-      'Adjust Tf and sample rate fs to inspect cutoff fc, phase lag, and noise rejection',
-      350
+      'Discrete Low-Pass Filter: Bode Magnitude & Time-Domain Response',
+      'y[k] = alpha*u[k] + (1 - alpha)*y[k-1],  alpha = dt / (Tf + dt)  |  Noise rejection vs phase lag',
+      370
     );
 
     const state = {
-      tf: 0.005,
-      fs: 2000,
-      showAnalog: true,
+      tfMs: 10.0,
+      loopRateKhz: 10,
+      signal: 'step',
+      noiseAmp: 0.35,
     };
+
+    function makePrng(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
 
     let lc;
     addSlider(
       shell.controls,
       'Tf',
-      0.001,
-      0.050,
-      0.001,
-      state.tf,
-      (v) => `${(v * 1000).toFixed(1)} ms`,
+      0.5,
+      50.0,
+      0.5,
+      state.tfMs,
+      (v) => `${v.toFixed(1)} ms`,
       (v) => {
-        state.tf = v;
+        state.tfMs = v;
         lc.wake();
       }
     );
-    addSlider(
+
+    const rateBtns = {};
+    const syncRates = () => {
+      Object.entries(rateBtns).forEach(([k, b]) => b.classList.toggle('active', Number(k) === state.loopRateKhz));
+    };
+    [1, 10, 20].forEach((khz) => {
+      rateBtns[khz] = addButton(
+        shell.controls,
+        `${khz} kHz`,
+        () => {
+          state.loopRateKhz = khz;
+          syncRates();
+          lc.wake();
+        },
+        khz === state.loopRateKhz
+      );
+    });
+
+    addButton(
       shell.controls,
-      'fs',
-      500,
-      10000,
-      500,
-      state.fs,
-      (v) => `${Math.round(v)} Hz`,
-      (v) => {
-        state.fs = Math.round(v);
-        lc.wake();
-      }
-    );
-    const refBtn = addButton(
-      shell.controls,
-      'Analog Ref: ON',
-      () => {
-        state.showAnalog = !state.showAnalog;
-        refBtn.textContent = state.showAnalog ? 'Analog Ref: ON' : 'Analog Ref: OFF';
-        refBtn.classList.toggle('active', state.showAnalog);
+      'Signal: Step + Noise',
+      (btn) => {
+        state.signal = state.signal === 'step' ? 'sweep' : 'step';
+        btn.textContent = state.signal === 'step' ? 'Signal: Step + Noise' : 'Signal: Sine Sweep';
+        btn.classList.toggle('active', state.signal === 'sweep');
         lc.wake();
       },
-      true
+      false
     );
 
-    function evalDiscreteH(f, alpha, dt) {
-      // H(z) = alpha / (1 - (1 - alpha) * e^{-j * 2*pi*f*dt})
-      const w = TAU * f * dt;
-      const b = 1 - alpha;
-      const re = 1 - b * Math.cos(w);
-      const im = b * Math.sin(w);
-      const mag = alpha / Math.hypot(re, im);
-      const phaseDeg = (-Math.atan2(im, re) * 180) / Math.PI;
-      return { db: 20 * Math.log10(Math.max(1e-5, mag)), phaseDeg };
-    }
+    addSlider(
+      shell.controls,
+      'Noise',
+      0.0,
+      1.0,
+      0.05,
+      state.noiseAmp,
+      (v) => `${(v * 100).toFixed(0)}%`,
+      (v) => {
+        state.noiseAmp = v;
+        lc.wake();
+      }
+    );
 
-    function evalAnalogH(f, tf) {
-      // H(s) = 1 / (1 + j * 2*pi*f*Tf)
-      const x = TAU * f * tf;
-      const mag = 1 / Math.hypot(1, x);
-      const phaseDeg = (-Math.atan(x) * 180) / Math.PI;
-      return { db: 20 * Math.log10(Math.max(1e-5, mag)), phaseDeg };
+    function bodeDb(fHz, alpha, dt) {
+      const omega = TAU * fHz * dt;
+      const a1 = 1 - alpha;
+      const re = 1 - a1 * Math.cos(omega);
+      const im = a1 * Math.sin(omega);
+      const mag = alpha / Math.hypot(re, im);
+      return 20 * Math.log10(Math.max(1e-6, mag));
     }
 
     function render() {
+      const tf = state.tfMs / 1000;
+      const fs = state.loopRateKhz * 1000;
+      const dt = 1 / fs;
+      const alpha = dt / (tf + dt);
+      const fc = 1 / (TAU * tf);
+      const fNyq = fs / 2;
+      const atten100 = bodeDb(100, alpha, dt);
+
       const p = getPalette();
+      const { ctx } = shell;
       const { w, h } = shell.getSize();
-      ctxClear(shell.ctx, w, h, p.bg);
+      ctxClear(ctx, w, h, p.bg);
 
-      const pad = 12;
-      const leftW = Math.floor((w - pad * 3) * 0.54);
-      const rightX = pad * 2 + leftW;
+      const pad = 10;
+      const leftW = Math.floor((w - pad * 3) * 0.48);
+      const rightX = leftW + pad * 2;
       const rightW = w - rightX - pad;
-      const panelH = h - pad * 2;
 
-      drawPanelFrame(shell.ctx, pad, pad, leftW, panelH, 'BODE MAGNITUDE (dB) & PHASE (deg)', p);
-      drawPanelFrame(shell.ctx, rightX, pad, rightW, panelH, 'TIME-DOMAIN STEP + NOISE REJECTION', p);
+      drawPanelFrame(ctx, pad, pad, leftW, h - pad * 2, 'BODE MAGNITUDE (1 Hz - 2 kHz, -20 dB/DEC)', p);
+      const gx1 = pad + 42;
+      const gy1 = pad + 30;
+      const gw1 = leftW - 56;
+      const gh1 = h - pad * 2 - 64;
 
-      const ctx = shell.ctx;
-      const dt = 1 / state.fs;
-      const alpha = dt / (state.tf + dt);
-      const fc = 1 / (TAU * state.tf);
       const fMin = 1;
-      const fMax = Math.max(100, state.fs * 0.5);
+      const fMax = 2000;
       const logMin = Math.log10(fMin);
       const logMax = Math.log10(fMax);
+      const mapLogX = (f) => gx1 + ((Math.log10(clamp(f, fMin, fMax)) - logMin) / (logMax - logMin)) * gw1;
+      const dbMin = -45;
+      const dbMax = 5;
+      const mapDbY = (db) => gy1 + gh1 * (1 - (clamp(db, dbMin, dbMax) - dbMin) / (dbMax - dbMin));
 
-      // Left: Bode magnitude (top) and phase (bottom)
-      const bx = pad + 42;
-      const bw = leftW - 56;
-      const magY = pad + 30;
-      const magH = (panelH - 76) * 0.54;
-      const phY = magY + magH + 18;
-      const phH = panelH - 76 - magH;
-
-      // Grid lines for magnitude (0, -20, -40 dB)
-      ctx.font = '500 9px ui-monospace, monospace';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      [0, -10, -20, -30, -40].forEach((db) => {
-        const y = magY + ((-db) / 40) * magH;
-        ctx.strokeStyle = db === 0 ? p.axis : p.grid;
-        ctx.beginPath();
-        ctx.moveTo(bx, y);
-        ctx.lineTo(bx + bw, y);
-        ctx.stroke();
-        if (db % 20 === 0) {
-          ctx.fillStyle = p.muted;
-          ctx.fillText(`${db}dB`, bx - 5, y);
+      [0, -3, -10, -20, -30, -40].forEach((db) => {
+        const y = mapDbY(db);
+        ctx.save();
+        if (db === -3) {
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = p.ok;
+        } else {
+          ctx.strokeStyle = db === 0 ? p.axis : p.grid;
         }
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(gx1, y);
+        ctx.lineTo(gx1 + gw1, y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = db === -3 ? p.ok : p.muted;
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${db}`, gx1 - 6, y);
       });
 
-      // Grid lines for phase (0, -45, -90 deg)
-      [0, -45, -90].forEach((degVal) => {
-        const y = phY + ((-degVal) / 90) * phH;
-        ctx.strokeStyle = degVal === 0 ? p.axis : p.grid;
+      [1, 10, 100, 1000, 2000].forEach((f) => {
+        const x = mapLogX(f);
+        ctx.strokeStyle = p.grid;
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(bx, y);
-        ctx.lineTo(bx + bw, y);
+        ctx.moveTo(x, gy1);
+        ctx.lineTo(x, gy1 + gh1);
         ctx.stroke();
         ctx.fillStyle = p.muted;
-        ctx.fillText(`${degVal}d`, bx - 5, y);
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x, gy1 + gh1 + 12);
       });
 
-      // Log decade vertical grid
-      for (let d = 0; d <= 4; d++) {
-        const f = Math.pow(10, d);
-        if (f >= fMin && f <= fMax) {
-          const x = bx + ((Math.log10(f) - logMin) / (logMax - logMin)) * bw;
-          ctx.strokeStyle = p.grid;
-          ctx.beginPath();
-          ctx.moveTo(x, magY);
-          ctx.lineTo(x, phY + phH);
-          ctx.stroke();
-          ctx.fillStyle = p.muted;
-          ctx.textAlign = 'center';
-          ctx.fillText(`${f}`, x, phY + phH + 11);
-        }
-      }
-
-      // Cutoff frequency marker
-      if (fc >= fMin && fc <= fMax) {
-        const fcX = bx + ((Math.log10(fc) - logMin) / (logMax - logMin)) * bw;
+      if (fNyq < fMax) {
+        const xNyq = mapLogX(fNyq);
+        ctx.fillStyle = p.hizFill;
+        ctx.fillRect(xNyq, gy1, gx1 + gw1 - xNyq, gh1);
         ctx.save();
-        ctx.strokeStyle = p.accent;
-        ctx.setLineDash([4, 3]);
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = p.warn;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(fcX, magY);
-        ctx.lineTo(fcX, phY + phH);
+        ctx.moveTo(xNyq, gy1);
+        ctx.lineTo(xNyq, gy1 + gh1);
         ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = p.accent;
-        ctx.textAlign = 'left';
-        ctx.fillText(`fc=${fc.toFixed(1)}Hz`, Math.min(bx + bw - 62, fcX + 4), magY + 10);
+        ctx.fillStyle = p.warn;
+        ctx.font = '700 9px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Nyquist (${fNyq}Hz)`, gx1 + gw1 - 4, gy1 + 12);
       }
 
-      const nPts = 140;
-      if (state.showAnalog) {
-        ctx.save();
-        ctx.strokeStyle = p.muted;
-        ctx.setLineDash([4, 3]);
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        for (let i = 0; i <= nPts; i++) {
-          const f = Math.pow(10, lerp(logMin, logMax, i / nPts));
-          const { db } = evalAnalogH(f, state.tf);
-          const x = bx + (i / nPts) * bw;
-          const y = magY + clamp(-db / 40, 0, 1) * magH;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.beginPath();
-        for (let i = 0; i <= nPts; i++) {
-          const f = Math.pow(10, lerp(logMin, logMax, i / nPts));
-          const { phaseDeg } = evalAnalogH(f, state.tf);
-          const x = bx + (i / nPts) * bw;
-          const y = phY + clamp(-phaseDeg / 90, 0, 1) * phH;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Discrete magnitude & phase
-      ctx.strokeStyle = p.c;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      for (let i = 0; i <= nPts; i++) {
-        const f = Math.pow(10, lerp(logMin, logMax, i / nPts));
-        const { db } = evalDiscreteH(f, alpha, dt);
-        const x = bx + (i / nPts) * bw;
-        const y = magY + clamp(-db / 40, 0, 1) * magH;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      ctx.strokeStyle = p.cyan;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i <= nPts; i++) {
-        const f = Math.pow(10, lerp(logMin, logMax, i / nPts));
-        const { phaseDeg } = evalDiscreteH(f, alpha, dt);
-        const x = bx + (i / nPts) * bw;
-        const y = phY + clamp(-phaseDeg / 90, 0, 1) * phH;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // Right: Time-domain step + high-frequency quantization/sensor noise
-      const tx = rightX + 34;
-      const ty = pad + 34;
-      const tw = rightW - 48;
-      const th = panelH - 58;
-      const winSec = Math.max(0.03, state.tf * 6);
-      const nSamples = Math.min(600, Math.max(40, Math.round(winSec * state.fs)));
-
-      ctx.strokeStyle = p.border;
-      ctx.strokeRect(tx, ty, tw, th);
-
-      const yZero = ty + th * 0.84;
-      const yOne = ty + th * 0.20;
-      ctx.strokeStyle = p.grid;
-      ctx.beginPath();
-      ctx.moveTo(tx, yZero);
-      ctx.lineTo(tx + tw, yZero);
-      ctx.moveTo(tx, yOne);
-      ctx.lineTo(tx + tw, yOne);
-      ctx.stroke();
-
-      ctx.fillStyle = p.muted;
-      ctx.font = '500 9px ui-monospace, monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText('1.0', tx - 5, yOne);
-      ctx.fillText('0.0', tx - 5, yZero);
-      ctx.fillText(`${(winSec * 1000).toFixed(0)}ms`, tx + tw, ty + th + 12);
-      ctx.textAlign = 'left';
-      ctx.fillText('0ms', tx, ty + th + 12);
-
-      const rawVals = [];
-      const filtVals = [];
-      let yFilt = 0;
-      for (let k = 0; k <= nSamples; k++) {
-        const t = (k / nSamples) * winSec;
-        const step = t >= winSec * 0.12 ? 1.0 : 0.0;
-        const noise = 0.14 * Math.sin(TAU * 280 * t) + 0.07 * Math.cos(TAU * 610 * t);
-        const u = step + noise;
-        yFilt = alpha * u + (1 - alpha) * yFilt;
-        rawVals.push(u);
-        filtVals.push(yFilt);
-      }
-
-      // Raw noisy input
+      ctx.save();
+      ctx.setLineDash([3, 4]);
       ctx.strokeStyle = p.muted;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let k = 0; k <= nSamples; k++) {
-        const x = tx + (k / nSamples) * tw;
-        const y = lerp(yZero, yOne, rawVals[k]);
-        if (k === 0) ctx.moveTo(x, y);
+      for (let i = 0; i <= 140; i++) {
+        const f = Math.pow(10, logMin + (i / 140) * (logMax - logMin));
+        const dbCont = -10 * Math.log10(1 + (f / fc) * (f / fc));
+        const x = mapLogX(f);
+        const y = mapDbY(dbCont);
+        if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
+      ctx.restore();
 
-      // Filtered output
-      ctx.strokeStyle = p.ok;
+      const plotMaxF = Math.min(fMax, fNyq);
+      ctx.strokeStyle = p.cyan;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
-      for (let k = 0; k <= nSamples; k++) {
-        const x = tx + (k / nSamples) * tw;
-        const y = lerp(yZero, yOne, filtVals[k]);
-        if (k === 0) ctx.moveTo(x, y);
+      for (let i = 0; i <= 160; i++) {
+        const f = Math.pow(10, logMin + (i / 160) * (Math.log10(plotMaxF) - logMin));
+        const x = mapLogX(f);
+        const y = mapDbY(bodeDb(f, alpha, dt));
+        if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
 
+      if (fc >= fMin && fc <= plotMaxF) {
+        const xFc = mapLogX(fc);
+        const yFc = mapDbY(bodeDb(fc, alpha, dt));
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = p.ok;
+        ctx.beginPath();
+        ctx.moveTo(xFc, gy1);
+        ctx.lineTo(xFc, gy1 + gh1);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(xFc, yFc, 4.5, 0, TAU);
+        ctx.fillStyle = p.ok;
+        ctx.fill();
+        ctx.fillStyle = p.ok;
+        ctx.font = '700 9px ui-monospace, monospace';
+        ctx.textAlign = xFc > gx1 + gw1 - 80 ? 'right' : 'left';
+        ctx.fillText(`fc=${fc.toFixed(1)}Hz`, xFc + (xFc > gx1 + gw1 - 80 ? -6 : 6), gy1 + 24);
+      }
+
+      const x100 = mapLogX(100);
+      const y100 = mapDbY(atten100);
+      ctx.beginPath();
+      ctx.arc(x100, y100, 4, 0, TAU);
+      ctx.fillStyle = p.accent;
+      ctx.fill();
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Frequency (Hz) - Solid: Discrete | Dashed: Continuous', gx1 + gw1 / 2, gy1 + gh1 + 26);
+
+      const rTitle =
+        state.signal === 'step'
+          ? 'TIME DOMAIN: STEP + ENCODER JITTER u[k] vs LPF y[k]'
+          : 'TIME DOMAIN: SINE SWEEP (2-90 Hz) u[k] vs LPF y[k]';
+      drawPanelFrame(ctx, rightX, pad, rightW, h - pad * 2, rTitle, p);
+
+      const gx2 = rightX + 38;
+      const gy2 = pad + 30;
+      const gw2 = rightW - 50;
+      const gh2 = h - pad * 2 - 64;
+
+      const yMin2 = state.signal === 'step' ? -0.45 : -1.45;
+      const yMax2 = state.signal === 'step' ? 1.55 : 1.45;
+      const mapY2 = (v) => gy2 + gh2 * (1 - (clamp(v, yMin2, yMax2) - yMin2) / (yMax2 - yMin2));
+
+      const yTicks = state.signal === 'step' ? [0, 0.5, 1.0] : [-1, 0, 1];
+      yTicks.forEach((val) => {
+        const y = mapY2(val);
+        ctx.strokeStyle = val === 0 ? p.axis : p.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(gx2, y);
+        ctx.lineTo(gx2 + gw2, y);
+        ctx.stroke();
+        ctx.fillStyle = p.muted;
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(val.toFixed(1), gx2 - 6, y);
+      });
+
+      const tSpan = state.signal === 'step' ? 0.25 : 0.35;
+      const totalN = Math.max(80, Math.round(tSpan * fs));
+      const stride = Math.max(1, Math.floor(totalN / 380));
+      const rand = makePrng(0x2026f0c1);
+
+      let yVal = 0;
+      let heldNoise = 0;
+      const noiseHoldTicks = Math.max(1, Math.round(fs / 500));
+
+      const ptsRef = [];
+      const ptsRaw = [];
+      const ptsOut = [];
+
+      for (let k = 0; k <= totalN; k++) {
+        const t = k * dt;
+        let uClean;
+        if (state.signal === 'step') {
+          uClean = t >= 0.03 ? 1.0 : 0.0;
+        } else {
+          const f0 = 2;
+          const f1 = 90;
+          const phi = TAU * (f0 * t + 0.5 * ((f1 - f0) / tSpan) * t * t);
+          uClean = Math.sin(phi);
+        }
+
+        if (k % noiseHoldTicks === 0) {
+          heldNoise = (rand() * 2 - 1) * state.noiseAmp;
+        }
+        const uRaw = uClean + heldNoise;
+        yVal = alpha * uRaw + (1 - alpha) * yVal;
+
+        if (k % stride === 0) {
+          const x = gx2 + (k / totalN) * gw2;
+          ptsRef.push([x, mapY2(uClean)]);
+          ptsRaw.push([x, mapY2(uRaw)]);
+          ptsOut.push([x, mapY2(yVal)]);
+        }
+      }
+
+      ctx.strokeStyle = p.muted + '77';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ptsRaw.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = p.c;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ptsRef.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ptsOut.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
+      ctx.stroke();
+
+      ctx.fillStyle = p.muted;
+      ctx.font = '9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      [0, 0.25, 0.5, 0.75, 1.0].forEach((f) => {
+        ctx.fillText(`${(f * tSpan * 1000).toFixed(0)}ms`, gx2 + f * gw2, gy2 + gh2 + 12);
+      });
+      ctx.fillText('Grey: Raw u[k]  |  Dashed: Clean  |  Orange: LPF y[k]', gx2 + gw2 / 2, gy2 + gh2 + 26);
+
+      const dtUs = dt * 1e6;
       shell.stats.innerHTML =
-        `<span>Tf: <strong>${(state.tf * 1000).toFixed(1)} ms</strong></span>` +
-        `<span>dt: <strong>${(dt * 1000).toFixed(2)} ms</strong></span>` +
-        `<span>alpha: <strong style="color:${p.c}">${alpha.toFixed(4)}</strong></span>` +
-        `<span>Cutoff fc: <strong style="color:${p.accent}">${fc.toFixed(1)} Hz</strong></span>` +
-        `<span>Nyquist: <strong>${(state.fs / 2).toFixed(0)} Hz</strong></span>`;
+        `<span>Tf: <strong>${state.tfMs.toFixed(1)} ms</strong></span>` +
+        `<span>dt: <strong>${dtUs.toFixed(0)} us (${state.loopRateKhz} kHz)</strong></span>` +
+        `<span>alpha: <strong>${alpha.toFixed(4)}</strong></span>` +
+        `<span>Cutoff fc: <strong style="color:${p.ok}">${fc.toFixed(2)} Hz</strong></span>` +
+        `<span>Attenuation @ 100 Hz: <strong style="color:${p.accent}">${atten100.toFixed(1)} dB</strong></span>`;
     }
 
     lc = attachLifecycle(shell, render, () => false);
@@ -7394,11 +7677,227 @@
   /* --------------------------------------------------------------------------
    * Registry & Auto-Mounting (Supports Static Load + MkDocs Material Instant Nav)
    * ----------------------------------------------------------------------- */
+  function mountAngleNorm(root) {
+    const shell = createShell(
+      root,
+      'Angle Normalization: [0, 2pi) vs Signed Shortest Error [-pi, +pi]',
+      'Compare barefoc::math::normalize_angle (LUT & sectors) against signed shortest-path error',
+      335
+    );
+
+    const state = {
+      playing: true,
+      rawDeg: 45,
+    };
+
+    let lc;
+    const playBtn = addButton(
+      shell.controls,
+      'Pause',
+      (btn) => {
+        state.playing = !state.playing;
+        btn.textContent = state.playing ? 'Pause' : 'Play';
+        btn.classList.toggle('active', state.playing);
+        lc.wake();
+      },
+      true
+    );
+
+    const sRaw = addSlider(
+      shell.controls,
+      'Raw Angle',
+      -720,
+      720,
+      1,
+      state.rawDeg,
+      (v) => `${v >= 0 ? '+' : ''}${v.toFixed(0)} deg`,
+      (v) => {
+        state.rawDeg = v;
+        lc.wake();
+      }
+    );
+
+    const jumpTo = (d) => {
+      state.playing = false;
+      playBtn.textContent = 'Play';
+      playBtn.classList.remove('active');
+      state.rawDeg = d;
+      sRaw.set(d);
+      lc.wake();
+    };
+    addButton(shell.controls, '-270 deg', () => jumpTo(-270));
+    addButton(shell.controls, '+450 deg', () => jumpTo(450));
+    addButton(shell.controls, '-45 deg', () => jumpTo(-45));
+
+    function drawUnitBase(ctx, cx, cy, R, p) {
+      ctx.strokeStyle = p.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - R - 10, cy);
+      ctx.lineTo(cx + R + 10, cy);
+      ctx.moveTo(cx, cy - R - 10);
+      ctx.lineTo(cx, cy + R + 10);
+      ctx.stroke();
+
+      ctx.strokeStyle = p.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.stroke();
+
+      ctx.strokeStyle = p.text;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + R - 5, cy);
+      ctx.lineTo(cx + R + 5, cy);
+      ctx.stroke();
+    }
+
+    function render(dt) {
+      if (state.playing && dt > 0) {
+        state.rawDeg += dt * 72;
+        if (state.rawDeg > 720) state.rawDeg -= 1440;
+        sRaw.set(state.rawDeg);
+      }
+
+      const rawRad = rad(state.rawDeg);
+      const normRad = wrap2Pi(rawRad);
+      const errRad = wrapPi(rawRad);
+      const turns = state.rawDeg / 360;
+
+      const p = getPalette();
+      const { ctx } = shell;
+      const { w, h } = shell.getSize();
+      ctxClear(ctx, w, h, p.bg);
+
+      const pad = 10;
+      const colW = (w - pad * 3) / 2;
+      const phH = h - pad * 2;
+      const cy = pad + phH * 0.52;
+      const R = Math.min(colW * 0.34, phH * 0.36);
+
+      drawPanelFrame(ctx, pad, pad, colW, phH, '[0, 2pi) - normalize_angle (LUT / SECTORS)', p);
+      const cx1 = pad + colW / 2;
+      drawUnitBase(ctx, cx1, cy, R, p);
+
+      if (normRad > 1e-4) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx1, cy);
+        ctx.arc(cx1, cy, R, 0, -normRad, true);
+        ctx.closePath();
+        ctx.fillStyle = p.blueFill;
+        ctx.fill();
+
+        ctx.strokeStyle = p.c;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx1, cy, R * 0.68, 0, -normRad, true);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const tx1 = cx1 + R * Math.cos(normRad);
+      const ty1 = cy - R * Math.sin(normRad);
+      drawArrow(ctx, cx1, cy, tx1, ty1, p.c, 2.6, 8);
+      ctx.beginPath();
+      ctx.arc(tx1, ty1, 4.5, 0, TAU);
+      ctx.fillStyle = p.accent;
+      ctx.fill();
+
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = p.muted;
+      ctx.textAlign = 'left';
+      ctx.fillText('0 / 2pi', cx1 + R + 10, cy);
+      ctx.textAlign = 'center';
+      ctx.fillText('pi/2', cx1, cy - R - 14);
+      ctx.textAlign = 'right';
+      ctx.fillText('pi', cx1 - R - 10, cy);
+      ctx.textAlign = 'center';
+      ctx.fillText('3pi/2', cx1, cy + R + 14);
+
+      ctx.fillStyle = p.c;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(
+        `theta_norm = ${normRad.toFixed(3)} rad (${deg(normRad).toFixed(1)} deg)`,
+        cx1,
+        pad + phH - 16
+      );
+
+      const rx = pad * 2 + colW;
+      drawPanelFrame(ctx, rx, pad, colW, phH, '[-pi, +pi] - SIGNED SHORTEST ERROR', p);
+      const cx2 = rx + colW / 2;
+      drawUnitBase(ctx, cx2, cy, R, p);
+
+      const isPos = errRad >= 0;
+      const errCol = Math.abs(errRad) < 1e-4 ? p.muted : isPos ? p.ok : p.err;
+      const errFill = isPos ? p.okFill : p.errFill;
+
+      if (Math.abs(errRad) > 1e-4) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx2, cy);
+        ctx.arc(cx2, cy, R, 0, -errRad, isPos);
+        ctx.closePath();
+        ctx.fillStyle = errFill;
+        ctx.fill();
+
+        ctx.strokeStyle = errCol;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx2, cy, R * 0.68, 0, -errRad, isPos);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const tx2 = cx2 + R * Math.cos(errRad);
+      const ty2 = cy - R * Math.sin(errRad);
+      drawArrow(ctx, cx2, cy, tx2, ty2, errCol, 2.6, 8);
+      ctx.beginPath();
+      ctx.arc(tx2, ty2, 4.5, 0, TAU);
+      ctx.fillStyle = p.accent;
+      ctx.fill();
+
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = p.muted;
+      ctx.textAlign = 'left';
+      ctx.fillText('0', cx2 + R + 10, cy);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = p.ok;
+      ctx.fillText('+pi/2', cx2, cy - R - 14);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = p.muted;
+      ctx.fillText('+/-pi', cx2 - R - 10, cy);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = p.err;
+      ctx.fillText('-pi/2', cx2, cy + R + 14);
+
+      ctx.fillStyle = errCol;
+      ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(
+        `theta_err = ${errRad >= 0 ? '+' : ''}${errRad.toFixed(3)} rad (${errRad >= 0 ? '+' : ''}${deg(errRad).toFixed(1)} deg)`,
+        cx2,
+        pad + phH - 16
+      );
+
+      shell.stats.innerHTML =
+        `<span>Raw: <strong>${rawRad >= 0 ? '+' : ''}${rawRad.toFixed(2)} rad (${state.rawDeg >= 0 ? '+' : ''}${state.rawDeg.toFixed(0)} deg)</strong></span>` +
+        `<span>[0, 2pi): <strong style="color:${p.c}">${normRad.toFixed(3)} rad (${deg(normRad).toFixed(1)} deg)</strong></span>` +
+        `<span>[-pi, +pi]: <strong style="color:${errCol}">${errRad >= 0 ? '+' : ''}${errRad.toFixed(3)} rad (${errRad >= 0 ? '+' : ''}${deg(errRad).toFixed(1)} deg)</strong></span>` +
+        `<span>Turns: <strong>${turns >= 0 ? '+' : ''}${turns.toFixed(2)} rev</strong></span>`;
+    }
+
+    lc = attachLifecycle(shell, render, () => state.playing);
+  }
+
   const REGISTRY = {
     svpwm: mountSvpwm,
     quadrature: mountQuadrature,
     lowside_adc: mountLowsideAdc,
     transforms: mountTransforms,
+    angle_norm: mountAngleNorm,
     pid_lpf: mountPidLpf,
     foc_torque: mountFocTorque,
     trajectory_wrap: mountTrajectoryWrap,

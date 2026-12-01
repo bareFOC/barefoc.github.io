@@ -20,7 +20,7 @@
             {%- endunless -%}
           {%- endfor -%}
           <li class="navigation-list-item{% if section_open %} active{% endif %}" data-url="{{ node.url }}">
-            <a href="{{ node.url | absolute_url }}" class="navigation-list-link{% if page.url == node.url %} active{% endif %}">{{ node.title }}</a>
+            <a href="{{ node.url | relative_url }}" class="navigation-list-link{% if page.url == node.url %} active{% endif %}">{{ node.title }}</a>
             {%- if node.has_children -%}
               <ul class="navigation-list-child-list" style="list-style-type: none;">
                 {%- for child in children_list -%}
@@ -33,7 +33,7 @@
                       {%- if page.url == gc.url or page.parent == gc.title -%}{%- assign sub_open = true -%}{%- endif -%}
                     {%- endfor -%}
                     <li class="navigation-list-item child-list{% if sub_open %} active{% endif %}" data-url="{{ child.url }}">
-                      <a href="{{ child.url | absolute_url }}" class="navigation-list-link{% if page.url == child.url %} active{% endif %}">{{ child.title }}</a>
+                      <a href="{{ child.url | relative_url }}" class="navigation-list-link{% if page.url == child.url %} active{% endif %}">{{ child.title }}</a>
                       <ul class="navigation-list-child-list" style="list-style-type: none;">
                         {%- for grand_child in grand_children_list -%}
                           {%- if grand_child.has_children -%}
@@ -41,18 +41,18 @@
                             {%- assign sub2_open = false -%}
                             {%- if page.url == grand_child.url or page.parent == grand_child.title -%}{%- assign sub2_open = true -%}{%- endif -%}
                             <li class="navigation-list-item grand-child-list{% if sub2_open %} active{% endif %}" data-url="{{ grand_child.url }}">
-                              <a href="{{ grand_child.url | absolute_url }}" class="navigation-list-link{% if page.url == grand_child.url %} active{% endif %}">{{ grand_child.title }}</a>
+                              <a href="{{ grand_child.url | relative_url }}" class="navigation-list-link{% if page.url == grand_child.url %} active{% endif %}">{{ grand_child.title }}</a>
                               <ul class="navigation-list-child-list" style="list-style-type: none;">
                                 {%- for great_grand_child in great_grand_children_list -%}
                                   <li class="navigation-list-item grand-grand-child-list{% if page.url == great_grand_child.url %} active{% endif %}" data-url="{{ great_grand_child.url }}">
-                                    <a href="{{ great_grand_child.url | absolute_url }}" class="navigation-list-link{% if page.url == great_grand_child.url %} active{% endif %}">{{ great_grand_child.title }}</a>
+                                    <a href="{{ great_grand_child.url | relative_url }}" class="navigation-list-link{% if page.url == great_grand_child.url %} active{% endif %}">{{ great_grand_child.title }}</a>
                                   </li>
                                 {%- endfor -%}
                               </ul>
                             </li>
                           {%- else -%}
                             <li class="navigation-list-item grand-child-list{% if page.url == grand_child.url %} active{% endif %}" data-url="{{ grand_child.url }}">
-                              <a href="{{ grand_child.url | absolute_url }}" class="navigation-list-link{% if page.url == grand_child.url %} active{% endif %}">{{ grand_child.title }}</a>
+                              <a href="{{ grand_child.url | relative_url }}" class="navigation-list-link{% if page.url == grand_child.url %} active{% endif %}">{{ grand_child.title }}</a>
                             </li>
                           {%- endif -%}
                         {%- endfor -%}
@@ -60,7 +60,7 @@
                     </li>
                   {%- else -%}
                     <li class="navigation-list-item child-list{% if page.url == child.url %} active{% endif %}" data-url="{{ child.url }}">
-                      <a href="{{ child.url | absolute_url }}" class="navigation-list-link{% if page.url == child.url %} active{% endif %}">{{ child.title }}</a>
+                      <a href="{{ child.url | relative_url }}" class="navigation-list-link{% if page.url == child.url %} active{% endif %}">{{ child.title }}</a>
                     </li>
                   {%- endif -%}
                   {%- endunless -%}
@@ -78,7 +78,7 @@
       <ul class="navigation-list-child-list" style="list-style-type: none;">
         {%- for node in site.nav_external_links -%}
           <li class="navigation-list-item external">
-            <a href="{{ node.url | absolute_url }}" class="navigation-list-link external"
+            <a href="{{ node.url | relative_url }}" class="navigation-list-link external"
               {% if node.opens_in_new_tab or node.opens_in_new_tab == nil and site.nav_external_links_new_tab %}
                 target="_blank" rel="noopener noreferrer"
               {% endif %}

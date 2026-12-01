@@ -3,7 +3,7 @@
 
   <ul class="navigation-list">
     <li class="navigation-list-item{% if page.url == '/bareboot/' %} active{% endif %}" data-url="{{ '/bareboot/' | relative_url }}">
-      <a href="{{ '/bareboot/' | absolute_url }}" class="navigation-list-link{% if page.url == '/bareboot/' %} active{% endif %}">Overview</a>
+      <a href="{{ '/bareboot/' | relative_url }}" class="navigation-list-link{% if page.url == '/bareboot/' %} active{% endif %}">Overview</a>
     </li>
 
     {%- for node in pages_list -%}
@@ -20,7 +20,7 @@
           {%- endif -%}
         {%- endfor -%}
         <li class="navigation-list-item{% if section_open %} active{% endif %}" data-url="{{ node.url }}">
-          <a href="{{ node.url | absolute_url }}" class="navigation-list-link{% if page.url == node.url %} active{% endif %}">{{ node.title }}</a>
+          <a href="{{ node.url | relative_url }}" class="navigation-list-link{% if page.url == node.url %} active{% endif %}">{{ node.title }}</a>
           {%- if node.has_children -%}
             <ul class="navigation-list-child-list" style="list-style-type: none;">
               {%- for child in children_list -%}
@@ -31,13 +31,13 @@
                     {%- assign sub_open = false -%}
                     {%- if page.url == child.url or page.parent == child.title -%}{%- assign sub_open = true -%}{%- endif -%}
                     <li class="navigation-list-item child-list{% if sub_open %} active{% endif %}" data-url="{{ child.url }}">
-                      <a href="{{ child.url | absolute_url }}" class="navigation-list-link{% if page.url == child.url %} active{% endif %}">{{ child.title }}</a>
+                      <a href="{{ child.url | relative_url }}" class="navigation-list-link{% if page.url == child.url %} active{% endif %}">{{ child.title }}</a>
                       <ul class="navigation-list-child-list" style="list-style-type: none;">
                         {%- for grand_child in grand_children_list -%}
                           {%- assign gc_prefix = grand_child.url | slice: 0, 10 -%}
                           {%- if gc_prefix == '/bareboot/' -%}
                           <li class="navigation-list-item grand-child-list{% if page.url == grand_child.url %} active{% endif %}" data-url="{{ grand_child.url }}">
-                            <a href="{{ grand_child.url | absolute_url }}" class="navigation-list-link{% if page.url == grand_child.url %} active{% endif %}">{{ grand_child.title }}</a>
+                            <a href="{{ grand_child.url | relative_url }}" class="navigation-list-link{% if page.url == grand_child.url %} active{% endif %}">{{ grand_child.title }}</a>
                           </li>
                           {%- endif -%}
                         {%- endfor -%}
@@ -45,7 +45,7 @@
                     </li>
                   {%- else -%}
                     <li class="navigation-list-item child-list{% if page.url == child.url %} active{% endif %}" data-url="{{ child.url }}">
-                      <a href="{{ child.url | absolute_url }}" class="navigation-list-link{% if page.url == child.url %} active{% endif %}">{{ child.title }}</a>
+                      <a href="{{ child.url | relative_url }}" class="navigation-list-link{% if page.url == child.url %} active{% endif %}">{{ child.title }}</a>
                     </li>
                   {%- endif -%}
                 {%- endif -%}
