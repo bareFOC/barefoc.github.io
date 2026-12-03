@@ -421,6 +421,31 @@ When `[communication host_bus] protocol: i2c` / `peripheral: I2C2` is selected i
 - **Unified `SafetySupervisor` (`bareFOC::safety`)**: Evaluates soft travel limits (pre-drive clamping), kinematic stall with startup/reversal breakaway grace (distinguishing heavy moving loads from hard-stop/gear-slip stalls), enable-edge target step guard (`max_enable_step_rad`), single-tick angle jump guard (`max_angle_jump_rad`, disarming with `SENSOR_FAULT`), sustained wrong-direction runaway guard (`runaway_timeout_ms`), `I²t` + instantaneous overcurrent, bus-voltage derating, `OVERVOLTAGE`/`UNDERVOLTAGE`/`OVERHEAT` disarm, `DRIVER_FAULT`, `SENSOR_FAULT` (`SensorStatus`), stepper `DESYNC`, and host `COMM_TIMEOUT` watchdog in `O(1)` per 1 kHz tick.
 - **Sensor Sample Validation (`Sensor::update`)**: `Sensor::update()` rejects non-finite (`NaN`/infinite), out-of-`[0, 2π)`, and faulted (`SensorStatus != Ok`) samples before updating `angle_prev` or `full_rotations`, preventing transient bus glitches from corrupting multi-turn wrap counts.
 
+### Unified Sensor Bus Passthrough Proxy (`SensorProxy*`)
+
+`RegisterId` exposes a safety-gated 1-shot sensor bus passthrough proxy (`I2C = 0`, `SPI/SSI = 1`, `UART = 2`) over MultiBus:
+
+| Register | ID | Byte Offset | Type | Access | Description |
+|---|---|---|---|---|---|
+| `SensorProxyBus` | `0xDA` | `0x2B0` (`688`) | `u8` | R/W | Bus selector (`0 = I2C`, `1 = SPI/SSI`, `2 = UART`) |
+| `SensorProxyTarget` | `0xDB` | `0x2B4` (`692`) | `u8` | R/W | 7-bit I2C address, SPI CS slot `0..3`, or UART channel |
+| `SensorProxyTxLen` | `0xDC` | `0x2B8` (`696`) | `u8` | R/W | TX byte length (`0..=16`) |
+| `SensorProxyRxLen` | `0xDD` | `0x2BC` (`700`) | `u8` | R/W | RX byte length (`0..=16`) |
+| `SensorProxyData` | `0xDE` | `0x2C0` (`704`) | `[u8; 16]` | R/W | Shared TX/RX payload buffer |
+| `SensorProxyCmd` | `0xDF` | `0x2D0` (`720`) | `u8` | R/W | `1 = transfer`, `2 = write`, `3 = read` (self-clears to `0`) |
+| `SensorProxyStatus` | `0xE0` | `0x2D4` (`724`) | `u8` | RO | `0 = ok`, `1 = busy`, `2 = bus_err/nak`, `3 = unsupported_bus`, `4 = motors_armed` |
+
+If any motor is armed when `SensorProxyCmd` is triggered, the runner rejects the transaction with `SensorProxyStatus = 4` (`motors_armed`) and self-clears `SensorProxyCmd` without touching the bus.
+
+### Live TMAG5273 Magnetic Flux Telemetry (`SensorMag*`)
+
+| Register | ID | Byte Offset | Type | Access | Description |
+|---|---|---|---|---|---|
+| `SensorMagX` | `0xE1` | `0x2D8` (`728`) | `f32` | RO | Active sensor $B_x$ in mT |
+| `SensorMagY` | `0xE2` | `0x2DC` (`732`) | `f32` | RO | Active sensor $B_y$ in mT |
+| `SensorMagZ` | `0xE3` | `0x2E0` (`736`) | `f32` | RO | Active sensor $B_z$ in mT |
+| `SensorMagNorm` | `0xE4` | `0x2E4` (`740`) | `f32` | RO | Magnitude $\|\mathbf{B}\| = \sqrt{B_x^2 + B_y^2 + B_z^2}$ in mT |
+
 **barefoc.cfg:**
 
 ```ini
