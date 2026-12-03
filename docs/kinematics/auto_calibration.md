@@ -76,12 +76,13 @@ let calibrated_lut = result.lut;
 
 Coupled 2-DOF joints (gimbals, differential wrists, tendon linkages) have non-rectangular, often asymmetric workspaces. When `kinematics-2dof` is enabled (gated to multi-motor FPU-class boards with `N_MOTORS >= 2` or explicit `type: 2dof`), `Autonomous2DCalibrator<K>` discovers and persists a polar `BoundaryLut2D<K>` (`K = 16`):
 
-- **Star-Ray Probing (`run_star_scan`):** Discovers the workspace centroid ($\pm\alpha$, $\pm\beta$ stall probing), then probes $K$ radial rays $\phi_k = 2\pi k / K$ from `center` to populate `r_max[k]`.
-- **Freedrive "Teach & Trace" (`start_freedrive` / `sample_freedrive` / `finish_freedrive`):** Puts motors in zero-torque/light-damping mode and bins manually traced perimeter angles into `r_max[k]`.
+- **Star-Ray Probing (`run_star_scan` / `start_star_scan` + `step_star_scan`):** Discovers the workspace centroid ($\pm\alpha$, $\pm\beta$ stall probing), then probes $K$ radial rays $\phi_k = 2\pi k / K$ from `center` to populate `r_max[k]`. In the `dc` firmware runner, `step_star_scan` executes non-blockingly at 1 kHz (one tick per control cycle) so `IWDG` and MultiBus I2C/I3C comms stay responsive and `Abort` (`2`) / `Reset` (`8`) can interrupt mid-scan.
+- **Freedrive "Teach & Trace" (`start_freedrive` / `sample_freedrive` / `finish_freedrive`):** Puts the coupled motor pair in coast/disabled mode and bins manually traced perimeter angles into `r_max[k]`, updating `Calib2DRayProgress` (`0..=16`) with the count of populated sectors. Send `CalibCommand::SaveFlash` (`7`) to finalize and persist.
+- **Coupling Mask Pair Resolution:** In the `dc` runner, `Autonomous2DCalibrator<16>` resolves the active coupled pair from `CouplingMask` (`COUPLING_PAIRS`), including non-adjacent pairs such as `(0, 2)` (`0x08` on FishyServo).
 - **One-Time Calibration (`HomingMode::AbsoluteOnce` vs. `HomingMode::CornerAtBoot`):**
   - If `Sensor2D` is present or both motors travel $< 2\pi$ rad, `AbsoluteOnce` recovers the absolute pose on boot with zero homing motion (`recover_absolute_once` via `wrap_pi` around saved `m_zero`).
   - For geared multi-turn joints without `Sensor2D`, `CornerAtBoot` executes a two-stage orthogonal-hold corner homing sequence (`home_corner_two_stage`) to the calibrated stop vertex.
-- **MultiBus / Commander:** Trigger via `CalibCommand::StartAutonomous2D` (`9` / `KC 2d`) or `CalibCommand::StartFreedrive2D` (`10` / `KC trace`); inspect/edit `BoundaryEnabled`..`Calib2DRayProgress` (`0xD2..=0xD9`).
+- **MultiBus / Commander & Persistence:** Trigger via `CalibCommand::StartAutonomous2D` (`9` / `KC 2d`) or `CalibCommand::StartFreedrive2D` (`10` / `KC trace`); inspect/edit `BoundaryEnabled`..`Calib2DRayProgress` (`0xD2..=0xD9`). On completion, `CalibCommand` resets to `0`, the in-memory `BoundaryLut2D<16>` clamps 2-DOF joint targets, and `SAVE_CONFIG_REQUESTED` persists the calibrated boundary to flash NVM.
 
 ---
 
