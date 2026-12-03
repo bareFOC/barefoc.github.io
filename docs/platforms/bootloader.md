@@ -10,7 +10,7 @@ permalink: /platforms/bootloader/
 
 Compact robotics actuators often lack physical reset buttons, tactile switches, or exposed SWD programming headers once mechanically enclosed.
 
-The `barefoc::traits::bootloader` module and `barefoc-stm32` HAL drivers coordinate hands-free over-the-air (OTA) bootloader hand-offs between running application firmware and **BareBoot** (the standard 16 KiB recovery bootloader at `0x0800_0000`, `app_origin = 0x0800_4000`) using persistent SRAM mailbox tokens.
+The `barefoc::traits::bootloader` module and `barefoc-stm32` HAL drivers coordinate hands-free over-the-air (OTA) bootloader hand-offs between running application firmware and **BareBoot** (the standard 16 KiB recovery bootloader at `0x0800_0000`, `app_origin = 0x0800_4000`) using persistent SRAM mailbox tokens. The mailbox is **bidirectional**: the application requests bootloader entry, and BareBoot hands its active static address back to the application before `JumpToApp`.
 
 ---
 
@@ -52,8 +52,8 @@ The system uses `SoftResetMailbox` placed at uninitialized SRAM (`0x2000_7FE0..0
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoftResetMailbox {
     pub magic: u64,           // REQUEST_BOOTLOADER, REQUEST_APP, or REQUEST_START_APP
-    pub dynamic_node_id: u8,   // Active dynamic bus address
-    pub bus_type: u8,          // Comms bus (1=I2C, 2=I3C, 3=CAN, 4=UART)
+    pub dynamic_node_id: u8,   // Active dynamic (I3C) or static (I2C) bus address
+    pub bus_type: u8,          // Comms bus: BUS_TYPE_I2C=1, 2=I3C, 3=CAN, 4=UART
     pub flags: u16,            // Reserved
     pub can_assigned_id: u32,  // CAN dynamic arbitration ID
     pub reserved: [u32; 3],    // Alignment padding
@@ -89,6 +89,37 @@ if let Some(mb) = barefoc_stm32::bootloader::read_soft_reset_mailbox(0x2000_7FE0
 1. **Application**: Prior to reset, writes `SoftResetMailbox` with `dynamic_node_id` and CRC32 to `0x2000_7FE0`.
 2. **Bootloader**: Checks `0x2000_7FE0`. If `magic` matches and CRC32 is valid, BareBoot binds immediately to `dynamic_node_id` with zero flash wear.
 3. **Fallback**: If uninitialized or corrupted, the bootloader falls back to persistent flash storage (Sector 14/15) or deterministic UID hash addressing.
+
+### Static Address Handoff: BareBoot -> BareFOC
+
+In a native `I2C` BareBoot build (`#[cfg(host_i2c)]`, `I2C2` on `PB3`/`PB4` AF8 or `I2C1` on `PB6`/`PB7` AF4), the bootloader owns the node's static 7-bit address (`0x08..=0x77`, patched per board via the `BBADDR01` flash slot and `flash_bareboot_swd.py --addr`). Immediately before `RunnerAction::JumpToApp` to `APP_BASE = 0x0800_4000`, `prepare_for_jump()` writes `SoftResetMailbox::new(0, node_addr, BUS_TYPE_I2C)` with a **non-bootloader** magic (`REQUEST_APP` / `REQUEST_START_APP`) so the next reset is not mistaken for a recovery request.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Host as Host / SWD Provisioner
+    participant BL as BareBoot (I2C target)
+    participant MB as SoftResetMailbox 0x2000_7FE0
+    participant APP as BareFOC (dc runner)
+    participant NVM as H5FlashStorage Sectors 14-15
+
+    Host->>BL: flash_bareboot_swd.py --addr 0x20 (BBADDR01 patch)
+    BL->>BL: Bind I2C2_OAR1 to static 0x20 on boot
+    BL->>MB: node_id=0x20, bus_type=BUS_TYPE_I2C, REQUEST_APP, CRC32
+    BL->>APP: JumpToApp (0x0800_4000)
+    APP->>MB: read_soft_reset_mailbox() -> is_valid()
+    APP->>NVM: Tier 1 -> Tier 2: persist 0x20
+    APP->>APP: #[cfg(bus_i2c)] Stm32I2cTarget bound to 0x20
+    Note over APP: Cold boot / brownout: load active_node_id from NVM (Tier 2)<br/>or UID fallback (Tier 3), ACK immediately (no ENTDAA)
+```
+
+**Tier order on the BareFOC side**: Tier 1 = `SoftResetMailbox` (valid magic + CRC32), Tier 2 = `NVM FlashStorage` (`H5FlashStorage` ping-pong Sectors 14–15), Tier 3 = deterministic UID-derived fallback. `#[cfg(bus_i2c)]` `target_node_id = active_node_id` binds directly on cold boot and brownout; there is no `DAVAL = 0` placeholder and no wait for I3C `ENTDAA`. The application services `I2C2_EV` / `I2C2_ER` with `Stm32I2cTarget` and re-enters BareBoot on a matched single-byte `0xF0` strobe. See [I2C Target](/bareboot/protocols/i2c/) and [FishyServo](/examples/fishyservo/).
+
+### Boot Window Immunity & Clean Exit (`CMD_COMPLETE`)
+
+- **App-Polling Immunity**: During the 1500 ms boot window (`boot_window_ms: 1500` in `configs/bareboot-i2c2.cfg`), raw I2C address matches (`I2C_ISR_ADDR`), `RXNE`/`TXIS` polling, and non-Katapult register writes from continuous host polling do not cancel `boot_window_active` or reset `idle_ms`. Only valid framed Katapult commands (`CMD_CONNECT`, etc.) or an explicit single-byte `0xF0` strobe keep the bootloader active.
+- **Zero-Block `CMD_COMPLETE` Exit**: A host that entered BareBoot (e.g. via `RebootCommand` or `0xF0`) can exit cleanly back to an intact application by sending `CMD_COMPLETE` with 0 blocks written; BareBoot ACKs and jumps to `APP_BASE` without touching flash or the commit journal (and rejects `CMD_COMPLETE` with `COMMAND_ERROR` if flash is blank or an update already started).
+- **Clean I2C Read Framing**: `I2cTargetTransport` flushes `I2C_TXDR` via `I2C_ISR_TXE` in `send_tx()` and on `STOPF` when idle so trailing `0xFF` pad bytes do not prefix subsequent master reads.
 
 ---
 
@@ -172,7 +203,7 @@ The bootloader hand-off can be initiated through any supported communication pro
 
 | Bus Interface | Invocation Syntax / Payload | Handling Module | Context |
 |---|---|---|---|
-| **MultiBus / I2C Target** | Raw byte `0xF0` or write `0xF0` to `0x63` / `0x122` | `barefoc-multibus::strobe`, `barefoc-stm32::bus_target_i2c` | Hardware Peripheral ISR / Interrupt Executor |
+| **MultiBus / I2C Target** | Raw byte `0xF0` or write `0xF0` to `0x63` / `0x122`, addressed to the node's static 7-bit address (`0x08..=0x77`) | `barefoc-multibus::strobe`, `barefoc-stm32::bus_target_i2c` (`I2C2_EV` / `I2C2_ER` ISR under `#[cfg(bus_i2c)]`) | Hardware Peripheral ISR / Interrupt Executor |
 | **I3C Target** | CCC `RSTACT` (defining byte `0x02`) or raw byte `0xF0` | `barefoc-multibus::strobe`, `barefoc-stm32::bus_target_i2c` | Hardware Peripheral ISR / Interrupt Executor |
 | **Commander ASCII** | Command `!BOOT\n` or `B\n` | `barefoc-commander::SmartServoCommander` | Task Stream / Line Processor |
 | **Fibre RPC** | Call method `reboot_bootloader()` | `barefoc-fibre::servo` | RPC Endpoint Dispatcher |
