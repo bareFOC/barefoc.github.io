@@ -17,9 +17,9 @@ Quick reference for the Klipper-style INI `.cfg` format (`barefoc.cfg` / `barebo
 
 | Section | Purpose | Detailed Guide |
 | :--- | :--- | :--- |
-| `[board]` | MCU target, board name, `status_leds`, `vbus_adc_pin`, optional `vbus_adc_peripheral` override, `vbus_divider_scale`, and shared `initial_pins` | [Bootloader & Flashing](/getting_started/bareboot/) / [BareBoot Config](/bareboot/config_reference/) |
+| `[board]` | MCU target, board name, `universal_led`, `power_led`, `comm_led`, `vbus_adc_pin`, optional `vbus_adc_peripheral` override, `vbus_divider_scale`, and shared `initial_pins` | [Bootloader & Flashing](/getting_started/bareboot/) / [BareBoot Config](/bareboot/config_reference/) |
 | `[memory]` | Optional flash/RAM/app/NVM overrides (auto-derived from `board.mcu` + `[bootloader]`) | [BareBoot Config Reference](/bareboot/config_reference/) |
-| `[bootloader]` | Optional BareBoot overrides (`enabled`, `boot_window_ms`, `mailbox_address`, `status_led` — all auto-inferred) | [BareBoot Config Reference](/bareboot/config_reference/) |
+| `[bootloader]` | Optional BareBoot overrides (`enabled`, `boot_window_ms`, `mailbox_address` — all auto-inferred) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[communication <name>]` | Host & internal buses; arbitrary `<name>`, mandatory `protocol:`, automatic `peripheral` resolution (optional `peripheral:` override) | [Communication & GUI](/communication/) |
 | `[motor_driver]` | Inverter `type`, optional `topology` (inferred for `drv8311`/`drv8316`/`drv8411a`), PWM/enable/sleep/fault pins | [Drivers & Inverters](/drivers/) |
 | `[sensor <name>]` | Rotary angle sensors (`mt6701_ssi`, `tmag5273`, `as5048`, shared SPI/I2C) | [Sensors & Encoders](/sensors/) |
@@ -103,6 +103,22 @@ address: 0x40
 # peripheral omitted: resolved to I3C2 on stm32h503; set `peripheral: I3C2` to override
 ```
 
+### Compile-Time I2C / I3C Host Selection & Static Addressing
+
+For the pure-Rust STM32H503 BareBoot target and the BareFOC dc runner, `protocol` is a **compile-time** choice: `i2c` emits `host_i2c` in BareBoot and `bus_i2c` in BareFOC, while `i3c` emits `host_i3c` / `bus_i3c`. On shared `PB3`/`PB4` pins, `i2c` resolves to `I2C2` (AF8) and `i3c` to `I3C2` (AF3); on `PB6`/`PB7`, `i2c` resolves to `I2C1` (AF4). Set `peripheral:` explicitly to override pin solving.
+
+```ini
+[communication host_bus]
+protocol: i2c
+peripheral: I2C2       # PB3/PB4 AF8 (omit to auto-resolve)
+bootloader: true
+scl_pin: PB3
+sda_pin: PB4
+address: 0x20          # static 7-bit address, 0x08..=0x77 (Board A); 0x21 for Board B
+```
+
+In native I2C mode `address` is a real static target address held in the `BBADDR01` magic flash slot and patchable per board with `flash_bareboot_swd.py --addr` — a single compiled bootloader binary serves all joints. BareBoot passes its `node_id` and `BUS_TYPE_I2C` through `SoftResetMailbox` on `JumpToApp`; BareFOC Tier 1 persists it to Tier 2 `H5FlashStorage` and, under `#[cfg(bus_i2c)]`, binds `Stm32I2cTarget` directly at cold boot / brownout with `I2C2_EV`/`I2C2_ER` ISR servicing and `0xF0` re-entry. See [BareBoot I2C Target](/bareboot/protocols/i2c/) and [FishyServo](/examples/fishyservo/).
+
 ---
 
 ## BareBoot-Only Model & Safe Inference
@@ -113,7 +129,7 @@ address: 0x40
 | :--- | :--- |
 | `[bootloader] enabled` | Auto-inferred `true` if any `[communication ...]` sets `bootloader: true`; otherwise `false`. |
 | `[bootloader] mailbox_address` | Auto-inferred as `ram_origin + ram_size - 8` (e.g. `0x20007FF8` for 32 KiB STM32H5/G4). |
-| `[bootloader] status_led` | Auto-inferred from `board.status_leds[0]`. |
+| `[board] universal_led` / `power_led` / `comm_led` | Optional role-based indicator LEDs (`!<PIN>` active-low, `<PIN>` active-high), shared by BareFOC and BareBoot. |
 | `[motor_driver] topology` | Auto-inferred from `type`: `drv8411a` -> `h_bridge`; `drv8311`, `drv8316`, `generic_3pwm`, `generic_6pwm` -> `half_bridge`. |
 | `[board] vbus_adc_peripheral` | Auto-resolved from `board.mcu` + `vbus_adc_pin` when `vbus_adc_pin` is set; explicit `vbus_adc_peripheral` overrides; invalid ADC pin without override is rejected. |
 | `[communication <name>] peripheral` | Auto-assigned from `(board.mcu, protocol, pins)`; explicit `peripheral:` overrides; unknown/ambiguous pins error toward `peripheral:`. |
@@ -165,7 +181,8 @@ The build derives `KINEMATICS_COUPLING_MASK` and `KINEMATICS_SENSOR_MAP` from th
 name: miniata-stm32h5
 description: Miniata Ultra-Compact Integrated FOC Actuator (STM32H503KB)
 mcu: stm32h503kbu6
-status_leds: PC14, PB8
+universal_led: PC14
+comm_led: PB8
 # initial_pins is auto-derived from [motor_driver] and merged with any explicit entries
 
 [communication host_bus]
@@ -176,7 +193,7 @@ rx_pin: PB7
 bitrate: 250000
 # peripheral omitted: resolved from (mcu, protocol, tx_pin, rx_pin); set `peripheral: USART1` to override
 
-# [bootloader] is omitted: enabled=true, mailbox_address=0x20007FF8, status_led=PC14 are auto-inferred
+# [bootloader] is omitted: enabled=true, mailbox_address=0x20007FF8 are auto-inferred
 
 [safety]
 max_voltage: 12.6

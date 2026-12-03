@@ -27,6 +27,8 @@ You can configure BareBoot either with a standalone `bareboot.cfg` or directly f
 [board]
 name: stm32h503-actuator
 mcu: stm32h503kbu6
+universal_led: !PA1
+comm_led: !PA0
 initial_pins: !PB15, !PB1, !PB0, !PA7
 
 [communication i3c2]
@@ -39,7 +41,6 @@ address: 0x40
 [bootloader]
 boot_window_ms: 250
 preserve_nvm: true
-status_led: !PA1
 ```
 
 See the [Configuration Reference](/bareboot/config_reference/) for all options.

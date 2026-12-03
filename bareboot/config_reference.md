@@ -78,19 +78,40 @@ Configures semantic bootloader transport ports, bus pins, bitrate, and target ad
 [communication.host]
 protocol = "i3c"
 #   Transport protocol ("i3c", "i2c", "can", "uart", "usb", "rtt").
+#   On the pure-Rust STM32H503 BareBoot target, `i2c` emits `host_i2c` and
+#   `i3c` emits `host_i3c` at compile time (build.rs), selecting the native
+#   I2C target transport or the ENTDAA/SETDASA I3C transport respectively.
 role = "target"
 #   Must be "target" or "both" when bootloader = true.
 bootloader = true
 #   Enable bootloader listener on this port.
-peripheral = "I3C1"
-#   Optional MCU peripheral disambiguator.
+peripheral = "I3C2"
+#   Optional MCU peripheral disambiguator. Supported I2C instances: I2C1
+#   (PB6/PB7 AF4) and I2C2 (PB3/PB4 AF8); I3C instances: I3C1/I3C2 (AF3).
 tx_scl_pin = "PB3"
 rx_sda_pin = "PB4"
 bitrate = 1000000
 #   Required for async "uart" / "can"; optional host hint for "i3c" / "i2c".
 address = 0x40
 #   7-bit I2C/I3C target address (or proposed ENTDAA address). Optional.
+#   For `protocol = "i2c"` this is the native static address (0x08..=0x77)
+#   held in the BBADDR01 flash slot and patchable with `flash_bareboot_swd.py --addr`.
 ```
+
+For a native I2C host port, a minimal `bareboot.cfg` is:
+
+```ini
+[communication host]
+protocol: i2c
+peripheral: I2C2
+role: target
+bootloader: true
+scl_pin: PB3
+sda_pin: PB4
+address: 0x20
+```
+
+`peripheral` is auto-resolved from `(mcu, protocol, pins)` when omitted; on `PB3`/`PB4`, `protocol: i2c` resolves to `I2C2` (AF8) and `protocol: i3c` resolves to `I3C2` (AF3). An explicit `peripheral:` override skips pin solving. The configured `address` is compiled into the `BBADDR01` static-address slot; `flash_bareboot_swd.py --addr 0x21` patches that slot in the same `.bin` for a second board without recompilation. See [I2C Target](/bareboot/protocols/i2c/).
 
 ---
 
@@ -107,19 +128,22 @@ boot_window_ms: 250
 #   Startup wait window before auto-booting the application (ms). Default: 250.
 preserve_nvm: true
 #   Whether flashing preserves the application NVM sectors. Default: true.
-status_led: !PA1
-#   Optional Klipper-style single status LED pin (!<PIN> for active-low,
-#   <PIN> for active-high). Auto-inferred from board.status_leds[0] if omitted.
 mailbox_address: 0x20007FF8
 #   SRAM address of the soft-reset mailbox. Auto-inferred as ram_origin + ram_size - 8 if omitted.
 mailbox_magic: 0x5984E3FA6CA1589B
 #   64-bit magic signature requesting bootloader entry. Optional.
 ```
 
-Safe boot pin states are declared under `[board] initial_pins` (matching Katapult's `CONFIG_INITIAL_PINS`):
+Status indicator LEDs and safe boot pin states are declared under `[board]`:
 
 ```ini
 [board]
+universal_led: !PA1
+#   Optional general board/bootloader/fault indicator (!<PIN> active-low, <PIN> active-high).
+power_led: PC13
+#   Optional power indicator (solid ON while BareBoot is running).
+comm_led: !PA0
+#   Optional host communication indicator (~50 ms pulse on valid BareBoot protocol frames).
 initial_pins: !PA9, PB1, ^PB12
 #   Klipper-style pin states applied immediately at bootloader & app startup:
 #     PA9   -> output high
@@ -132,7 +156,7 @@ initial_pins: !PA9, PB1, ^PB12
 
 ### Status LED Blink Patterns
 
-When `[bootloader].status_led` is configured, `bareboot-core` drives deterministic single-LED patterns in priority order:
+When `[board].universal_led` is configured, `bareboot-core` drives deterministic single-LED patterns in priority order:
 
 | Priority | State | Condition | Pattern (`ms % 1000`) |
 | --- | --- | --- | --- |

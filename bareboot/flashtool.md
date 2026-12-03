@@ -77,3 +77,19 @@ python3 host/scripts/multidrop_flashtool.py configs/robot_hand.yaml --node index
 - **Pre-Flight Inventory**: Scans and verifies connectivity to all nodes before rebooting any node. If one node fails discovery, the update halts immediately.
 - **Sequential Flashing**: Updates one actuator at a time to prevent bus contention or aggregate power surges.
 - **Readback Verification**: Re-reads programmed flash blocks (`CMD_REQUEST_BLOCK = 0x14`) and compares against host SHA256 hashes before issuing `CMD_COMPLETE`.
+
+---
+
+## 3. SWD Provisioning & Per-Board Static Address Patching (`flash_bareboot_swd.py`)
+
+For native `I2C` BareBoot builds, every joint can be provisioned from the **same** compiled `.bin`. The bootloader binds its target to the 7-bit address held in the fixed `BBADDR01` magic flash slot (`0x08..=0x77`); `flash_bareboot_swd.py --addr` patches the slot in the binary before flashing Sectors 0–1 over SWD (native CMSIS-DAP USB interface preferred over HTTP/MCP bridges):
+
+```bash
+# One compiled image, two per-joint addresses on the same Robot I2C bus
+python3 bareBoot/scripts/flash_bareboot_swd.py --chip stm32h503kbu6 \
+  --firmware build/bareboot_i2c.bin --addr 0x20   # Board A: right upper leg
+python3 bareBoot/scripts/flash_bareboot_swd.py --chip stm32h503kbu6 \
+  --firmware build/bareboot_i2c.bin --addr 0x21   # Board B: right lower leg
+```
+
+The script locates `b"BBADDR01"` in the image and patches the address byte at offset `+8`; an unpatched slot (`0x00`/`0xFF`) falls back to `HOST_STATIC_ADDR` or a UID-derived address. On `JumpToApp`, BareBoot writes `node_id` and `BUS_TYPE_I2C` into `SoftResetMailbox` (`0x2000_7FE0`) so BareFOC Tier 1 adopts and persists the address into Tier 2 `H5FlashStorage` on its first boot. Subsequent application flashing is handsfree over I2C at that static address (for example `bareboot-cli --firmware app.bin --i2c /dev/i2c-1 --address 0x20`). See [I2C Target](/bareboot/protocols/i2c/) and [STM32H503 Target](/bareboot/targets/stm32h5/).

@@ -43,6 +43,10 @@ flowchart TD
     end
 ```
 
+### Tier 1 -> Tier 2: Bootloader Address Persistence
+
+For native I2C targets, the static node address originates in BareBoot's `BBADDR01` flash slot. On `JumpToApp`, BareBoot writes `node_id` and `BUS_TYPE_I2C` into `SoftResetMailbox` (Tier 1, `0x2000_7FE0`). BareFOC reads the valid mailbox on first boot and commits the address into `H5FlashStorage` (Tier 2) via `save_config()`. On later cold boots or brownouts (`!mailbox_valid`), `load_config()` returns the persisted address and `#[cfg(bus_i2c)]` binds `Stm32I2cTarget` directly — Tier 3 is the deterministic UID fallback for unprovisioned boards. The address is therefore stable across power cycles without re-running `ENTDAA`. See [Bootloader](/platforms/bootloader/).
+
 ---
 
 ## 2. 32-Byte Header Format

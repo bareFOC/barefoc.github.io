@@ -88,14 +88,15 @@ On cold boot, the firmware inspects Sector 15. If valid, calibration parameters 
 
 ## Board Manifest (`barefoc.cfg`)
 
-`examples/miniata/barefoc.cfg` uses `bare-bsp` safe inference (`bootloader.enabled`, `mailbox_address`, `status_led`, `motor_driver.topology`, and `[defaults]` are inferred when omitted):
+`examples/miniata/barefoc.cfg` uses `bare-bsp` safe inference (`bootloader.enabled`, `mailbox_address`, `motor_driver.topology`, and `[defaults]` are inferred when omitted):
 
 ```ini
 [board]
 name: miniata-stm32h5
 description: Miniata Ultra-Compact Integrated FOC Actuator (STM32H503KB)
 mcu: stm32h503kbu6
-status_leds: PC14, PB8
+universal_led: PC14
+comm_led: PB8
 
 [communication host_bus]
 protocol: uart

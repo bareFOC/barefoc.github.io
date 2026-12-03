@@ -60,9 +60,13 @@ flowchart TD
 Depending on the target board hardware profile, BareBoot and the application multiplex communications across specific pin configurations:
 
 ### Generic STM32H5 Multi-Drop I3C / I2C Target Profile
-- **Bus Peripheral**: `I2C2` / `I3C2`
+- **Bus Peripheral**: `I2C2` / `I3C2` (selected at compile time by `bareboot.cfg` `protocol:`)
 - **Pins**: `PB3` (`SCL`), `PB4` (`SDA`)
-- **Default Target Address**: `0x40` (Dynamic binding from Sector 14/15 storage)
+- **Alternate Functions**: `I2C2_SCL`/`I2C2_SDA` = `AF8`; `I3C2_SCL`/`I3C2_SDA` = `AF3`
+- **I3C Address**: `0x40` proposed static address used by `SETDASA` (dynamic binding from Sector 14/15 storage)
+- **I2C Address**: native static 7-bit `0x08..=0x77` (for example `0x20` / `0x21`), patched per board into the `BBADDR01` flash slot
+
+The pure-Rust STM32H503 BareBoot target emits `host_i2c` or `host_i3c` at build time from `protocol: i2c | i3c` and `peripheral: I2C1 | I2C2 | I3C1 | I3C2`. I2C pins are open-drain with internal pull-ups; the I2C transport decodes the same Katapult framing and `0xF0` strobe as I3C, but restricts idle-window reset to traffic addressed to this node. See [I2C Target](/bareboot/protocols/i2c/) for static-address patching and the mailbox handoff.
 
 ### Alternate UART / I2C1 Profile (`PB6` / `PB7`)
 - **UART Profile**:
@@ -70,9 +74,9 @@ Depending on the target board hardware profile, BareBoot and the application mul
   - `PB7` = `USART1_RX` (MCU RX to Host TX)
   - Baud rate: `250,000` baud
 - **I2C / I3C Profile**:
-  - `PB6` = `I2C1_SCL` / `I3C1_SCL`
-  - `PB7` = `I2C1_SDA` / `I3C1_SDA`
-  - Default target address: `0x30`
+  - `PB6` = `I2C1_SCL` (`AF4`) / `I3C1_SCL` (`AF3`)
+  - `PB7` = `I2C1_SDA` (`AF4`) / `I3C1_SDA` (`AF3`)
+  - Default target address: `0x30` (I2C static address may be patched over `0x08..=0x77` via `BBADDR01`)
 
 > [!IMPORTANT]
 > **Protocol Synchronization Requirement**: When switching bootloader modes between UART and I2C/I3C, the application in the application slot must be updated simultaneously to prevent pin function conflicts upon boot timeout.
@@ -127,5 +131,6 @@ pub unsafe fn reboot_to_bareboot() -> ! {
 
 - **Monotonic CommitStore (Sector 13, `0x0801_A000..0x0801_BFFF`)**: 16-byte alignment-generic `CommitRecord { magic, state, app_len, app_crc32 }` entries record `IN_PROGRESS` before application slot (Sectors 2–12) erase and `VALID(app_len, app_crc32)` only upon `CMD_COMPLETE`. Boot jumps require `CommitState::Valid`, valid vector table, and full-image IEEE 802.3 CRC32 verification.
 - **IWDG & BootLoopGuard (`0x2000_7FD0..0x2000_7FDF`)**: BareBoot starts `IWDG` (~2.0 s) and increments `BootLoopGuard.attempts` before jumping to the application. The application feeds `IWDG` and clears `attempts = 0` after 500 ms of healthy execution; 3 consecutive crashes or hangs trap BareBoot permanently in I3C recovery mode.
-- **1500 ms Cold-Boot Window & Hardware WRP/BOR**: On cold boot with a valid image, BareBoot listens on `I3C2` for `1500 ms` (`ENTDAA` / `SETDASA` / `EVR_RSTF` cancels auto-boot). Bootloader Sectors 0–1 (`0x0800_0000..0x0800_3FFF`) are protected via hardware flash `WRP` (`WRPSGN1R` bits 0–1) with `BOR` Level 3 (~2.7 V).
+- **1500 ms Cold-Boot Window & Hardware WRP/BOR**: On cold boot with a valid image, BareBoot listens on the compile-time host port for `1500 ms` — `I3C2` (`ENTDAA` / `SETDASA` / `EVR_RSTF` cancels auto-boot) or native `I2C2` (only addressed traffic / `0xF0` to the patched static address cancels auto-boot). Bootloader Sectors 0–1 (`0x0800_0000..0x0800_3FFF`) are protected via hardware flash `WRP` (`WRPSGN1R` bits 0–1) with `BOR` Level 3 (~2.7 V).
+- **Bootloader-to-App Address Handoff**: Before `JumpToApp`, BareBoot writes `SoftResetMailbox` (`0x2000_7FE0`) with its active `node_id` and `BUS_TYPE_I2C`. BareFOC Tier 1 adopts the address and persists it into Tier 2 `H5FlashStorage` on first boot; cold-boot and brownout resets then bind the `Stm32I2cTarget` directly from NVM at the static address.
 - **Persistent NVM Calibration (Sectors 14–15, `0x0801_C000..0x0801_FFFF`)**: BareBoot rejects any `RX_BLOCK` write at or above `0x0801_A000`, keeping Sectors 14–15 bit-exact across all OTA and recovery cycles.

@@ -58,7 +58,7 @@ flowchart TD
 name: microspora-stm32g4
 description: MicroSpora BLDC FOC Motor Driver (STM32G431CBU6 + DRV8316 + MT6701)
 mcu: stm32g431cbu6
-status_leds: PC6
+universal_led: PC6
 # vbus_adc_peripheral omitted: resolved to ADC1 on stm32g431 from vbus_adc_pin PB11; set `vbus_adc_peripheral` to override
 vbus_adc_pin: PB11
 vbus_divider_scale: 11.0

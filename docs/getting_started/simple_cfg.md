@@ -31,7 +31,7 @@ Start from one of the built-in examples (`bareFOC/examples/microspora/barefoc.cf
 name: my-actuator
 description: Custom STM32G4 BLDC Driver
 mcu: stm32g431cbu6
-status_leds: PC6
+universal_led: PC6
 
 [communication host_bus]
 protocol: fdcan
