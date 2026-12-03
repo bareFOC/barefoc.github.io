@@ -121,4 +121,4 @@ transmission: differential
 diff_matrix: 0.5, 0.5, 0.5, -0.5
 ```
 
-The supported 2-DOF motor pairs are `(0, 1)`, `(2, 3)`, and `(1, 2)`, mapped to `CouplingMask` bits `0x01`, `0x02`, and `0x04` respectively. Uncoupled motors run as independent 1-DOF joints. See [Multi-Axis Joints](/kinematics/transmissions/multi_axis/) for the full derivation rules.
+All 6 unordered 2-DOF motor pairs on a 4-channel controller are supported: `(0, 1)` (`0x01`), `(2, 3)` (`0x02`), `(1, 2)` (`0x04`), `(0, 2)` (`0x08`), `(0, 3)` (`0x10`), and `(1, 3)` (`0x20`). Any non-overlapping pair combination is valid, and uncoupled motors run as independent 1-DOF joints. See [Multi-Axis Joints](/kinematics/transmissions/multi_axis/) for the full derivation rules.

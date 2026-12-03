@@ -56,9 +56,12 @@ Validation at build time requires `type: 1dof | 2dof`, exactly two distinct moto
 |---|:---:|---|
 | `0x01` | `(0, 1)` | One 2-DOF differential joint on motors 0 and 1 |
 | `0x02` | `(2, 3)` | One 2-DOF differential joint on motors 2 and 3 |
-| `0x04` | `(1, 2)` | One 2-DOF differential joint on motors 1 and 2 (only when `0x01` / `0x02` do not claim motors 1 or 2) |
+| `0x04` | `(1, 2)` | One 2-DOF differential joint on motors 1 and 2 |
+| `0x08` | `(0, 2)` | One 2-DOF differential joint on motors 0 and 2 (e.g. ankle + 1-DOF toe on motor 1) |
+| `0x10` | `(0, 3)` | One 2-DOF differential joint on motors 0 and 3 |
+| `0x20` | `(1, 3)` | One 2-DOF differential joint on motors 1 and 3 |
 
-Any motor not claimed by an active bit runs as an independent `1dof` joint. Non-adjacent pairs such as `(0, 3)` are rejected at compile time with a diagnostic. Register `0xE2` is reserved; `0xE3` (`CouplingMask`) is an R/W `u8` with default `0x00`.
+Any motor not claimed by an active bit runs as an independent `1dof` joint. All 6 unordered pairs on a 4-channel controller are supported, and any non-overlapping combination (such as `0x03` for `(0, 1) + (2, 3)`, `0x28` for `(0, 2) + (1, 3)`, or `0x14` for `(1, 2) + (0, 3)`) is valid. Overlapping bits are clamped in table priority order so no motor is claimed by two 2-DOF pairs. Register `0xE2` is reserved; `0xE3` (`CouplingMask`) is an R/W `u8` with default `0x00`.
 
 `bare-bsp` and `bareFOC/build.rs` derive and emit `KINEMATICS_JOINT_COUNT`, `KINEMATICS_COUPLING_MASK`, `KINEMATICS_SENSOR_MAP`, and a per-joint `KINEMATICS_JOINTS` descriptor array (instance name, DOF, motors, sensors, transmission, gear ratio, `diff_matrix`, `linkage_lengths`, soft limits). The firmware seeds these at boot when NVM flash is blank; runtime writes update only the live `CouplingMask` register.
 
