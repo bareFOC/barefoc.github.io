@@ -39,6 +39,9 @@ Field Oriented Control requires continuous knowledge of rotor position to mainta
 8. [**Sensorless BEMF & Sine Slow-Start**](/sensors/sensorless_bemf/):
    AM32-style 6-step BEMF zero-crossing commutation (`BemfZeroCrossDetector`) paired with dual-mode (`V/f` and `I/f`) low-speed synchronous sine startup (`SensorlessController`) and `TIM1`-synchronized `ADC1` sampling.
 
+9. [**Sensorless Sinusoidal FOC (`OrtegaFluxFoc` & `HybridHfiFoc`)**](/sensors/sensorless_foc/):
+   Active-Flux Ortega observer (`sensorless_ortega`), `V0`-synced Square-Wave / `HFI_45` with Flux-Intensifying `FI` bias (`sensorless_hfi`), and the automated saliency/SNR commissioning gate.
+
 ---
 
 ## Configuring Sensors in `barefoc.cfg`

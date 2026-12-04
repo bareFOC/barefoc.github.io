@@ -22,7 +22,7 @@ Quick reference for the Klipper-style INI `.cfg` format (`barefoc.cfg` / `barebo
 | `[bootloader]` | Optional BareBoot overrides (`enabled`, `boot_window_ms`, `mailbox_address` — all auto-inferred) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[communication <name>]` | Host & internal buses; arbitrary `<name>`, mandatory `protocol:`, automatic `peripheral` resolution (optional `peripheral:` override) | [Communication & GUI](/communication/) |
 | `[motor_driver]` | Inverter `type`, optional `topology` (inferred for `drv8311`/`drv8316`/`drv8411a`), PWM/enable/sleep/fault pins | [Drivers & Inverters](/drivers/) |
-| `[sensor <name>]` | Rotary angle sensors (`mt6701_ssi`, `tmag5273`, `as5048`, `sensorless_bemf`, shared SPI/I2C) | [Sensors & Encoders](/sensors/) |
+| `[sensor <name>]` | Rotary angle sensors (`mt6701_ssi`, `tmag5273`, `as5048`, `sensorless_bemf`, `sensorless_ortega`, `sensorless_hfi`, shared SPI/I2C) | [Sensors & Encoders](/sensors/) |
 | `[safety]` | Required safety bounds: mandatory `max_voltage`, optional `max_current`, `max_velocity` (RPM) or `max_velocity_rad` (rad/s), `temp_limit_mosfet` | [Actuators & Motors](/actuators/) |
 | `[defaults]` | Optional factory overrides (`node_id`, `pole_pairs`, PID gains, LPF time constants) | [Actuators & Motors](/actuators/) |
 | `[kinematics <name>]` | Named `1dof` / `2dof` joints (`type`, `motor`/`motors`, `sensor`/`sensors`, `transmission`, `gear_ratio`, `diff_matrix`, `linkage_lengths`, soft limits) | [Kinematics](/kinematics/) |

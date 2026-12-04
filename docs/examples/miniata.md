@@ -185,6 +185,7 @@ Available commands:
 - `J <deg>`: Move output horn to signed angle offset in degrees.
 - `O <deg>`: Open-loop position step without encoder feedback.
 - `B <rad/s>`: Arm sensorless BEMF + sine slow-start at target mechanical velocity (uses `TIM1`-synchronized `ADC1` on `PA0..PA3` while keeping `MT6701` active as passive telemetry).
+- `F <rad/s>`: Arm Option B1 `ActiveFluxOrtegaObserver` benchmark mode (`mode == 9`) with `MT6701` active as passive ground-truth telemetry.
 - `M`: Toggle sensorless slow-start excitation mode (`I/f` vs `V/f`) when disarmed.
 - `S`: Commutation sweep verification.
 - `g`: Arm motor.
