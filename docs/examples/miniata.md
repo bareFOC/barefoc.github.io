@@ -95,7 +95,7 @@ On cold boot, the firmware inspects Sector 15. If valid, calibration parameters 
 name: miniata-stm32h5
 description: Miniata Ultra-Compact Integrated FOC Actuator (STM32H503KB)
 mcu: stm32h503kbu6
-universal_led: PC14
+warning_led: PC14
 comm_led: PB8
 
 [communication host_bus]

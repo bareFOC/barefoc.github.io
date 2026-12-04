@@ -17,7 +17,7 @@ Quick reference for the Klipper-style INI `.cfg` format (`barefoc.cfg` / `barebo
 
 | Section | Purpose | Detailed Guide |
 | :--- | :--- | :--- |
-| `[board]` | MCU target, board name, `universal_led`, `power_led`, `comm_led`, `vbus_adc_pin`, optional `vbus_adc_peripheral` override, `vbus_divider_scale`, and shared `initial_pins` | [Bootloader & Flashing](/getting_started/bareboot/) / [BareBoot Config](/bareboot/config_reference/) |
+| `[board]` | MCU target, board name, `universal_led`, `power_led`, `warning_led`, `comm_led`, `vbus_adc_pin`, optional `vbus_adc_peripheral` override, `vbus_divider_scale`, and shared `initial_pins` | [Bootloader & Flashing](/getting_started/bareboot/) / [BareBoot Config](/bareboot/config_reference/) |
 | `[memory]` | Optional flash/RAM/app/NVM overrides (auto-derived from `board.mcu` + `[bootloader]`) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[bootloader]` | Optional BareBoot overrides (`enabled`, `boot_window_ms`, `mailbox_address` — all auto-inferred) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[communication <name>]` | Host & internal buses; arbitrary `<name>`, mandatory `protocol:`, automatic `peripheral` resolution (optional `peripheral:` override) | [Communication & GUI](/communication/) |
@@ -129,7 +129,7 @@ In native I2C mode `address` is a real static target address held in the `BBADDR
 | :--- | :--- |
 | `[bootloader] enabled` | Auto-inferred `true` if any `[communication ...]` sets `bootloader: true`; otherwise `false`. |
 | `[bootloader] mailbox_address` | Auto-inferred as `ram_origin + ram_size - 8` (e.g. `0x20007FF8` for 32 KiB STM32H5/G4). |
-| `[board] universal_led` / `power_led` / `comm_led` | Optional role-based indicator LEDs (`!<PIN>` active-low, `<PIN>` active-high), shared by BareFOC and BareBoot. |
+| `[board] universal_led` / `power_led` / `warning_led` / `comm_led` | Optional role-based indicator LEDs (`!<PIN>` active-low, `<PIN>` active-high). `warning_led` may share the same pin and polarity as `power_led` (solid ON when healthy, 10 Hz rapid blink on fault). |
 | `[motor_driver] topology` | Auto-inferred from `type`: `drv8411a` -> `h_bridge`; `drv8311`, `drv8316`, `generic_3pwm`, `generic_6pwm` -> `half_bridge`. |
 | `[board] vbus_adc_peripheral` | Auto-resolved from `board.mcu` + `vbus_adc_pin` when `vbus_adc_pin` is set; explicit `vbus_adc_peripheral` overrides; invalid ADC pin without override is rejected. |
 | `[communication <name>] peripheral` | Auto-assigned from `(board.mcu, protocol, pins)`; explicit `peripheral:` overrides; unknown/ambiguous pins error toward `peripheral:`. |
