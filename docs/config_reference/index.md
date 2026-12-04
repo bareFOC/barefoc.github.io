@@ -21,7 +21,7 @@ Quick reference for the Klipper-style INI `.cfg` format (`barefoc.cfg` / `barebo
 | `[memory]` | Optional flash/RAM/app/NVM overrides (auto-derived from `board.mcu` + `[bootloader]`) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[bootloader]` | Optional BareBoot overrides (`enabled`, `boot_window_ms`, `mailbox_address` — all auto-inferred) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[communication <name>]` | Host & internal buses; arbitrary `<name>`, mandatory `protocol:`, automatic `peripheral` resolution (optional `peripheral:` override) | [Communication & GUI](/communication/) |
-| `[motor_driver]` | Inverter `type`, optional `topology` (inferred for `drv8311`/`drv8316`/`drv8411a`), PWM/enable/sleep/fault pins | [Drivers & Inverters](/drivers/) |
+| `[motor_driver <name>]` | Named driver slot: inverter `type`, optional `topology` (inferred for `drv8311`/`drv8316`/`drv8411a`), PWM/enable/sleep/fault pins; multiple slots per board | [Drivers & Inverters](/drivers/) |
 | `[sensor <name>]` | Rotary angle sensors (`mt6701_ssi`, `tmag5273`, `as5048`, `sensorless_bemf`, `sensorless_ortega`, `sensorless_hfi`, shared SPI/I2C) | [Sensors & Encoders](/sensors/) |
 | `[safety]` | Required safety bounds: mandatory `max_voltage`, optional `max_current`, `max_velocity` (RPM) or `max_velocity_rad` (rad/s), `temp_limit_mosfet` | [Actuators & Motors](/actuators/) |
 | `[defaults]` | Optional factory overrides (`node_id`, `pole_pairs`, PID gains, LPF time constants) | [Actuators & Motors](/actuators/) |
@@ -242,3 +242,63 @@ blanking_fraction: 0.25
 filter_samples: 3
 bemf_timeout_us: 25000
 ```
+---
+
+## Multiple Motor Driver Slots
+
+A board may declare **several** named `[motor_driver <name>]` sections. Each
+block is one physical driver and occupies a contiguous range of motor channel
+indices in declaration order; the generated BSP exposes one
+`DriverSlot{i}Peripherals` struct and one `DriverSlotMeta` entry per block.
+
+```ini
+[motor_driver dc0]
+type: drv8411a
+topology: h_bridge
+high_pwm_pin: PA6
+low_pwm_pin: PB6
+
+[motor_driver bldc0]
+type: drv8311
+topology: half_bridge
+pwm_pin: PA8, PA9, PA10
+
+[kinematics arm]
+type: 2dof
+motors: dc0, bldc0
+```
+
+### Symbolic kinematics references
+
+`[kinematics <name>]` `motor` / `motors` fields accept either a numeric
+channel index or a symbolic reference:
+
+- `motor: 0` — classic numeric channel index.
+- `motor: dc0` — all channels of the `dc0` block (must resolve to exactly one).
+- `motor: dc0:1` — a specific channel inside a multi-channel block.
+
+Symbolic references are resolved at parse time to canonical channel indices, so
+runtime code and the control table are unchanged.
+
+### Shared control pins
+
+`sleep_pin`, driver-level `en_pin`, and `fault_pin` may be **the same physical
+pin** across multiple `[motor_driver]` blocks (a common gate-driver `nSLEEP` or
+`nFAULT` line). The shared pin is emitted once in `SharedDriverPins`, and each
+slot receives a `SHARED_SLEEP_HANDLE_BITS` bit so it can enable/disable only
+its own contribution without disturbing the other drivers.
+
+The parser rejects:
+
+- shared pins with mismatched **polarity** (`^` / `!`) or pull configuration,
+- duplicate PWM / ADC / CS pins across slots,
+- two slots claiming the same timer instance with incompatible frequency
+  (board-wide `ClaimedTimers` validation).
+
+### Capability flags
+
+`bareFOC/build.rs` emits additive cfgs from the parsed board:
+`has_dc`, `has_bldc_3pwm`, `has_bldc_6pwm`, `has_stepper`, `has_foc`,
+`has_i2c_sensors`, `has_spi_sensors`, plus per-bus sensor cfgs. The unified
+runner gates a slot arm on these flags, so a DC-only, BLDC-only, or mixed board
+compiles from the same source tree with no per-board modules.
