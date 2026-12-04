@@ -24,6 +24,72 @@ Designed for low-side current-sensed inverters (`DRV8311H`, `DRV8316`) where pha
 - **Single-Rate `V0`-Only Demodulation:** Alternates $\pm V_{hf}$ at $f_{inj} = f_{pwm}/2$ (32–40 kHz PWM with a 90–92% modulation cap to preserve the `V0` CSA settling window) and demodulates $\Delta \mathbf{i}[k] = \mathbf{i}[k] - \mathbf{i}[k-1]$.
 - **Flux-Intensifying (`FI`) Bias & `HFI_45`:** Supports $45^\circ$ coupled injection (`HFI_45`), speed-scaled $I_d > 0$ saturation bias, and $I_q \to \Delta\theta_{sat}$ decoupling, with pre-synchronized hysteresis handover to `ActiveFluxOrtegaObserver`.
 
+## Dual-Trigger `ADC1` Acquisition (`TIM1_TRGO` + `TIM1_TRGO2`)
+
+On `STM32H503` the two sampled domains never contend for the same trigger instant: the `V0` valley is reserved for the low-side current-sense amplifiers while the `V7`/`CC4` peak carries the terminal-voltage dividers.
+
+```mermaid
+flowchart LR
+    TIM1["TIM1 center-aligned PWM"] --> TRGO["TRGO = Update (V0 valley)"]
+    TIM1 --> TRGO2["TRGO2 = OC4REF (V7 / CC4 peak)"]
+    TRGO --> JSQR["ADC1 injected JSQR (4 slots)"]
+    TRGO2 --> SQR["ADC1 regular SQR (rotating slot)"]
+    JSQR --> CSA["CS_A, CS_B, CS_C"]
+    JSQR --> PHX["rotating PH_x: V_low,x = -i_x R_DS(on),LS"]
+    SQR --> COMMON["COMMON"]
+    SQR --> PHA["PH_A, PH_B, PH_C"]
+    PHA --> VBUS["V_bus = max(PH_A, PH_B, PH_C)"]
+```
+
+| Group | Trigger | Slots | Purpose |
+|---|---|---|---|
+| Injected (`JSQR`) | `TIM1_TRGO` (`V0` valley) | `CS_A`, `CS_B`, `CS_C`, rotating `PH_x` | Phase current + low-side $R_{DS(on),LS}$ |
+| Regular (`SQR`) | `TIM1_TRGO2` (`V7` / `CC4`) | `COMMON`, `PH_A`, `PH_B`, `PH_C` | Live $V_{bus}$ from $PH_{max}$, filtered $u_{\alpha\beta}$ |
+
+The `stm32-metapac` revision used by the workspace does not expose the STM32H5 `DMAMUX` request router, and HAL code may not hard-code peripheral addresses, so the regular frame rotates one slot per `TRGO2` edge and is reassembled in software over four PWM periods:
+
+```rust
+pub const fn new(config: LowSideFocConfig, profile: SampleProfile) -> Self;
+
+/// Bounded spin until the next injected `JEOS` frame is serviced.
+pub fn wait_sample(&self, max_spins: u32) -> Option<LowSideFocSample>;
+```
+
+## Live Bus Voltage, $R_{DS(on),LS}$ and Brownout Foldback
+
+- **Live $V_{bus}$:** `PH_max` at `V7` is the active high-side terminal voltage; when no high side is conducting the `COMMON` divider reading is the fallback. `Stm32LowSideFocAdc::infer_vbus_from_phx` performs the equivalent $V_{bus} \approx v_{ph} / d$ inference for boards without a dedicated bus divider.
+- **Live $R_{DS(on),LS}$:** `live_r_ds_on_ls_ohm()` applies a linear silicon temperature model $R(T) = R_{25}\,[1 + \alpha (T - 25^\circ\text{C})]$ with $\alpha = 0.0039\ \text{K}^{-1}$, clamped to $0 \ldots 2\ \Omega$ so a disconnected temperature sensor cannot make the current-loop feedforward diverge; `set_junction_temp_c` refreshes $T_j$.
+- **Rail brownout foldback:** `SensorlessController` derates $I_{q,limit}(V_{bus})$ between $V_{knee} = 4.7\ \text{V}$ and $V_{cutoff} = 4.35\ \text{V}$. A `5 V` bench rail sag during locked-rotor `CurrentIf` startup therefore folds the current reference back before the MCU trips its brown-out detector and drops the SWD link.
+- **20 kHz cadence:** Miniata `mode == 9` runs the `ActiveFluxOrtegaObserver` and the $(i_d, i_q)$ PI loops inside the injected `JEOS` cadence (one tick per PWM period) instead of the 1–2 kHz outer loop, which is 15–30x slower than the `1104` electrical time constant.
+
+## Oversampled $di/dt$ Commissioning Sweep
+
+`run_didt_sweep` excites one stationary axis at a time, reconstructs the current slope from a short oversampled window, and fits
+
+$$u_{phase} = R_{eff} \cdot i_{phase} + L \cdot \frac{di_{phase}}{dt} + V_{dead} \cdot \text{sign}\!\left(\frac{di_{phase}}{dt}\right)$$
+
+with ordinary least squares (`fit_didt` returns $R_{eff}$, $L$ and the coefficient of determination $r^2$). The sample period must stay far below $L/R$; the estimator uses the instantaneous start-of-window secant rather than a long least-squares window so the exponential curvature does not bias $L$.
+
+```rust
+use barefoc_core::motor::{run_didt_sweep, CommissioningMotor, SweepConfig};
+
+let cfg = SweepConfig::default();
+let result = run_didt_sweep(
+    CommissioningMotor::Outrunner5010,
+    &cfg,
+    |u_alpha, u_beta| drive_alpha_beta_voltage(&mut driver, u_alpha, u_beta),
+    || low_side_adc.poll_sample().map(|s| (s.i_abc.0, s.i_abc.1, s.i_abc.2)),
+);
+```
+
+Fitted parameters outside a factor of 5 of the motor prior are rejected, which catches a disconnected phase, a stuck ADC channel, or a locked rotor. Command `L` in the RTT console runs the sweep on the Miniata bench and prints `[CMD] di/dt sweep R=...mOhm Ld=...uH Lq=...uH r2=...%`.
+
+| Bench outrunner | Pole pairs | $R_{eff}$ | $L_d$ | $L_q$ | $\lambda_m$ |
+|---|---|---|---|---|---|
+| `1104` 4300 KV | 7 | $0.76\ \Omega$ | $18\ \mu\text{H}$ | $19\ \mu\text{H}$ | $0.22\ \text{mWb}$ |
+| `2804` 1400 KV | 7 | $0.42\ \Omega$ | $42\ \mu\text{H}$ | $46\ \mu\text{H}$ | $1.1\ \text{mWb}$ |
+| `5010` 750 KV | 7 | $0.25\ \Omega$ | $118\ \mu\text{H}$ | $122\ \mu\text{H}$ | $12\ \text{mWb}$ |
+
 ## Commissioning Saliency & SNR Gate
 
 `evaluate_saliency_gate` (`barefoc_core::motor::calibration`) characterizes $R_{eff}$, $V_{dead}$, $L_d$, $L_q$, and $L_{d,FI}$ to gate whether a motor qualifies for `sensorless_hfi` ($\Delta L / L_\Sigma \ge 6\%$ and $\Delta I_{hf}$ within 25% of driver peak current) or should use `sensorless_ortega` (such as high-KV `1104` / `2207` micro FPV motors).
