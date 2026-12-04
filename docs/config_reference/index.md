@@ -22,7 +22,7 @@ Quick reference for the Klipper-style INI `.cfg` format (`barefoc.cfg` / `barebo
 | `[bootloader]` | Optional BareBoot overrides (`enabled`, `boot_window_ms`, `mailbox_address` — all auto-inferred) | [BareBoot Config Reference](/bareboot/config_reference/) |
 | `[communication <name>]` | Host & internal buses; arbitrary `<name>`, mandatory `protocol:`, automatic `peripheral` resolution (optional `peripheral:` override) | [Communication & GUI](/communication/) |
 | `[motor_driver]` | Inverter `type`, optional `topology` (inferred for `drv8311`/`drv8316`/`drv8411a`), PWM/enable/sleep/fault pins | [Drivers & Inverters](/drivers/) |
-| `[sensor <name>]` | Rotary angle sensors (`mt6701_ssi`, `tmag5273`, `as5048`, shared SPI/I2C) | [Sensors & Encoders](/sensors/) |
+| `[sensor <name>]` | Rotary angle sensors (`mt6701_ssi`, `tmag5273`, `as5048`, `sensorless_bemf`, shared SPI/I2C) | [Sensors & Encoders](/sensors/) |
 | `[safety]` | Required safety bounds: mandatory `max_voltage`, optional `max_current`, `max_velocity` (RPM) or `max_velocity_rad` (rad/s), `temp_limit_mosfet` | [Actuators & Motors](/actuators/) |
 | `[defaults]` | Optional factory overrides (`node_id`, `pole_pairs`, PID gains, LPF time constants) | [Actuators & Motors](/actuators/) |
 | `[kinematics <name>]` | Named `1dof` / `2dof` joints (`type`, `motor`/`motors`, `sensor`/`sensors`, `transmission`, `gear_ratio`, `diff_matrix`, `linkage_lengths`, soft limits) | [Kinematics](/kinematics/) |
@@ -222,4 +222,23 @@ cs_pin: !PA11
 type: mt6701_ssi
 bus: SPI2
 cs_pin: !PC15
+```
+
+For sensorless BEMF commutation (`sensorless_bemf`), omit `bus:` and specify the ADC divider pins and optional slow-start / BEMF tuning keys (see [Sensorless BEMF](/sensors/sensorless_bemf/)):
+
+```ini
+[sensor motor]
+type: sensorless_bemf
+common_pin: PA0
+phase_pins: PA1, PA2, PA3
+bemf_divider_gain: 11.0
+sine_start_mode: current
+start_voltage_vf: 1.5
+start_current_if: 1.0
+changeover_elec_velocity: 250.0
+reentry_elec_velocity: 180.0
+timing_advance_deg: 0.0
+blanking_fraction: 0.25
+filter_samples: 3
+bemf_timeout_us: 25000
 ```
