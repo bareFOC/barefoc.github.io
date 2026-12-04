@@ -27,6 +27,7 @@ flowchart TD
         NOSTD["Strict #![no_std] Operation<br/>Deterministic stack memory without heap allocation"]
         CLOCK["Trait-Based Clock Abstraction<br/>Decoupled from global Arduino timing functions"]
         UID["Silicon Unique ID (HardwareUid)<br/>Reads factory serial numbers for bus addressing"]
+        WDG["Watchdog + FocPlatform<br/>Hardware-agnostic board service traits"]
     end
 
     subgraph Actuation ["Actuator & Storage Helpers"]
@@ -86,3 +87,6 @@ flowchart TD
 
 13. **Declarative Application Macro (`barefoc_app!`)**:
     A concise macro reducing board initialization boilerplate from >1,000 lines to under 25 lines of declarative Rust, wiring driver PWM pins, sensor buses, static Embassy async tasks (20 kHz FOC loop, 1 kHz comms), and unified transport bridges into the shared Universal Control Table.
+
+14. **Hardware-Agnostic HAL Portability Traits**:
+    A set of `#![no_std]` interfaces — `Watchdog` (independent watchdog + BareBoot boot-loop guard), `BlobStorage` (keyed variable-length flash records), `CsaGainControl` (programmable current-sense gain), `MultiBusTarget` (I2C/I3C/SPI target polling), bootloader bus-metadata hand-off via `set_active_bus`, and the top-level `FocPlatform` bundle — decouple runners from chip-specific HAL crates so the same logic runs on STM32, RP, PY32, ESP32, and CH32. See [HAL Portability Traits](/platforms/hal_portability_traits/).

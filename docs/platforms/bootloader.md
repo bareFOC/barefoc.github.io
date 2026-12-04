@@ -147,8 +147,27 @@ pub trait BootloaderHandoff {
     /// Disarm PWM outputs, configure gate drivers into safe coast/high-Z,
     /// write the bootloader request token to the SRAM mailbox, and trigger system reset.
     fn enter_bootloader(&mut self) -> !;
+
+    /// Record the active communication bus metadata before resetting.
+    /// bus_type: 0 = unspecified, 1 = I2C, 2 = I3C, 3 = CAN, 4 = UART.
+    /// Default is a no-op so existing implementations stay source-compatible.
+    fn set_active_bus(&mut self, _bus_type: u8, _node_id: u8) {}
 }
 ```
+
+### Bus Metadata Hand-off (`set_active_bus`)
+
+Both `BootloaderHandoff` and `BootTargetProvider` now expose a `set_active_bus(&mut self, bus_type: u8, node_id: u8)` method with a **default no-op**. It records the active bus type and dynamic/static node ID so the bootloader can immediately answer host queries on the same bus after the reset, removing direct `barefoc_stm32::set_active_dynamic_node_id()` / `set_active_bus_type()` calls from the runners.
+
+| `bus_type` | Bus |
+|:---:|---|
+| `0` | Unspecified |
+| `1` | I2C |
+| `2` | I3C |
+| `3` | CAN |
+| `4` | UART |
+
+`Stm32H5Bootloader` overrides the method and delegates to `set_active_bus_type()` / `set_active_dynamic_node_id()`. The values use the same encoding as the `SoftResetMailbox` described in [Section 2](#2-dynamic-mailbox-architecture-softresetmailbox). Platforms without a dynamic-address bus need not override it. See [HAL Portability Traits](/platforms/hal_portability_traits/#4-bootloader-bus-metadata-handoff) for the full portability boundary.
 
 ---
 

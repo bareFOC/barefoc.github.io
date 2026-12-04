@@ -116,6 +116,23 @@ if let Err(e) = storage.load_config(&mut table) {
 
 ---
 
+## `BlobStorage`: Variable-Length Records
+
+`ConfigStorage` is tailored to the fixed-size `ControlTable` EEPROM area (`0x00..0x60`). For opaque, variable-length board-specific records such as kinematics LUTs (`KinematicsFlashConfig`) and multi-motor calibration payloads, `barefoc_core::traits::storage` also defines the complementary [`BlobStorage`](/platforms/hal_portability_traits/#3-blobstorage) trait:
+
+```rust
+pub trait BlobStorage {
+    type Error;
+    fn load_blob(&mut self, key: u8, buf: &mut [u8]) -> Result<usize, Self::Error>;
+    fn save_blob(&mut self, key: u8, data: &[u8]) -> Result<(), Self::Error>;
+    fn erase_blob(&mut self, key: u8) -> Result<(), Self::Error>;
+}
+```
+
+Callers provide the buffer, so no heap is required; a too-small buffer or a missing blob is an error rather than a silent truncation. Erasing a missing key is idempotent. `H5FlashStorage` implements `BlobStorage` over the same CRC32-protected ping-pong sectors described above, mapping each logical `key` onto its own flash layout without exposing sector offsets to runners. `RpConfigStorage` in `barefoc-rp` provides the equivalent on RP2040/RP2350. See [HAL Portability Traits](/platforms/hal_portability_traits/#3-blobstorage) for the full trait map and HAL implementation table.
+
+---
+
 ## `barefoc.cfg` Persistence Defaults
 
 Initial factory values stored on first blank-flash boot are configured under `[defaults]` in `barefoc.cfg`:

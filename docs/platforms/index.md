@@ -26,3 +26,6 @@ BareFOC provides portable `#![no_std]` system services for bootloader hand-off, 
 
 4. [**Flash Once and Play Architecture**](/platforms/flash_once_play/):
    Autonomous multi-tier address binding, cold boot setpoint hydration (zero startup jerk), MultiBus-to-NVM parameter persistence, and 2 ms overcurrent emergency stall protection.
+
+5. [**HAL Portability Traits**](/platforms/hal_portability_traits/):
+   Hardware-agnostic `#![no_std]` interfaces — `Watchdog`, `BlobStorage`, bootloader bus metadata hand-off, `CsaGainControl`, `MultiBusTarget`, and the top-level `FocPlatform` bundle — that let runners reuse the same logic across STM32, RP, PY32, ESP32, and CH32 HALs.

@@ -99,3 +99,25 @@ fn read_torque_current<CS: CurrentSense>(cs: &mut CS, electrical_angle: f32) -> 
     dq.q
 }
 ```
+
+---
+
+## `CsaGainControl`: Programmable Current-Sense Gain
+
+For sensing chains with programmable gain — internal STM32G4 op-amps in PGA mode (`Stm32G4OpAmp`) and SPI-configurable gate-driver CSAs (e.g. DRV8316) — `barefoc_core::{CsaGainControl, CsaGainError}` provides a hardware-agnostic gain interface. It is used during auto-ranging commissioning and HFI tuning to select a V/A gain and read back the realised value, which may differ from the request because hardware quantises to discrete steps:
+
+```rust,no_run
+use barefoc_core::{CsaGainControl, CsaGainError};
+
+fn auto_range<P: CsaGainControl>(pga: &mut P) -> Result<f32, CsaGainError> {
+    pga.set_gain(5.0) // returns the realised gain in V/A
+}
+```
+
+| `CsaGainError` | Meaning |
+|---|---|
+| `OutOfRange` | Requested V/A is outside the amplifier's supported range |
+| `WriteFailed` | Underlying bus / peripheral write failed |
+| `Unsupported` | Amplifier does not support programmable gain |
+
+See [HAL Portability Traits](/platforms/hal_portability_traits/#5-csagaincontrol) for details and the full list of HAL implementations.

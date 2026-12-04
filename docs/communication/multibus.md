@@ -466,5 +466,48 @@ use barefoc_multibus::{RegMap, simplefoc_profile};
 let map = RegMap::new(simplefoc_profile(&mut bridge));
 ```
 
+---
+
+## 8. `MultiBusTarget` / `BusServiceOutcome`
+
+`barefoc-multibus` also defines a hardware-agnostic target interface (`barefoc_multibus::{MultiBusTarget, BusServiceOutcome}`, feature-gated by `control-table`) so runners can poll an I2C, I3C, or SPI target transport without importing chip-specific `barefoc_stm32` types:
+
+```rust
+pub trait MultiBusTarget {
+    /// Poll once; non-blocking (Idle when no event is pending).
+    fn poll_service(&mut self, table: &mut ControlTable) -> BusServiceOutcome;
+
+    /// Arm the bootloader strobe hook (default no-op).
+    fn enable_bootloader(&mut self, _target: BootTarget) {}
+    fn disable_bootloader(&mut self) {}
+}
+```
+
+`BusServiceOutcome` canonicalises the differing native outcome enums of the STM32 targets:
+
+| Variant | Fields | Meaning |
+|---|---|---|
+| `Idle` | — | No bus event pending |
+| `WritePhase` | `bytes: usize` | Payload bytes applied to the table after the pointer latch |
+| `ReadPhase` | `requested: usize`, `delivered: usize` | Read served; requested vs delivered byte counts |
+| `WriteRejected` | `bytes: usize` | Unmapped register, read-only, or width mismatch |
+| `Error` | — | Bus driver error |
+
+```rust,no_run
+use barefoc_multibus::{MultiBusTarget, BusServiceOutcome};
+
+fn comms_tick<T: MultiBusTarget>(target: &mut T, table: &mut barefoc_core::ControlTable) {
+    match target.poll_service(table) {
+        BusServiceOutcome::Idle => {}
+        BusServiceOutcome::WritePhase { bytes } => {}
+        BusServiceOutcome::ReadPhase { requested, delivered } => {}
+        BusServiceOutcome::WriteRejected { bytes } => {}
+        BusServiceOutcome::Error => {}
+    }
+}
+```
+
+The trait is implemented in `barefoc-stm32/src/portability.rs` for `Stm32I2cTarget`, `Stm32I3cTarget`, and `Stm32SpiTarget`. See [HAL Portability Traits](/platforms/hal_portability_traits/#6-multibustarget) for the full description and relationship diagram.
+
 
 
