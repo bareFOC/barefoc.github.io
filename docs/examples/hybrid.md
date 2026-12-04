@@ -71,7 +71,7 @@ motor: 1
   ADC and storage bring-up, and initialises one `MultiBus` router for all
   host and sensor buses.
 - `build_motor_channels!` expands the generated per-slot BSP into one
-  `MotorChannel` per declared slot. DC slots become `MotorChannel::Dc`
+  `barefoc_core::kinematics::MotorChannel` per declared slot. DC slots become `MotorChannel::Dc`
   (1 kHz supervisor tier); BLDC 3-PWM/6-PWM and stepper slots become
   `MotorChannel::Foc` (high-rate FOC tier, `FOC_SUBSTEPS` iterations per
   supervisor tick).

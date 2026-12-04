@@ -19,10 +19,10 @@ For custom `#![no_std]` Rust firmware, bespoke control loops, or direct `BLDCMot
 
 Reusable control, sensing, kinematics, and protocol logic lives in the library crates so downstream firmware can depend on them without the `bareFOC` binary runner:
 
-- **`barefoc-core`**: `#![no_std]` motor control, FOC/DC loops, `motor::UniversalSensorless` (`SensorlessMode`), `sensors::SharedSpiDevice`, `kinematics::{SharedServoState, DcRunnerState, build_dynamic_transmission}`, and `control_table`.
-- **`barefoc-drivers`**: Extended IC drivers and `comms::bridge::{read_servo_register, write_servo_register}` (`RegisterBridge` for `SharedServoState` under `kinematics`).
+- **`barefoc-core`**: `#![no_std]` motor control, FOC/DC loops, `motor::UniversalSensorless` (`SensorlessMode`), `sensors::SharedSpiDevice`, `kinematics::{SharedServoState, DcRunnerState, MotorChannel, build_dynamic_transmission}`, `current_sense::dc::DcCurrentSense`, and `control_table`.
+- **`barefoc-drivers`**: Extended IC drivers, `universal_sensor::UniversalSensor` (feature `universal-sensor`), and `comms::bridge::{read_servo_register, write_servo_register}` (`RegisterBridge` for `SharedServoState` under `kinematics`).
 - **`barefoc-comms`**: `barefoc_commander::kinematics::parse_unified_command` (`UnifiedCommand`) and `barefoc_multibus::seed_kinematics_boot_state`.
-- **`barefoc-stm32`**: STM32 HAL peripherals and `bootloader::write_soft_reset_mailbox`.
+- **`barefoc-stm32`**: STM32 HAL peripherals, `Stm32Uid`/`bootloader::derive_uid_node_id`, and the re-exported `bootloader::{write_soft_reset_mailbox, REQUEST_APP, REQUEST_BOOTLOADER, REQUEST_CANBOOT, REQUEST_START_APP}` tokens.
 - **`bareFOC/`**: Thin board-glue runner (`runners/board.rs`, `runners/comms.rs`, `runners/commands.rs`, `runners/foc.rs`, `runners/dc/mod.rs`) wiring generated `bare-bsp` peripherals into the library crates.
 
 ---

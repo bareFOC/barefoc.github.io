@@ -61,7 +61,7 @@ Smart gate drivers and modern monolithic H-bridge ICs often include integrated c
 
 - **Zero Resistor Heat Dissipation**: Replaces bulky, heat-dissipating milliohm shunt resistors with a scaled ratio transistor (e.g. 1:10,000 ratio).
 - **Proportional Voltage Output**: Generates an analog voltage directly proportional to instantaneous phase current.
-- **`CurrentMirrorSense`**: BareFOC provides the `CurrentMirrorSense` struct in `barefoc-drivers` to normalize current mirror voltage curves directly into the standard `CurrentSense` trait.
+- **`CurrentMirrorSense`**: BareFOC provides `barefoc_core::current_sense::current_mirror::CurrentMirrorSense` to normalize current mirror voltage curves directly into the standard `CurrentSense` trait.
 
 ## Configuration & Usage
 
@@ -82,9 +82,13 @@ ripropi_ohms: 1000.0
 **Rust (`barefoc-core`):**
 
 ```rust,no_run
-use barefoc_drivers::dc::current_mirror::CurrentMirrorSense;
+use barefoc_core::current_sense::current_mirror::CurrentMirrorSense;
 
-// Scale: 1200 mV per Ampere, zero-current quiescent at 1.65 V
-let mut mirror_sense = CurrentMirrorSense::new(adc_channel, 1.2, 1.65);
+// IPROPI ratio 1:10000 (10_000 µA/A), 1 kΩ sense resistor, 3.3 V reference
+let mut mirror_sense = CurrentMirrorSense::new(adc_channel, 10_000.0, 1_000.0, 3.3, 12);
 mirror_sense.init();
 ```
+
+## Current Direction Contract
+
+`CurrentSense::set_sign(&mut self, sign: f32)` lets the motor invert measured current when the bridge reverses direction. `DCMotor::move_motor` derives the sign from the previous `voltage.q`: values below `-0.01 V` select `-1.0`, values above `+0.01 V` select `+1.0`, and the deadband falls back to the sign of the new target. `CurrentMirrorSense` stores the sign and applies it to every subsequent current sample, while `DcCurrentSense` forwards it to the active mirror variant.

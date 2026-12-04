@@ -36,11 +36,17 @@ To avoid bus address collisions when multiple unconfigured actuators are connect
 ### Deterministic Hash Implementation
 
 ```rust,no_run
-pub fn derive_uid_node_id(uid: &[u8; 12]) -> u8 {
-    let crc = calculate_crc32(uid);
+use barefoc_core::traits::uid::HardwareUid;
+use barefoc_stm32::Stm32Uid;
+
+pub fn derive_uid_node_id(uid: &Stm32Uid) -> u8 {
+    let bytes = uid.uid_bytes();
+    let crc = barefoc_stm32::bootloader::crc32_ieee(&bytes[..12]);
     0x10 + (crc % 97) as u8
 }
 ```
+
+The canonical implementation lives in `barefoc_stm32::bootloader::derive_uid_node_id`; the firmware no longer reads the `0x08FF_F800` ROM pointer directly.
 
 This ensures every microcontroller possesses an immutable, factory-unique default bus address out of the box, preventing address collisions during first power-up.
 

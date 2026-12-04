@@ -373,6 +373,8 @@ if let Some(packet) = parser.parse_byte(rx_byte) {
 
 ## 5. MultiBus to Control Table Synchronization & Flash Persistence
 
+The live runner state is a `barefoc_core::kinematics::DcRunnerState<N, S, K>`. The firmware's board-level `SharedServoState` newtype is constructed only at the MultiBus boundary (`build_multibus_map`) so it can implement `RegisterBridge`; after a host write phase, `SharedServoState::copy_rw_from` copies the writable fields back into the core state while preserving read-only telemetry.
+
 In the [Flash Once and Play Architecture](/platforms/flash_once_play/), live parameter modifications written to `SHARED_DC` via MultiBus (such as PID gains `AngPidP`, velocity limits `VelocityLimit`, voltage limits `VoltageLimit`, and homing offsets) are continuously synchronized into `SHARED_CONTROL_TABLE`.
 
 ### Flash Persistence Trigger (`0x123`)
