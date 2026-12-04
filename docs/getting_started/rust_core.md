@@ -19,13 +19,32 @@ For custom `#![no_std]` Rust firmware, bespoke control loops, or direct `BLDCMot
 
 Reusable control, sensing, kinematics, and protocol logic lives in the library crates so downstream firmware can depend on them without the `bareFOC` binary runner:
 
-- **`barefoc-core`**: `#![no_std]` motor control, FOC/DC loops, `motor::UniversalSensorless` (`SensorlessMode`), `sensors::SharedSpiDevice`, `kinematics::{SharedServoState, DcRunnerState, MotorChannel, build_dynamic_transmission}`, `current_sense::dc::DcCurrentSense`, and `control_table`.
+- **`barefoc-core`**: `#![no_std]` motor control, FOC/DC loops, `motor::UniversalSensorless` (`SensorlessMode`), `motor::dc::commissioning::{enter_calibration_probe, restore_calibration_probe, step_supervisor}`, `sensors::SharedSpiDevice`, `kinematics::{SharedServoState, DcRunnerState, KinematicsConfig, MotorChannel, build_dynamic_transmission}`, `current_sense::dc::DcCurrentSense`, and `control_table`.
 - **`barefoc-drivers`**: Extended IC drivers, `universal_sensor::UniversalSensor` (feature `universal-sensor`), and `comms::bridge::{read_servo_register, write_servo_register}` (`RegisterBridge` for `SharedServoState` under `kinematics`).
 - **`barefoc-comms`**: `barefoc_commander::kinematics::parse_unified_command` (`UnifiedCommand`) and `barefoc_multibus::seed_kinematics_boot_state`.
 - **`barefoc-stm32`**: STM32 HAL peripherals, `Stm32Uid`/`bootloader::derive_uid_node_id`, and the re-exported `bootloader::{write_soft_reset_mailbox, REQUEST_APP, REQUEST_BOOTLOADER, REQUEST_CANBOOT, REQUEST_START_APP}` tokens.
-- **`bareFOC/`**: Thin board-glue runner (`runners/board.rs`, `runners/comms.rs`, `runners/commands.rs`, `runners/foc.rs`, `runners/dc/mod.rs`) wiring generated `bare-bsp` peripherals into the library crates.
+- **`bareFOC/`**: Thin board-glue runner (`runners/board.rs`, `runners/comms.rs`, `runners/commands.rs`, `runners/foc.rs`, `runners/motor_channel.rs`) wiring generated `bare-bsp` peripherals into the library crates. `runners/foc.rs` is the single unified supervisor for FOC, hybrid, and DC-only boards; there is no separate DC runner module.
 
 ---
+
+## Unified Multi-Topology Supervisor
+
+`bareFOC/src/runners/foc.rs` is the only supervisor task. Capability flags emitted from `barefoc.cfg` select which channel variants exist, so there are no per-board runner modules:
+
+| Board shape | Capability flags | Channel set |
+|---|---|---|
+| BLDC 3-PWM sensorless (Miniata) | `has_foc`, `has_bldc_3pwm`, `has_spi_sensors` | `MotorChannel::Foc` |
+| BLDC 6-PWM smart driver (MicroSpora) | `has_foc`, `has_bldc_6pwm`, `drv_drv8316` | `MotorChannel::Foc` |
+| Hybrid DC + BLDC (G431) | `has_foc`, `has_dc`, `has_bldc_3pwm` | `MotorChannel::Dc` + `MotorChannel::Foc` |
+| DC-only (FishyServo) | `has_dc`, `not(has_foc)` | `MotorChannel::Dc` |
+
+Two execution tiers share the loop:
+
+1. **1 kHz supervisor tier** — command handling, safety evaluation, telemetry publication, `MotorControl::move_motor`, and `ActuatorAssembly` joint-to-motor mapping.
+2. **PWM-rate FOC tier** — `MotorControl::loop_foc` for BLDC channels, run between supervisor ticks so modulation updates far faster than the DC/H-bridge path.
+
+DC-only boards run the same task loop as hybrid boards instead of a separate runner: `runners/motor_channel.rs::dc_channel_views` hands `MotorChannel<&mut DCMotor, ()>` views to `ActuatorAssembly::step_motors`, while probe setup/restore, per-axis limit policy, and 2-DOF result application come from `barefoc_core::motor::dc::commissioning`.
+
 
 ## Prerequisites
 

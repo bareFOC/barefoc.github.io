@@ -196,3 +196,24 @@ let restored = FlashCalibrationData::deserialize_from_block(&block)
 // Apply restored sensor routing, coupling mask, and kinematics directly to the assembly
 assembly.load_from_flash(&restored);
 ```
+
+---
+
+## Applying a 2-DOF Calibration Result (`apply_calib2d_result`)
+
+`Autonomous2DCalibrator` returns a `Calib2DResult<K>` (boundary LUT, homing mode, `m_zero`, corner geometry, travel, optional empirical differential matrix). `barefoc_core::motor::dc::commissioning::apply_calib2d_result` commits it to the portable state without touching hardware:
+
+```rust,no_run
+use barefoc_core::motor::dc::commissioning::apply_calib2d_result;
+
+let applied = apply_calib2d_result(&mut dc_runner_state, &mut boundary_lut, &result);
+for (idx, target) in applied.joint_targets.iter().enumerate() {
+    assembly.set_joint_target(idx, *target);
+}
+if applied.request_flash_save {
+    // Publish the flash-save request through the control table.
+}
+```
+
+`DcRunnerState<..., KinematicsConfig<LUT_N>>` receives the boundary enable flag, homing mode, center, margin, per-ray radii, `m_zero`, corner azimuth/stop, and (when the result carries one) the differential matrix. Joint targets are set to the boundary center, `calib_2d_progress` saturates at `LUT_N`, and every pending `calib_cmd` is cleared. `Calib2DApply` reports the joint targets and whether the caller must request a flash save, keeping persistence a runner decision.
+

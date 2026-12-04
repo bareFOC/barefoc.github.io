@@ -66,7 +66,7 @@ driver.set_pwm(6.0);
 
 ## Example: DC Servo Position Control
 
-Using `drv8411a` auto-infers `topology: h_bridge` and binds the `dc` runner.
+Using `drv8411a` auto-infers `topology: h_bridge` and binds the unified capability-driven supervisor.
 
 **barefoc.cfg:**
 
@@ -114,3 +114,41 @@ loop {
     dc_motor.move_motor(target_angle_rad);
 }
 ```
+
+---
+
+## DC Commissioning & Supervisory Policy
+
+Reusable DC probe handling and safety/limit policy live in `barefoc_core::motor::dc::commissioning` so the same logic is host-tested and shared by every board:
+
+| Item | Role |
+|---|---|
+| `DcProbeLimits` | Probe magnitude plus absolute voltage/current ceilings (`new`, `Default`). |
+| `DcCalibSavedMode` | Captured `torque_controller` + `controller_mode` restored after a probe. |
+| `enter_calibration_probe` | Switches to `dc_current` (fast current PID, `p = 12`, `i = 150`) or `voltage` probe mode and returns the saved mode. |
+| `restore_calibration_probe` | Disables the bridge, restores the saved torque controller and normal current limit, returns `controller_mode`. |
+| `DcSupervisorState` / `DcSupervisorOutput` | Per-axis inputs and decisions: clamped target, effective voltage/current limits, current-PID limit, fault flags, disarm, probe-active. |
+| `step_supervisor` | Runs `SafetySupervisor::evaluate` then applies the probe ceilings: voltage is capped at `calib_max_voltage_v`, a current-sense probe caps `current_limit` at `min(probe, calib_max_current_a)` and programs the PID limit, a voltage-only probe caps the probe voltage directly. |
+
+```rust,no_run
+use barefoc_core::motor::dc::commissioning::{
+    enter_calibration_probe, restore_calibration_probe, step_supervisor, DcProbeLimits,
+    DcSupervisorState,
+};
+
+// Enter a current-limited probe sweep, then restore the normal controller.
+let saved = enter_calibration_probe(&mut motor, controller_mode, has_current_sense, DcProbeLimits::new(0.5, 4.8, 0.5));
+let applied = step_supervisor(&mut supervisor, &input, DcSupervisorState {
+    current_limit: 2.0,
+    probe_limit: Some(0.5),
+    has_current_sense,
+    calib_max_voltage_v: 4.8,
+    calib_max_current_a: 0.5,
+});
+motor.voltage_limit = applied.effective_voltage_limit;
+motor.current_limit = applied.effective_current_limit;
+let controller_mode = restore_calibration_probe(&mut motor, saved, 2.0);
+```
+
+`step_supervisor` never writes motor state itself: the caller programs the returned limits, handles `disarm`/`fault_flags`, and publishes telemetry. This keeps the policy free of HAL types and testable on the host.
+

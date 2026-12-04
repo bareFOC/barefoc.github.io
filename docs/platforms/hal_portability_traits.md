@@ -8,7 +8,7 @@ permalink: /platforms/hal_portability_traits/
 
 # HAL Portability Traits
 
-The **HAL portability traits** are a set of hardware-agnostic `#![no_std]` interfaces that let `bareFOC` runners operate over chip-independent board services. They were introduced to remove direct `barefoc_stm32::*` imports from `bareFOC/src/hal.rs`, `runners/dc/`, and `runners/bldc_foc_3pwm.rs`, so the exact same runner logic can be reused across `barefoc-stm32`, `barefoc-rp`, `barefoc-py32`, `barefoc-esp32`, and `barefoc-ch32`.
+The **HAL portability traits** are a set of hardware-agnostic `#![no_std]` interfaces that let `bareFOC` runners operate over chip-independent board services. They were introduced to remove direct `barefoc_stm32::*` imports from `bareFOC/src/hal.rs` and the unified `runners/foc.rs` supervisor, so the exact same runner logic can be reused across `barefoc-stm32`, `barefoc-rp`, `barefoc-py32`, `barefoc-esp32`, and `barefoc-ch32`.
 
 The design follows the porting guide's *Pattern 1* (C++ virtual dispatch → Rust generics): monomorphized generics, no `dyn`, no heap allocation, no `unsafe` in the core crates. HAL implementations supply concrete peripherals; runners stay generic.
 

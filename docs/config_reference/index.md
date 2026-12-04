@@ -105,7 +105,7 @@ address: 0x40
 
 ### Compile-Time I2C / I3C Host Selection & Static Addressing
 
-For the pure-Rust STM32H503 BareBoot target and the BareFOC dc runner, `protocol` is a **compile-time** choice: `i2c` emits `host_i2c` in BareBoot and `bus_i2c` in BareFOC, while `i3c` emits `host_i3c` / `bus_i3c`. On shared `PB3`/`PB4` pins, `i2c` resolves to `I2C2` (AF8) and `i3c` to `I3C2` (AF3); on `PB6`/`PB7`, `i2c` resolves to `I2C1` (AF4). Set `peripheral:` explicitly to override pin solving.
+For the pure-Rust STM32H503 BareBoot target and the unified BareFOC supervisor, `protocol` is a **compile-time** choice: `i2c` emits `host_i2c` in BareBoot and `bus_i2c` in BareFOC, while `i3c` emits `host_i3c` / `bus_i3c`. On shared `PB3`/`PB4` pins, `i2c` resolves to `I2C2` (AF8) and `i3c` to `I3C2` (AF3); on `PB6`/`PB7`, `i2c` resolves to `I2C1` (AF4). Set `peripheral:` explicitly to override pin solving.
 
 ```ini
 [communication host_bus]

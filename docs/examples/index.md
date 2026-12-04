@@ -9,7 +9,7 @@ permalink: /examples/
 
 # Examples
 
-Reference board designs in `bareFOC/examples/`, each defined by a declarative `barefoc.cfg` manifest. At compile time, `bareFOC/build.rs` invokes `bareConfig` codegen to synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and capability `--cfg` flags directly from `BAREFOC_BOARD`, dispatching to generic capability-driven runners in `bareFOC/src/runners/` (`bldc_foc_3pwm`, `bldc_foc_6pwm`, `dc`) with zero per-board `.rs` files.
+Reference board designs in `bareFOC/examples/`, each defined by a declarative `barefoc.cfg` manifest. At compile time, `bareFOC/build.rs` invokes `bareConfig` codegen to synthesize `memory.x`, `$OUT_DIR/bsp_generated.rs`, and capability `--cfg` flags directly from `BAREFOC_BOARD`, dispatching to the single capability-driven supervisor in `bareFOC/src/runners/foc.rs` (with `runners/motor_channel.rs` selecting the channel variant set) with zero per-board `.rs` files.
 
 [FishyServo](/examples/fishyservo/){: .btn .btn-docs }
 [Miniata](/examples/miniata/){: .btn .btn-docs }

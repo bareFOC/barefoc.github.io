@@ -82,9 +82,9 @@ Supported Control Table registers include:
 
 #### Native I2C Host-Bus Option (`#[cfg(bus_i2c)]`)
 
-FishyServo exposes `I2C2` (AF8) and `I3C2` (AF3) on the same physical `PB3` (SCL) / `PB4` (SDA) pins. The I3C configuration above remains the default; the **I2C option** is selected at compile time through `[communication host_bus]` (`protocol: i2c`, `peripheral: I2C2`) and emits `bus_i2c` for the BareFOC dc runner:
+FishyServo exposes `I2C2` (AF8) and `I3C2` (AF3) on the same physical `PB3` (SCL) / `PB4` (SDA) pins. The I3C configuration above remains the default; the **I2C option** is selected at compile time through `[communication host_bus]` (`protocol: i2c`, `peripheral: I2C2`) and emits `bus_i2c` for the unified BareFOC supervisor:
 
-- `bareFOC/src/runners/dc/comms.rs` and `mod.rs` instantiate `Stm32I2cTarget` (`barefoc-stm32/src/bus_target_i2c.rs`) on `I2C2` with `I2C2_EV` / `I2C2_ER` interrupt servicing at `Priority::P1`, mirroring the I3C ISR path. A matched single-byte `0xF0` strobe still triggers the bootloader re-entry hook.
+- `bareFOC/src/runners/foc.rs` (DC-only supervisor) and `runners/comms.rs` instantiate `Stm32I2cTarget` (`barefoc-stm32/src/bus_target_i2c.rs`) on `I2C2` with `I2C2_EV` / `I2C2_ER` interrupt servicing at `Priority::P1`, mirroring the I3C ISR path. A matched single-byte `0xF0` strobe still triggers the bootloader re-entry hook.
 - **Static cold-boot addressing**: under `#[cfg(bus_i2c)]` the runner sets `target_node_id = active_node_id` directly. On cold boot or brownout (`!mailbox_valid`) it loads the static address (`0x20` or `0x21`) from `NVM FlashStorage` (Tier 2) and immediately ACKs I2C transactions at that address — there is no `DAVAL = 0` placeholder and no `ENTDAA` wait.
 - **Address provisioning**: BareBoot's `I2C2_OAR1` binds to a per-board 7-bit address held in the `BBADDR01` magic flash slot (`0x08..=0x77`). `flash_bareboot_swd.py --addr 0x20` / `--addr 0x21` patch one compiled bootloader binary for the two robot joints. Before `JumpToApp`, BareBoot writes `SoftResetMailbox` with `node_id` and `BUS_TYPE_I2C`; BareFOC Tier 1 adopts it and persists to Tier 2 on first boot. See [Bootloader](/platforms/bootloader/) and [I2C Target](/bareboot/protocols/i2c/).
 
@@ -251,7 +251,7 @@ arm-none-eabi-objcopy -O binary \
 
 ### Native I2C Build & SWD Provisioning
 
-For the I2C variant, set `[communication host_bus] protocol: i2c` / `peripheral: I2C2` in the board config (the I2C profile is provided alongside `barefoc.cfg` in the example directory). Build the same firmware runner; the build script emits `bus_i2c` for the dc runner:
+For the I2C variant, set `[communication host_bus] protocol: i2c` / `peripheral: I2C2` in the board config (the I2C profile is provided alongside `barefoc.cfg` in the example directory). Build the same firmware runner; the build script emits `bus_i2c` for the unified supervisor:
 
 ```sh
 BAREFOC_BOARD=examples/fishyservo/barefoc.cfg cargo build --release \
@@ -295,9 +295,9 @@ KX <mask>     # Set 2-DOF coupling mask (0x01=(0,1), 0x02=(2,3), 0x04=(1,2))
 
 FishyServo separates fixed PCB hardware pinouts (`barefoc.cfg`, auto-deriving `memory.x` in `build.rs` from `board.mcu` and `bootloader`) from per-joint robot kinematics (named `1dof` / `2dof` joint declarations, build-derived `KINEMATICS_COUPLING_MASK` / `KINEMATICS_SENSOR_MAP`, runtime `CouplingMask`, `DynamicTransmission` variant, `CoupledDifferential` matrix, `LinearGear` ratio/backlash, `FourBarLinkage` lengths, `LutTransmission` table, joint zero offsets, and outer joint PIDs).
 
-### Non-Volatile Persistence (`H5FlashStorage` v3)
+### Non-Volatile Persistence (`H5FlashStorage` v4)
 
-`H5FlashStorage` (`FLASH_SCHEMA_VERSION = 3`) stores a ping-pong record (32-byte header + 96-byte `ControlTable` EEPROM + `KinematicsFlashConfig` holding `coupling_mask` and `sensor_map`) protected by IEEE 802.3 CRC32 across Bank 2 Sectors 14 & 15 (`0x0801_C000..0x0802_0000`). On `SaveConfig` (`0x55` written to `REG_SAVE_CONFIG` at `0x230`), both motor settings and active joint coupling are committed atomically and restored on every cold boot. The barefoc-core `TopologyConfig` uses the matching 5-byte layout with `FLASH_VERSION = 2`.
+`H5FlashStorage` (`FLASH_SCHEMA_VERSION = 4`) stores a ping-pong record (32-byte header + 96-byte `ControlTable` EEPROM + a 288-byte `KinematicsFlashConfig` record) protected by IEEE 802.3 CRC32 across Bank 2 Sectors 14 & 15 (`0x0801_C000..0x0802_0000`). The record's in-memory owner is the portable `barefoc_core::kinematics::KinematicsConfig<MAX_FLASH_LUT_POINTS>`; `KinematicsFlashConfig` in `barefoc-stm32` only wraps it and encodes the fixed byte layout. DC-only boards resolve all of this through the same `runners/foc.rs` supervisor as hybrid boards. On `SaveConfig` (`0x55` written to `REG_SAVE_CONFIG` at `0x230`), both motor settings and active joint coupling are committed atomically and restored on every cold boot. The barefoc-core `TopologyConfig` uses the matching 5-byte layout with `FLASH_VERSION = 2`.
 
 ### Host Config Commissioning (`configure_fishyservo_i3c.py`)
 

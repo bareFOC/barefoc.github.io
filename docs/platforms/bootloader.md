@@ -100,7 +100,7 @@ sequenceDiagram
     participant Host as Host / SWD Provisioner
     participant BL as BareBoot (I2C target)
     participant MB as SoftResetMailbox 0x2000_7FE0
-    participant APP as BareFOC (dc runner)
+    participant APP as BareFOC (unified supervisor)
     participant NVM as H5FlashStorage Sectors 14-15
 
     Host->>BL: flash_bareboot_swd.py --addr 0x20 (BBADDR01 patch)

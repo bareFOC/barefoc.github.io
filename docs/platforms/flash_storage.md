@@ -133,6 +133,19 @@ Callers provide the buffer, so no heap is required; a too-small buffer or a miss
 
 ---
 
+## Portable Kinematics Model vs. STM32 Persistence
+
+Kinematics configuration is split into a chip-independent model and a chip-specific byte layout:
+
+| Layer | Type | Responsibility |
+|---|---|---|
+| `barefoc-core::kinematics` | `KinematicsConfig<const LUT_N: usize>` | Portable owner of every persisted field; `Copy`, no heap, used directly by `DcRunnerState`. |
+| `barefoc-stm32::stm32h5::flash_storage` | `KinematicsFlashConfig` | Wraps `KinematicsConfig<MAX_FLASH_LUT_POINTS>` (`Deref`/`DerefMut`), provides `from_config`/`to_config`, and encodes the fixed 288-byte record (`to_bytes`/`from_bytes`). |
+
+The core model holds `coupling_mask`, `sensor_map`, `transmission_type`, `outer_downsample`, `gear_ratio`, `backlash_delta`, `omega_thresh`, `torsional_stiffness`, `joint_offset_alpha`/`beta`, `diff_matrix`, `linkage_lengths`, `lut_mot_min`/`max`, `lut_points`, `lut_table`, `outer_pid_alpha`/`beta`, and the 2-DOF boundary record (`boundary_enabled`, `homing_mode`, `boundary_center`, `boundary_margin`, `boundary_r_max`, `m_zero`, `corner_phi`, `corner_stop`). The STM32 wrapper adds nothing but serialization: field names are identical because the wrapper derefs to the core type, and the byte offsets, `FLASH_SCHEMA_VERSION = 4`, and CRC framing are unchanged by the ownership split, so records written by earlier firmware still decode.
+
+---
+
 ## `barefoc.cfg` Persistence Defaults
 
 Initial factory values stored on first blank-flash boot are configured under `[defaults]` in `barefoc.cfg`:
