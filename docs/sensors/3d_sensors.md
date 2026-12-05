@@ -91,4 +91,8 @@ When `crc_enabled` is `true`, `Tmag5273` verifies CRC-8 (`0x07` polynomial, `0xF
 - **Discovery:** `discovery::CANDIDATE_FREQUENCIES_HZ` probes `[100_000, 500_000, 1_000_000]` Hz.
 - **2-DOF Magnitude Guard & Live XYZ:** `MagneticField3D::plane_angles_guarded(min_magnitude_mt)` (default `1.0` mT) and `Tmag5273Sensor2D` hold the last valid $[\alpha, \beta]$ (`atan2f(x, z)`, `atan2f(y, z)`) when $\|\mathbf{B}\| < \text{min\_magnitude\_mt}$. In `dc` runner, 6-byte `(X, Y, Z)` bursts (`0x12..0x17`) update `SensorMagX`/`Y`/`Z`/`Norm` and compute guarded 2-DOF `JointAngleAlpha`/`JointAngleBeta` on the MCU.
 
+### Fault Recovery (Brownout / Bus Wedge)
+
+A TMAG5273 brownout (POR) resets all device registers to defaults (standby mode, CRC off) while the driver's cached `Config` desyncs — reads then succeed with zero-valued conversions forever unless the configuration is rewritten. `UniversalSensor::recover()` (in `barefoc-drivers::universal_sensor`) rewrites the cached configuration via `Tmag5273::reconfigure()` for the TMAG variant and returns `false` for other sensor types. The DC runner (`bareFOC/src/runners/foc.rs`) invokes it (after `SensorBusControl::recover_bus()`) when persistent read errors are detected or the magnetic field norm is exactly zero, rate-limited to ~1/s. See `reports/tmag_lockup_investigation.md` for the full audit.
+
 [Back to Sensors](/sensors/){: .btn .btn-docs } [Magnetic Encoders](/sensors/magnetic_sensors/){: .btn .btn-docs }
