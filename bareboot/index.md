@@ -13,6 +13,7 @@ BareBoot is a lightweight, single-slot bootloader ecosystem engineered for deter
 
 [Getting Started](/bareboot/getting_started/){: .btn .btn-primary }
 [Handsfree](/bareboot/handsfree/){: .btn .btn-docs }
+[App Helper](/bareboot/helper/){: .btn .btn-docs }
 [Protocols](/bareboot/protocols/){: .btn .btn-docs }
 [Targets](/bareboot/targets/){: .btn .btn-docs }
 [Tools](/bareboot/tools/){: .btn .btn-docs }
@@ -113,3 +114,6 @@ flowchart TD
 6. <i class="fa fa-wrench bfoc-ico-blue" aria-hidden="true"></i> [**Tools & Utilities**](/bareboot/tools/):
    - [**GUI Workbench & Flasher**](/bareboot/tools/tui/): Cross-platform graphical workbench, `bareboot-engine` headless pipeline, makeflash orchestration, and integration into `bareConfig`.
    - [**Host Flashtool Reference**](/bareboot/tools/flashtool/): Command-line flashing guide with `bareboot-cli` and `multidrop_flashtool.py`.
+
+7. <i class="fa fa-life-ring bfoc-ico-green" aria-hidden="true"></i> [**App Helper (`bareboot-helper`)**](/bareboot/helper/):
+   Transport-agnostic application-side client: per-transport trigger decoders, generic active-bus recording, checked/unchecked entry policies, and the crash-recovery contract (panic/hang → failsafe/watchdog → bootloader listening).
