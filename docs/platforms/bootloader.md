@@ -281,3 +281,54 @@ All BareBoot + BareFOC targets combine `SoftResetMailbox` with a retained-SRAM `
 
 [Hands-Free BareBoot Guide](/bareboot/handsfree/){: .btn .btn-docs }
 
+---
+
+## 9. I2C Production Hardening (No-SWD Field Updates)
+
+In production the actuator is mechanically enclosed with no SWD header; the **only** recovery path is the I2C bus. The Rust `I2cTargetTransport` (in the modular `bareboot-stm32h503` library crate) is hardened so a single-node field update can never hang, corrupt, or lock out the bootloader. The hardening is verified by a host-driven fault-injection matrix (H1–H14) over the AgentLA I2C bridge.
+
+| Defect | Symptom | Fix |
+|---|---|---|
+| **D1** SCL-stuck-low | A wedged master/peer holds SCL low; the whole bus bricks | `scl_low_ms` tracker; ≥50 ms with no bus progress → RCC I2C reset + re-init |
+| **D2** Writer session desync | Spurious BERR mid-`RX_BLOCK` leaves `PagedWriter` mid-page | `PollEvent::BusError` resets the writer session; commit journal stays `UPDATE_IN_PROGRESS` (a torn image never boots) |
+| **D3** Boot window canceled by noise | EMI `BusReset` ends the field-update window early | Spurious bus error resets `idle_ms` only; only an addressed valid frame / `0xF0` ends the window |
+| **H13** Repeated-START leak | Reg-read then bootloader read leaks a stale TX pointer | `tx_pos` reset on every address match (ADDR) |
+
+The modular `bareboot-stm32h503` crate exposes the platform via `pub fn run()`; the binary is a thin `#[entry]` wrapper. Adding a new MCU family is a new `BootPlatform` impl with zero `bareboot-core` changes.
+
+```mermaid
+stateDiagram-v2
+    [*] --> BootWindow: reset
+    BootWindow --> Parked: addressed frame / 0xF0
+    BootWindow --> Flashing: RX_BLOCK
+    Parked --> Flashing: CONNECT
+    Flashing --> Parked: BusError (D2/D3: window survives)
+    Flashing --> [*]: COMPLETE + CRC32 -> JumpToApp
+    Parked --> [*]: idle_timeout -> JumpToApp
+```
+
+
+## 10. Native I2C Static Addressing — Single-Board Verification (`0x20`)
+
+The `I2C2` BareBoot target binds a per-board static address from the
+magic-tagged `BBADDR01` flash slot (`0x08..=0x77`, patched at SWD provision
+time with `--addr`). On `JumpToApp` the bootloader writes the active address
+into the `SoftResetMailbox` (`0x2000_7FE0`, `BUS_TYPE_I2C`); BareFOC Tier 1
+adopts it and persists it to NVM (Tier 2), so cold boots and brownouts ACK
+at the same address with no dynamic enumeration.
+
+Verified on a single FishyServo bench board provisioned at **`0x20`**
+(bootloader flashed first via SWD, then Katapult app update over I2C):
+register reads, `0xF0` app→bootloader re-entry, `COMPLETE` return with
+valid mailbox/`VTOR`, and cold-boot Tier-2 ACK all pass. Full evidence and
+the defects this surfaced (I2C2 error-flag storm, silent-init lockout,
+init-path stack overflow into `.bss`) are recorded in
+`reports/bareboot_i2c_static_0x20_verification.md`. Multi-board shared-bus
+verification (`0x20` + `0x21`) is deferred to a follow-up change.
+
+> **Stack budget note (32 KiB SRAM parts):** building the multi-KiB
+> `RegMap` by value through nested constructor frames can overflow the
+> thread stack into `.bss`. The dc runner therefore builds maps/motors/
+> sensors in place in statics (`multi_motor_profile_into`,
+> `build_multibus_map_into`, `MOTORS_STORE`/`SENSOR_STORE`) — keep new
+> init-path temporaries map-sized or smaller, and never nest two.
