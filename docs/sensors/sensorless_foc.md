@@ -62,6 +62,70 @@ pub fn wait_sample(&self, max_spins: u32) -> Option<LowSideFocSample>;
 - **Rail brownout foldback:** `SensorlessController` derates $I_{q,limit}(V_{bus})$ between $V_{knee} = 4.7\ \text{V}$ and $V_{cutoff} = 4.35\ \text{V}$. A `5 V` bench rail sag during locked-rotor `CurrentIf` startup therefore folds the current reference back before the MCU trips its brown-out detector and drops the SWD link.
 - **20 kHz cadence:** Miniata `mode == 9` runs the `ActiveFluxOrtegaObserver` and the $(i_d, i_q)$ PI loops inside the injected `JEOS` cadence (one tick per PWM period) instead of the 1–2 kHz outer loop, which is 15–30x slower than the `1104` electrical time constant.
 
+## Mechanical-to-Electrical Direction Sign
+
+The $I/f$ ramp and Ortega observer operate in the drive's electrical-angle convention. A swapped phase pair, or an encoder whose mechanical angle increases opposite to the drive's $\alpha \rightarrow \beta$ rotation, maps a positive mechanical setpoint to a negative electrical ramp. `UniversalSensorless` carries an explicit sign:
+
+```rust,ignore
+pub direction_sign: f32;                 // +1.0 or -1.0
+pub fn set_direction_sign(&mut self, sign: f32);
+```
+
+The electrical setpoint becomes $\omega_e^{*} = \sigma \, \omega_m^{*} \, N_{pp}$, where $\sigma$ is the measured sign, and telemetry converting $\omega_e$ back to mechanical rpm applies the same $\sigma$:
+
+$$n_{m}(\mathrm{rpm}) = \sigma \, \frac{\omega_e}{N_{pp}} \, \frac{30}{\pi}$$
+
+The sign is measured once at arming by applying an $\alpha$ voltage vector, reading the absolute encoder angle $a_0$, applying a $\beta$ vector, reading $a_1$, and taking $\sigma = \operatorname{sign}(\operatorname{wrap}(a_1 - a_0))$. The Miniata runner prints the result as `[CMD] dir_sign=... da=...deg`. With $\sigma = -1$ the $I/f$ current regulator drives the rotor in the commanded direction while `iq` remains negative in the electrical frame.
+
+## Encoder Fault Recovery
+
+`Sensor::update` discards samples while `Sensor::status()` is not `Ok`. An MT6701 frame whose CRC fails on all retries raises `fault_flag`; a permanently sticky flag would freeze the angle at its last accepted value even after the SPI link recovered. `Mt6701` now clears the flag on the next CRC-verified frame:
+
+```rust,ignore
+// mt6xxx-rs/src/mt6701/blocking.rs
+telem.crc_ok = telem.crc_ok.saturating_add(1);
+telem.fault_flag = false;      // link recovered; cumulative crc_exhausted retained
+```
+
+`Mt6701Telemetry::clear_fault()` remains available for manual clearing. This is required for absolute encoders shared with a PWM switching node, where a transient CRC exhaustion otherwise permanently disables position feedback.
+
+## Lock Diagnostics
+
+`ActiveFluxOrtegaObserver::diagnostics()` returns `OrtegaDiagnostics` with the active-flux vector and magnitude, the full flux estimate, the two confidence factors, and the voltage-model residual:
+
+```rust,ignore
+let d = sensorless.ortega.diagnostics();
+// lock_confidence == d.mag_confidence * d.vel_confidence
+```
+
+The Miniata RTT telemetry prints `act=<µWb> mag=<per-mille> vel=<per-mille> res=<mV>`. A high `act` magnitude with `mag_confidence == 0` indicates a voltage-model parameter error (typically $R_{eff}$ or $\lambda_m$), not a velocity-loop problem. High total confidence alone does not guarantee angle correctness: the observer can lock onto a self-confirming voltage model while the rotor stalls, so handoff must additionally require sensorless angle/residual consistency. The `MT6701` is a validation instrument only; it must not be used in the commutation or handoff path.
+
+## BEMF Zero-Crossing Cross-Check
+
+The `LowSideFoc` ADC profile already samples `COMMON` and `PH_A/B/C` on `TIM1_TRGO2` (`V7`) alongside the `V0` currents. `LowSideFocSample` exposes these as `common_v`, `ph_v`, and `ph_float_v`, so BEMF is available without a second sampler.
+
+`ActiveFluxOrtegaObserver::step_bemf(now_us, phase_v, common_v, i_float_a)` feeds the floating-phase BEMF into an internal `BemfZeroCrossDetector` (AM32-style blanking, CSA zero-current arming, hysteresis, EMA interval). Diagnostics expose `bemf_sector_angle_rad`, `bemf_zc_count`, `bemf_angle_error_rad`, and `bemf_gate_ok`:
+
+```rust,ignore
+sensorless.ortega.step_bemf(now_us, s.ph_float_v, s.common_v, s.i_float_a);
+let d = sensorless.ortega.diagnostics();
+// d.bemf_angle_error_rad == wrap(theta_hat - bemf_sector_angle)
+```
+
+When `bemf_crosscheck_enabled` is `true`, `UniversalSensorless::step_ortega_if` requires `bemf_gate_ok()` in addition to the flux confidence and velocity thresholds:
+
+$$\text{handoff} \iff |\omega_e^{ol}| \ge \omega_{\min} \;\wedge\; \text{conf} > 0.55 \;\wedge\; \text{zc\_count} \ge N_{\min} \;\wedge\; |\operatorname{wrap}(\hat\theta_e - \theta_{bemf})| \le \varepsilon_{\max}$$
+
+This is an independent, sensorless position reference: a self-confirming voltage model cannot pass the gate while the BEMF zero-crossings disagree with $\hat\theta_e$. The `MT6701` remains validation-only. The gate is a Layer-2 safety measure; the durable fix for angle accuracy is a confidence-weighted BEMF correction of the DQ PLL (Layer 3), behind the same `bemf_crosscheck_enabled` flag.
+
+### Layer 3: BEMF PLL Correction
+
+When `bemf_pll_gain > 0`, `update` applies a bounded correction after the flux DQ PLL:
+
+$$\theta_e \mathrel{+}= \operatorname{clamp}\!\big(w\,\operatorname{wrap}(\theta_{bemf}-\hat\theta_e),\,-\Delta_{\max},\,\Delta_{\max}\big),\qquad w = g\,\text{vel}_w\,\text{zc}_w$$
+
+$\text{vel}_w$ ramps 0→1 between `bemf_pll_min_vel` and `bemf_pll_full_vel`; $\text{zc}_w$ ramps 0→1 over `bemf_pll_min_zc_count`. This makes the correction vanish at standstill (BEMF unobservable) and grow with speed, exactly where the flux model is weakest. Because the BEMF sector angle is 60°-quantized, production tuning should either fuse the offset-free zero-crossing *timing* (velocity) or calibrate the sector-center-to-$d$-axis offset; the per-tick clamp keeps a sector flip from jerking the angle.
+
 ## Oversampled $di/dt$ Commissioning Sweep
 
 `run_didt_sweep` excites one stationary axis at a time, reconstructs the current slope from a short oversampled window, and fits
