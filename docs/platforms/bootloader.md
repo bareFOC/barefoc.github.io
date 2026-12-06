@@ -332,3 +332,21 @@ verification (`0x20` + `0x21`) is deferred to a follow-up change.
 > sensors in place in statics (`multi_motor_profile_into`,
 > `build_multibus_map_into`, `MOTORS_STORE`/`SENSOR_STORE`) — keep new
 > init-path temporaries map-sized or smaller, and never nest two.
+
+## 11. App-Side Helper Crate (`bareboot-helper`)
+
+Applications don't hand-roll the entry sequence. The `bareboot-helper`
+crate (standalone repo at `bareboot-helper/`, depended on via a path/git
+dependency) is the transport-agnostic client: pure trigger decoders for
+every bus (I2C `0xF0`, I3C CCC, CAN, UART, SPI, USB, BLE), a generic
+`(bus_type, node_id)` recording feeding the `SoftResetMailbox` (defined
+once in `bareboot-protocol`), and `enter` / `enter_checked` policies
+through the platform `BootloaderHandoff`. The crate depends only on
+`bareboot-protocol`; reset/disarm/watchdog implementations stay in the
+HAL crates (`barefoc-stm32`, `barefoc-esp32`, `barefoc-rp`, …).
+
+App checklist: add the dependency (feature `bareboot` on the HAL enables
+it transitively in BareFOC-based firmware), wire panic/HardFault to the
+HAL failsafe recovery, call `set_active_bus` once the address is
+resolved, decode inbound triggers with the helper, and clear the
+boot-loop guard via `healthy_start_completed()` after init.
