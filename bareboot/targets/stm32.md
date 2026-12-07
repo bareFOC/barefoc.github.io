@@ -23,9 +23,8 @@ The **STM32H503KBU6** is an ARM Cortex-M33 microcontroller running up to 250 MHz
 
 | MCU | Flash | SRAM | Bootloader slot | Application base | Status |
 |---|---|---|---|---|---|
-| **STM32H503KB** | 128 KiB | 32 KiB | `0x08000000` (16 KiB) | `0x08006000` | In-tree target (`stm32h503-i3c`), hardware-verified |
-| STM32H503CB | 64 KiB | 32 KiB | `0x08000000` (16 KiB) | `0x08006000` | Cfg resize (`flash_size=65536`); untested |
-| STM32H523 / STM32H533 | 128 KiB – 1 MiB | 128–320 KiB | `0x08000000` (16 KiB) | `0x08006000` | Cfg resize (peripheral bases are H5-family); untested |
+| **STM32H5** (H503KB in-tree) | 64 KiB – 1 MiB | 32–320 KiB | `0x08000000` (16 KiB) | `0x08006000` | In-tree target (`stm32h503-i3c`, H503KB hardware-verified); other densities via cfg resize |
+| STM32G431 | 128 KiB | 32 KiB | — | — | BareFOC HAL/app supported (`stm32g431cb`); BareBoot target pending (partition TBD) |
 | STM32F103 | 64–128 KiB | 20 KiB | `0x08000000` (4–8 KiB) | `0x08002000` | Roadmap — no in-tree target |
 | STM32G0B1 | 128–512 KiB | 144 KiB | `0x08000000` (8 KiB) | `0x08002000` | Roadmap — no in-tree target |
 
