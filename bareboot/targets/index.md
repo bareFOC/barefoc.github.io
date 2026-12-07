@@ -21,6 +21,59 @@ memory partitions, vector relocation, and bus transports.
 
 ---
 
+## All Supported MCUs & Transports
+
+Legend: `[x]` verified on hardware, `[~]` supported / in progress,
+`[ ]` pending, `[-]` not available for this family. Mirrors the
+support matrix in `bareBoot/README.md`.
+
+### STM32
+
+| MCU family | USB | UART | I2C | I3C | CAN |
+|---|---:|---:|---:|---:|---:|
+| STM32F0 | [~] | [~] | [~] | [-] | [ ] |
+| STM32F1 | [~] | [x] | [~] | [-] | [~] |
+| STM32F2 | [~] | [~] | [~] | [-] | [~] |
+| STM32F4 | [~] | [~] | [~] | [-] | [~] |
+| STM32F7 | [~] | [~] | [~] | [-] | [~] |
+| STM32G0 | [ ] | [~] | [~] | [~] | [~] |
+| STM32G4 | [~] | [~] | [~] | [ ] | [~] |
+| STM32H5 | [~] | [x] | [x] | [~] | [~] |
+| STM32H7 | [~] | [~] | [~] | [~] | [~] |
+| STM32L4/L5 | [~] | [~] | [~] | [ ] | [~] |
+| STM32U5 | [~] | [~] | [~] | [~] | [~] |
+
+### WCH (CH32 / CH57x / CH58x / CH59x / CH64x)
+
+| MCU family | USB | UART | I2C | I3C | CAN |
+|---|---:|---:|---:|---:|---:|
+| CH32F1 family | [ ] | [~] | [ ] | [-] | [ ] |
+| CH32V00x family | [-] | [~] | [ ] | [-] | [ ] |
+| CH32V103 | [~] | [~] | [~] | [-] | [~] |
+| CH32V203 / CH32V205 / CH32V208 | [~] | [~] | [~] | [-] | [~] |
+| CH32V303 / V305 / V307 | [~] | [~] | [~] | [-] | [~] |
+| CH32V317 | [~] | [~] | [~] | [-] | [~] |
+| CH32V4X7 / CH32H41X | [ ] | [~] | [~] | [ ] | [-] |
+| CH32L103 / X0 / X3 | [ ] | [~] | [ ] | [-] | [ ] |
+| CH641 / CH643 / CH645 | [ ] | [?] | [?] | [ ] | [ ] |
+| CH56x / CH57x / CH58x / CH59x | [ ] | [~] | [-] | [-] | [ ] |
+
+### Puya (PY32)
+
+| MCU family | USB | UART | I2C | I3C | CAN |
+|---|---:|---:|---:|---:|---:|
+| PY32F0xx (PY32F002A / F003 / F030) | [-] | [~] | [~] | [-] | [-] |
+| PY32F072 | [~] | [~] | [~] | [-] | [~] |
+
+### Raspberry Pi
+
+| MCU family | USB | UART | I2C | I3C | CAN |
+|---|---:|---:|---:|---:|---:|
+| RP2040 | [~] | [~] | [~] | [ ] | [~] |
+| RP2350 | [x] | [~] | [~] | [ ] | [ ] |
+
+---
+
 ## STM32
 
 <i class="fa fa-microchip bfoc-ico-blue" aria-hidden="true"></i> [**STM32 (ARM Cortex-M)**](/bareboot/targets/stm32/):
