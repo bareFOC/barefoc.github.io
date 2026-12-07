@@ -21,7 +21,7 @@ flowchart LR
     RES1["Reserved 0x17A..0x17F<br/>thermal tail"]
     NEW["New telemetry 0x180..0x1F7<br/>32/64-bit aligned channels"]
     CAP["Capability mask 0x1F8<br/>u32 RO"]
-    RES2["Reserved 0x1FC..0x1FF"]
+    RES2["ConfigGeneration 0x1FC<br/>u32 RO apply counter"]
     EEPROM --> LEG --> RES1 --> NEW --> CAP --> RES2
 ```
 
@@ -86,7 +86,7 @@ Float channels default to `f32::NAN` and integer/status channels to `0` when une
 | `0x1E0` | `TotalRevolutions` | `f64` | RO | Lifetime shaft revolutions |
 | `0x1E8..0x1F8` | `FaultHistory` | `4 × 4B` | RO | Bounded fault FIFO (code, zone, `u16` LE timestamp) |
 | `0x1F8` | `HardwareCapabilities` | `u32` | RO | Equipped-peripheral bitmask; 4-byte aligned, does not overlap `BoardName` |
-| `0x1FC..0x1FF` | *(reserved)* | – | – | Reserved RAM tail |
+| `0x1FC` | `ConfigGeneration` | `u32` | RO | Applied-config generation counter; increments once per successful transactional `CmdApplyConfig` commit (see [Memory Map §5](/communication/control_table/memory_map/)) |
 
 The legacy 16-bit `HardwareErrorStatus` remains at `0x140`; the extended 32-bit `HardwareErrorStatusExt` is a separate shadow at `0x1D8`. See [Multi-Zone Temperature Sensing](/sensors/temperature/) for the sensor drivers and zone flags.
 

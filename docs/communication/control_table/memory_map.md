@@ -98,7 +98,7 @@ Driven by `UniversalSensor::build_from_control_table()` and `SensorType`, the pe
 
 | Offset | Register Name | Data Type | Access | Default | Unit | Description |
 |:---:|---|---|:---:|:---:|:---:|---|
-| `0xE0` | *(reserved)* | `u8` | – | – | – | Reserved (legacy `OperatingMode` moved to `0x12D`) |
+| `0xE0` | `CmdApplyConfig` | `u8` | WO | `0` | – | Write `0x01` to transactionally apply the staged profile: firmware validates the whole table and, on success, commits atomically at the next safe tick and increments `ConfigGeneration` (`0x1FC`). Previously reserved (legacy `OperatingMode` moved to `0x12D`); see §5 |
 | `0xE1` | `SecondaryId` | `u8` | R/W | `0xFD` | – | Secondary / group broadcast address |
 | `0xE2` | *(reserved)* | `u8` | – | – | – | Reserved (legacy topology register removed) |
 | `0xE3` | `CouplingMask` | `u8` | R/W | `0x00` | – | 2-DOF coupling: bit `0x01` = motors `(0,1)`, `0x02` = motors `(2,3)`, `0x04` = motors `(1,2)` |
@@ -317,3 +317,44 @@ if status == 1 {
     assert_eq!(motor.config.motor_status, FOCMotorStatus::DisarmedSafe);
 }
 ```
+
+## 5. Burst Blocks & Transactional Apply (`CMD_APPLY_CONFIG`)
+
+Runtime profiles (the `{board_name}-{profile_name}.cfg` INI files) span
+registers scattered across the table. `barefoc-registers` defines
+contiguous `BurstBlock` spans over the **existing** layout — no register
+offset is renumbered by this grouping:
+
+| Block | Span | Contents |
+|:---:|---|---|
+| `BURST_BLOCK_SYSTEM` | `0x00..0x20` | model/versions, hardware UID, node id, board name |
+| `BURST_BLOCK_SENSOR_BUS` | `0x20..0x60` | joint addresses, calibration voltage, sensor bus addresses, sensor range/averaging/CRC/tempco/gain block, sensor bus + PWM frequencies |
+| `BURST_BLOCK_MOTOR_BANK` | `0x60..0xE0` | 4 × 32-byte motor slots (per-slot sub-blocks via `burst_block_motor(slot)`) |
+| `BURST_BLOCK_LIMITS_GAINS` | `0xE3..0x120` | coupling mask, homing, current/velocity/position/voltage/temperature limits, bus-voltage window, PID gains |
+| `BURST_BLOCK_COMMAND` | `0x12C..0x13C` | torque enable, operating mode, goal position/velocity/current |
+| `BURST_BLOCK_TELEMETRY` | `0x140..0x16A` | present position/velocity/current/voltage telemetry |
+
+A full runtime-profile restore writes the three profile blocks
+(`RUNTIME_PROFILE_BURST_BLOCKS` = sensor-bus, motor-bank, limits/gains)
+as read-modify-write bursts — preserving foreign bytes inside each span —
+instead of 30+ single-register writes, then triggers the transactional
+apply:
+
+1. Host (`bareConfig` / `barefoc-master`) burst-writes the staged profile.
+2. Host writes `0x01` to `CmdApplyConfig` (`0xE0`).
+3. Firmware polls `ControlTable::poll_apply_config()` at the next safe
+   tick boundary (the unified runner does this before its save-config
+   handling). `validate_config()` checks the whole staged table — sensor
+   types against each slot's `supported_mask`, PWM frequency range,
+   finite/ordered safety limits, coupling-mask bits. On success the
+   commit is atomic: `ConfigGeneration` (`0x1FC`, `u32` RO) increments
+   exactly once and the trigger byte clears. On failure the committed
+   configuration is untouched (only the trigger byte is consumed).
+4. Host tooling may poll `ConfigGeneration` to confirm the apply landed;
+   runners keying derived-config rebuilds off it see one transition.
+
+`ControlTable::apply_config()` / `apply_config_candidate()` expose the
+same validate→commit transaction for library users and tests; a rejected
+candidate leaves the target table byte-identical. This is distinct from
+`SaveConfigCommand` (`0x123`): apply commits to the live table,
+save persists the EEPROM area to Flash.

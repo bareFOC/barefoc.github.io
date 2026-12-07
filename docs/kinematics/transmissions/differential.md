@@ -65,6 +65,12 @@ let joint_angles = diff.forward_2d([motor1_pos, motor2_pos]);
 let motor_torques = diff.reflect_torques_2d([pitch_torque, roll_torque]);
 ```
 
+> **Precomputed inverse:** `det` and `inv_matrix` are cached whenever the
+> matrix is installed (`symmetric()`, `from_matrix()`, or
+> `set_matrix()` for runtime reconfiguration), so `inverse_2d()` never
+> recomputes a determinant in the hot loop. Register-bridge writes to
+> single DiffMatrix elements refresh the cache via `set_matrix_element()`.
+
 ---
 
 ## 2. 2-DOF Gimbal / Differential Joint (`Joint2DOF`)

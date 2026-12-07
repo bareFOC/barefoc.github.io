@@ -111,6 +111,12 @@ $$\alpha = \frac{\Delta t}{T_f + \Delta t}$$
 - For frequencies $f \ll \frac{1}{2\pi T_f}$, signals pass with unity gain.
 - For frequencies $f \gg \frac{1}{2\pi T_f}$, signals attenuate at $-20\text{ dB/decade}$.
 
+> **Implementation note:** `LowPassFilter` caches the derived smoothing
+> factor (`alpha_cached`) and recomputes it only when `Tf`/`Ts` change or
+> a measured adaptive `dt` differs from the cached interval (dirty-flag
+> precomputation) — the per-sample hot loop is a single multiply-add with
+> bit-identical results to evaluating $\alpha$ on every sample.
+
 ### Rust Usage:
 ```rust
 use barefoc_core::common::lowpass_filter::LowPassFilter;
