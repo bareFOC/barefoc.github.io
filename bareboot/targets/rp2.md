@@ -65,15 +65,19 @@ flowchart TD
 
 ## 2. `COMMIT_STATE_XIP` (`0x1000_7000`) & Torn-Update Protection
 
-The commit record lives in the last 4 KiB sector of BareBoot's 32 KiB slot (`COMMIT_STATE_XIP = 0x1000_7000`), outside the application slot so a failed or interrupted transfer cannot corrupt commit metadata.
+Both RP targets run the unified `BootPlatform` + `BootRunner` core (`bareboot-core`): QSPI flash is exposed as two `FlashRegion`s (app slot + this commit sector) over one `embassy_rp::Flash`, USB CDC goes through the generic `UsbCdcTransport` over a synchronous embassy-usb bridge, and safe pins are applied via `PinDriver` at platform init. Measured images (code-only verified, no hardware in that change): RP2350 21,792 B and RP2040 25,680 B (UART Multibus variant 18,480 B) inside the 28 KiB code slot.
 
-- **Uncached Read**: On hardware, `commit_state::read()` reads 16 bytes through the `XIP_NOCACHE` alias (`0x1400_0000 + 0x7000`) to bypass XIP cache lines.
-- **16-Byte Record Format** (one flash page write):
+The commit journal lives in the last 4 KiB sector of BareBoot's 32 KiB slot (`COMMIT_STATE_XIP = 0x1000_7000`), outside the application slot so a failed or interrupted transfer cannot corrupt commit metadata. It uses the **core monotonic journal** format (`bareboot-core::commit`), authoritative across all targets:
+
+- **16-Byte Records** appended slot-by-slot (no erase per update; sector erased on rollover):
   - Word 0: `MAGIC` (`0x4242_5354`, `"BBST"`)
-  - Word 1: `state` (`STATE_VALID = 1`, `STATE_UPDATE_IN_PROGRESS = 2`)
-  - Word 2: `!state` (bitwise complement)
-  - Word 3: `!MAGIC` (`MAGIC ^ 0xFFFF_FFFF`)
-- **Conservative Recovery**: Any mismatch in magic, complement, or state (including erased `0xFF` flash or a torn write) decodes to `CommitState::Invalid`, keeping the device in bootloader recovery mode.
+  - Word 1: `state` (`STATE_VALID = 0x4242_0002`, `STATE_UPDATE_IN_PROGRESS = 0x4242_0001`)
+  - Word 2: `app_len` (exact programmed length)
+  - Word 3: `app_crc32` (IEEE 802.3 CRC32 of the app image)
+- **Uncached Read**: flash reads go through the `XIP_NOCACHE` alias (`0x1300_0000` RP2040 / `0x1400_0000` RP2350) to bypass stale cache lines after programming.
+- **Conservative Recovery**: any unrecognized state (including erased `0xFF` flash or a torn write) decodes as invalid, keeping the device in bootloader recovery mode.
+
+> **Migration note**: the former RP-local `commit_state` codec (state words 1/2 + complement words) was removed. Records written by the old bootloader decode as invalid under the core journal, so an existing app lands in recovery (never boots torn) and needs **one reflash** through the new bootloader.
 
 ---
 
@@ -87,18 +91,19 @@ Both `rp2350-usb` and `rp2040-usb` use an SRAM-top cookie mailbox derived dynami
   - `rp2350-usb`: `RAM_BASE = 0x2000_0000`, `RAM_END = 0x2008_2000` (520 KiB SRAM; bootloader `memory.x` reserves 16 KiB starting at `0x2000_0000`)
 - **Mailbox Alignment**: `mailbox_from_initial_sp()` validates that the initial SP lies within `[RAM_BASE, RAM_END)` and is 8-byte aligned (`(initial_sp & 7) == 0`).
 
-### Boot Decision (`should_enter_recovery`)
+### Boot Decision (`BootRunner`)
 
-On reset, BareBoot enters recovery mode if **any** of the following hold:
-1. `cookie_present(cookie)` is true (`cookie == 0x5984_E3FA_6CA1_589B`).
-2. `!valid_app_vector(sp, pc)`: Application SP must be within `[RAM_BASE, RAM_END]`, and reset PC must have the Thumb bit set (`pc & 1 == 1`) within `[0x1000_8000, 0x1020_8000)`.
-3. `!commit.is_valid()`: `COMMIT_STATE_XIP` at `0x1000_7000` is not `CommitState::Valid`.
+The boot decision is made by the shared `bareboot_core::BootRunner` state machine (the helpers above remain host-tested layout/decision utilities):
+
+1. **Cookie request**: the derived mailbox is exposed as `legacy_cookie_addr()`; `REQUEST_BOOTLOADER` there parks the target in recovery indefinitely.
+2. **Integrity gate**: the app boots only if the core journal's latest record is `Valid` **and** the app vector validates under `CortexMArch` (SP within physical RAM, Thumb reset PC inside the slot).
+3. **Boot window (5 s)**: with a valid app and no cookie, the runner listens for 5 s (host activity ends the window early) and then jumps; without a valid committed app it stays in recovery listening. Note the behavior change vs the former RP loop: a valid app now waits out the window like every other BareBoot target instead of jumping instantly with no USB init.
 
 ---
 
 ## 4. RP2040 `BOOT2` Stage-2 Note
 
-Unlike RP2350, the RP2040 bootrom requires a 256-byte `BOOT2` XIP stage-2 image at `0x1000_0000 .. 0x1000_00FF` to configure QSPI flash before executing from XIP. In `rp2040-usb/memory.x`, `BOOT2` occupies the first `0x100` bytes and BareBoot's vector table and code (`FLASH`) begin at `0x1000_0100` (`LENGTH = 28K - 0x100`), keeping `COMMIT_STATE_XIP` aligned at `0x1000_7000` and `APP_BASE` at `0x1000_8000` across both chips.
+Unlike RP2350, the RP2040 bootrom requires a 256-byte `BOOT2` XIP stage-2 image at `0x1000_0000 .. 0x1000_00FF` to configure QSPI flash before executing from XIP. embassy-rp emits the boot2 blob into a `.boot2` section; `rp2040-usb/memory.x` places it explicitly (`KEEP(*(.boot2)) > BOOT2`, asserted to be exactly 256 bytes at flash origin — cortex-m-rt's `link.x` otherwise orphans it mid-image). BareBoot's vector table and code (`FLASH`) begin at `0x1000_0100` (`LENGTH = 28K - 0x100`), keeping `COMMIT_STATE_XIP` aligned at `0x1000_7000` and `APP_BASE` at `0x1000_8000` across both chips.
 
 ---
 
