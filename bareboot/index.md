@@ -134,3 +134,6 @@ flowchart TD
 6. <i class="fa fa-wrench bfoc-ico-blue" aria-hidden="true"></i> [**Tools & Utilities**](/bareboot/tools/):
    - [**GUI Workbench & Flasher**](/bareboot/tools/tui/): Cross-platform graphical workbench, `bareboot-engine` headless pipeline, makeflash orchestration, and integration into `bareConfig`.
    - [**Host Flashtool Reference**](/bareboot/tools/flashtool/): Command-line flashing guide with `bareboot-cli` and `multidrop_flashtool.py`.
+
+7. <i class="fa fa-info-circle bfoc-ico-amber" aria-hidden="true"></i> [**About Project**](/bareboot/about/):
+   Project origin (Katapult heritage), architecture components, the documented Katapult wire-compatibility surface, and BareBoot extensions.
