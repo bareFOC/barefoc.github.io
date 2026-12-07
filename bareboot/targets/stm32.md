@@ -25,8 +25,6 @@ The **STM32H503KBU6** is an ARM Cortex-M33 microcontroller running up to 250 MHz
 |---|---|---|---|---|---|
 | **STM32H5** (H503KB in-tree) | 64 KiB – 1 MiB | 32–320 KiB | `0x08000000` (16 KiB) | `0x08006000` | In-tree target (`stm32h503-i3c`, H503KB hardware-verified); other densities via cfg resize |
 | STM32G431 | 128 KiB | 32 KiB | — | — | BareFOC HAL/app supported (`stm32g431cb`); BareBoot target pending (partition TBD) |
-| STM32F103 | 64–128 KiB | 20 KiB | `0x08000000` (4–8 KiB) | `0x08002000` | Roadmap — no in-tree target |
-| STM32G0B1 | 128–512 KiB | 144 KiB | `0x08000000` (8 KiB) | `0x08002000` | Roadmap — no in-tree target |
 
 Layout derivation is size-parameterized: changing `flash_size` /
 `reserve_size` in `bareboot.cfg` (both required, sector multiples)

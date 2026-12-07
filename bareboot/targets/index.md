@@ -12,7 +12,7 @@ description: "Hardware targets by vendor: memory layout partitions, vector offse
 
 BareBoot provides optimized, hardware-specific bootloader builds tailored to specific silicon architectures and embedded bus controllers. The table below lists every supported MCU family and its transport availability; follow the family link for the vendor guide (memory map, pinmux, and flashing details).
 
-Legend: `✓` verified on hardware, `~` supported / in progress, `—` pending, `—` not available for this family. Mirrors the support matrix in `bareBoot/README.md`.
+Legend: `✅` verified on hardware, `~` supported / in progress, `—` pending, `—` not available for this family. Mirrors the support matrix in `bareBoot/README.md`.
 
 ---
 
@@ -22,45 +22,45 @@ Legend: `✓` verified on hardware, `~` supported / in progress, `—` pending, 
 
 | MCU family | USB | UART | I2C | I3C | CAN |
 |---|---:|---:|---:|---:|---:|
-| STM32F0 | ~ | ~ | ~ | — | — |
-| STM32F1 | ~ | ✓ | ~ | — | ~ |
-| STM32F2 | ~ | ~ | ~ | — | ~ |
-| STM32F4 | ~ | ~ | ~ | — | ~ |
-| STM32F7 | ~ | ~ | ~ | — | ~ |
-| STM32G0 | — | ~ | ~ | ~ | ~ |
-| STM32G431 | ~ | ~ | ~ | — | ~ |
-| [**STM32H5**](/bareboot/targets/stm32/) | ~ | ✓ | ✓ | ~ | ~ |
-| STM32H7 | ~ | ~ | ~ | ~ | ~ |
-| STM32L4/L5 | ~ | ~ | ~ | — | ~ |
-| STM32U5 | ~ | ~ | ~ | ~ | ~ |
+| STM32F0 | 🔶 | 🔶 | 🔶 | ❌ | ❌ |
+| STM32F1 | 🔶 | ✅ | 🔶 | ❌ | 🔶 |
+| STM32F2 | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| STM32F4 | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| STM32F7 | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| STM32G0 | ❌ | 🔶 | 🔶 | 🔶 | 🔶 |
+| STM32G431 | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| [**STM32H5**](/bareboot/targets/stm32/) | 🔶 | ✅ | ✅ | 🔶 | 🔶 |
+| STM32H7 | 🔶 | 🔶 | 🔶 | 🔶 | 🔶 |
+| STM32L4/L5 | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| STM32U5 | 🔶 | 🔶 | 🔶 | 🔶 | 🔶 |
 
 ### WCH (CH32 / CH57x / CH58x / CH59x / CH64x)
 
 | MCU family | USB | UART | I2C | I3C | CAN |
 |---|---:|---:|---:|---:|---:|
-| CH32F1 family | — | ~ | — | — | — |
-| CH32V00x family | — | ~ | — | — | — |
-| CH32V103 | ~ | ~ | ~ | — | ~ |
-| [**CH32V203 / CH32V205 / CH32V208**](/bareboot/targets/ch32/) | ~ | ~ | ~ | — | ~ |
-| CH32V303 / V305 / V307 | ~ | ~ | ~ | — | ~ |
-| CH32V317 | ~ | ~ | ~ | — | ~ |
-| CH32V4X7 / CH32H41X | — | ~ | ~ | — | — |
-| CH32L103 / X0 / X3 | — | ~ | — | — | — |
-| CH56x / CH57x / CH58x / CH59x | — | ~ | — | — | — |
+| CH32F1 family | ❌ | 🔶 | ❌ | ❌ | ❌ |
+| CH32V00x family | ❌ | 🔶 | ❌ | ❌ | ❌ |
+| CH32V103 | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| [**CH32V203 / CH32V205 / CH32V208**](/bareboot/targets/ch32/) | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| CH32V303 / V305 / V307 | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| CH32V317 | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| CH32V4X7 / CH32H41X | ❌ | 🔶 | 🔶 | ❌ | ❌ |
+| CH32L103 / X0 / X3 | ❌ | 🔶 | ❌ | ❌ | ❌ |
+| CH56x / CH57x / CH58x / CH59x | ❌ | 🔶 | ❌ | ❌ | ❌ |
 
 ### Puya (PY32)
 
 | MCU family | USB | UART | I2C | I3C | CAN |
 |---|---:|---:|---:|---:|---:|
-| PY32F0xx (PY32F002A / F003 / F030) | — | ~ | ~ | — | — |
-| [**PY32F072**](/bareboot/targets/py32/) | ~ | ~ | ~ | — | ~ |
+| PY32F0xx (PY32F002A / F003 / F030) | ❌ | 🔶 | 🔶 | ❌ | ❌ |
+| [**PY32F072**](/bareboot/targets/py32/) | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
 
 ### Raspberry Pi
 
 | MCU family | USB | UART | I2C | I3C | CAN |
 |---|---:|---:|---:|---:|---:|
-| [**RP2040**](/bareboot/targets/rp2/) | ~ | ~ | ~ | — | ~ |
-| [**RP2350**](/bareboot/targets/rp2/) | ✓ | ~ | ~ | — | — |
+| [**RP2040**](/bareboot/targets/rp2/) | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
+| [**RP2350**](/bareboot/targets/rp2/) | ✅ | 🔶 | 🔶 | ❌ | ❌ |
 
 ---
 
