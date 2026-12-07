@@ -8,9 +8,33 @@ permalink: /bareboot/targets/stm32/
 description: "BareBoot target guide for STM32H503: memory layout, sectors, I2C/I3C pinouts, and RAM mailboxes"
 ---
 
-# STM32H503
+# STM32
+
+This page covers the STM32H5 family. The in-tree target is the
+STM32H503KB (128 KiB flash / 32 KiB SRAM); the partition map below is
+derived from `bareboot.cfg [memory]` by the `bareboot-partition` crate,
+so other densities differ only in cfg values.
 
 The **STM32H503KBU6** is an ARM Cortex-M33 microcontroller running up to 250 MHz, featuring 128 KB embedded dual-bank flash, 32 KB SRAM, and hardware support for MIPI I3C, high-speed I2C, and USB. It serves as a primary microcontroller target for real-time motor control and multi-drop actuator nodes in the BareFOC ecosystem.
+
+---
+
+## Supported MCUs
+
+| MCU | Flash | SRAM | Bootloader slot | Application base | Status |
+|---|---|---|---|---|---|
+| **STM32H503KB** | 128 KiB | 32 KiB | `0x08000000` (16 KiB) | `0x08006000` | In-tree target (`stm32h503-i3c`), hardware-verified |
+| STM32H503CB | 64 KiB | 32 KiB | `0x08000000` (16 KiB) | `0x08006000` | Cfg resize (`flash_size=65536`); untested |
+| STM32H523 / STM32H533 | 128 KiB – 1 MiB | 128–320 KiB | `0x08000000` (16 KiB) | `0x08006000` | Cfg resize (peripheral bases are H5-family); untested |
+| STM32F103 | 64–128 KiB | 20 KiB | `0x08000000` (4–8 KiB) | `0x08002000` | Roadmap — no in-tree target |
+| STM32G0B1 | 128–512 KiB | 144 KiB | `0x08000000` (8 KiB) | `0x08002000` | Roadmap — no in-tree target |
+
+Layout derivation is size-parameterized: changing `flash_size` /
+`reserve_size` in `bareboot.cfg` (both required, sector multiples)
+moves only `APP_END`; bootloader, commit, and app bases stay fixed.
+Peripheral pin/AF tables in the target `build.rs` are STM32H5-family
+addresses — verify pinmux against the candidate part's datasheet
+before relying on an untested variant.
 
 ---
 

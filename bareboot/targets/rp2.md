@@ -14,6 +14,23 @@ The **RP2350** (`rp2350-usb`, dual ARM Cortex-M33, 520 KiB SRAM) and **RP2040** 
 
 ---
 
+## Supported MCUs
+
+| MCU | SRAM (physical) | Bootloader | Application base | Status |
+|---|---|---|---|---|
+| **RP2350A** | 520 KiB | `0x10000000` (28 KiB + 4 KiB commit at `0x10007000`) | `0x10008000` | In-tree target (`rp2350-usb`, embassy-rp `rp235xa`) |
+| RP2350B | 520 KiB | `0x10000000` (28 KiB + 4 KiB commit) | `0x10008000` | Same die/memory map; needs `rp235xb` feature + pinmux check — untested |
+| **RP2040** | 264 KiB | `0x10000000` (BOOT2 256 B + 28 KiB + 4 KiB commit) | `0x10008000` | In-tree target (`rp2040-usb`, embassy-rp `rp2040`) |
+
+The application slot is capped at `0x10140000` (1.25 MiB) on both chips
+regardless of attached XIP flash size; on RP2350 the 1 MiB above the cap
+is the reserved `SYSTEM_FS` area the bootloader never touches. Linker
+`RAM` regions size the *bootloader image only* — app stack validation
+and top-of-RAM mailbox placement always derive from physical RAM end
+(`0x20042000` RP2040, `0x20082000` RP2350).
+
+---
+
 ## 1. Unified 32 KiB Bootloader & XIP Flash Layout
 
 Both `rp2350-usb` and `rp2040-usb` reserve the first 32 KiB of external QSPI/XIP flash (`0x1000_0000 .. 0x1000_8000`) for BareBoot and its commit-state sector, placing the single application slot at `0x1000_8000`:
