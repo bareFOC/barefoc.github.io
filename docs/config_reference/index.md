@@ -141,9 +141,9 @@ In native I2C mode `address` is a real static target address held in the `BBADDR
 ## Compile-Time BSP Codegen (`bareFOC/build.rs`)
 
 `bareFOC/build.rs` reads `BAREFOC_BOARD` (defaulting to `examples/microspora/barefoc.cfg`) via `bare_bsp::parse_barefoc_cfg()` and generates:
-1. **`$OUT_DIR/memory.x`**: Linker script derived from `[board]` + `[memory]`.
-2. **`$OUT_DIR/bsp_generated.rs`**: Typed `embassy_bsp` bindings, dynamic `CommIrqs` interrupt bindings for the resolved communication peripheral, `INITIAL_PINS`, `INITIAL_PIN_METAS`, `create_default_control_table()` (backed by `barefoc-registers`), and kinematics constants derived from the named `[kinematics <name>]` blocks (`KINEMATICS_JOINT_COUNT`, `KINEMATICS_COUPLING_MASK`, `KINEMATICS_SENSOR_MAP`, and per-joint `KINEMATICS_JOINTS`).
-3. **Capability `--cfg` Flags**: `mcu_*`, `has_bootloader`, `bus_*`, `drv_*`, and `sensor_*`.
+1. **`$OUT_DIR/memory.x`**: Linker script derived from `[board]` + `[memory]`. The layout follows the universal BareBoot partition contract (`bootloader | commit journal | application | NVM reserve`, guard at `RAM_END-48`, mailbox at `RAM_END-32`); `bare-bsp` validates page alignment and non-overlap of all regions at parse time, and the same derivation is cross-checked against `bareboot-partition` by host tests (STM32H503 golden: app at `0x0800_6000`, 90,112 B).
+2. **`$OUT_DIR/bsp_generated.rs`**: Partition constants (`BOOTLOADER_ORIGIN`/`BOOTLOADER_SIZE`, `COMMIT_ORIGIN`/`COMMIT_LENGTH`, `APP_ORIGIN`/`APP_LENGTH`, `NVM_ORIGIN`/`NVM_LENGTH`, `GUARD_ADDR`, `MAILBOX_ADDR`, `RAM_END`, `FLASH_PAGE_SIZE`), typed `embassy_bsp` bindings, dynamic `CommIrqs` interrupt bindings for the resolved communication peripheral, `INITIAL_PINS`, `INITIAL_PIN_METAS`, `create_default_control_table()` (backed by `barefoc-registers`), and kinematics constants derived from the named `[kinematics <name>]` blocks (`KINEMATICS_JOINT_COUNT`, `KINEMATICS_COUPLING_MASK`, `KINEMATICS_SENSOR_MAP`, and per-joint `KINEMATICS_JOINTS`).
+3. **Capability `--cfg` Flags**: `mcu_*`, `has_bootloader`, `bus_*`, `drv_*`, `sensor_*`, and `comm_rtt` (emitted only when a `[communication ...]` port declares `protocol: rtt` or the `rtt` cargo feature is enabled; without it, RTT initialization and logging compile out — see [RTT](/communication/rtt/)).
 
 ---
 

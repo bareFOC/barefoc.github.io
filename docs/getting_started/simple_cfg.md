@@ -65,6 +65,24 @@ See the [Config Reference](/config_reference/) for every section and Klipper pin
 
 ---
 
+## 1b. Memory Layout: One Derivation for Bootloader and Application
+
+`bare-bsp` derives the complete flash/RAM layout from `board.mcu` (built-in per-MCU default table: flash/RAM origins and sizes, erase page size, bootloader slot, NVM reserve) with `[memory]` overrides on top, and validates it at parse time: bootloader, application, and NVM regions must be page-aligned, strictly non-overlapping, and contained in flash.
+
+The derivation follows the universal BareBoot partition contract shared with the bootloader (single source of truth: the `bareboot-partition` crate on the bootloader side, mirrored by `bare-bsp` on the application side and cross-checked by host tests):
+
+```text
+Flash:  [ bootloader ][ commit journal (1 sector) ][ application ][ NVM reserve ]
+SRAM:   [ ........ application / stack ........ ][ guard 16 B ][ mailbox 32 B ]
+                                          guard = RAM_END-48, mailbox = RAM_END-32
+```
+
+For STM32H503 (128 KiB flash, 8 KiB sectors) this gives the golden layout: bootloader `0x0800_0000` (16 KiB), commit journal `0x0800_4000`, application `0x0800_6000` + 90,112 B, NVM reserve `0x0801_C000`. The same values are emitted both as `$OUT_DIR/memory.x` (linker derives `FLASH` from the application slot and reserves the top 48 B of RAM below the guard/mailbox when a bootloader is present) and as constants in `bsp_generated.rs` (`BOOTLOADER_ORIGIN`/`BOOTLOADER_SIZE`, `COMMIT_ORIGIN`/`COMMIT_LENGTH`, `APP_ORIGIN`/`APP_LENGTH`, `NVM_ORIGIN`/`NVM_LENGTH`, plus `GUARD_ADDR`/`MAILBOX_ADDR`/`RAM_END`). BareBoot targets generate their side of the layout through `bareboot-partition`; the two derivations are constrained to agree, so an application can never silently overlap the bootloader, the commit journal, or NVM storage.
+
+On RP2040/RP2350 the commit journal is the last sector inside the 32 KiB bootloader area instead of a separate sector after it (application at `0x1000_8000` either way).
+
+---
+
 ## 2. Build & Flash
 
 Run from `bareFOC/` with `BAREFOC_BOARD` pointing to your `.cfg` file:
@@ -78,6 +96,8 @@ BAREFOC_BOARD=examples/microspora/barefoc.cfg \
 BAREFOC_BOARD=examples/miniata/barefoc.cfg \
   cargo run --release --target thumbv8m.main-none-eabihf --features stm32h5
 ```
+
+RTT debug logging is opt-in: add a `[communication rtt_debug]` port with `protocol: rtt` to the cfg and pass `--features rtt` as well (e.g. `--features stm32h5,rtt`). Without it, runners compile RTT initialization and logging out entirely — see [RTT](/communication/rtt/).
 
 ---
 
