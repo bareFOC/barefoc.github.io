@@ -68,8 +68,19 @@ Bridges general-purpose timers (`TIM2`, `TIM3`, `TIM4`, `TIM5`) configured in SM
 
 The STM32G4 family includes specialized peripherals for motor control:
 
-### Hardware CORDIC (`Stm32G4Cordic`):
-Calculates sine, cosine, and arctangent in hardware. Offloads Clarke/Park trigonometric evaluations to execute in just 4 to 8 clock cycles.
+### Hardware CORDIC (`Stm32Cordic` / `Stm32G4Cordic`):
+Calculates sine/cosine in hardware behind the `CordicTrig` contract
+(`barefoc_core::math::cordic`), with core-side dispatch helpers
+(`park_with_cordic` / `inv_park_with_cordic`). The driver configures the
+peripheral for Q1.31 cosine with **24 iterations** (`Precision::Iters24`,
+the RM0440-recommended precision — an earlier `Iters4` configuration
+could not meet the 1e-5 accuracy contract) and falls back to software
+`sincos` on error. It is gated on the `_stm32g4` feature; the Microspora
+runner probes it once at startup. **Code-only status:** no G4 board is
+connected to the bench yet (FishyServo's STM32H503 has no CORDIC
+peripheral — the H5 line carries an FMAC instead), so on-silicon
+timing/accuracy verification is pending; see
+[Theory → Math Optimization](/theory/math_optimization/).
 
 ### Internal OPAMP Configuration (`Stm32G4OpAmp`):
 Configures the STM32G4's internal rail-to-rail operational amplifiers in Programmable Gain Amplifier (PGA) mode (up to $64\times$ gain), routing phase shunt voltages directly into internal ADC channels without external op-amp components.

@@ -41,3 +41,6 @@ The BareFOC mathematical engine is divided into four primary topics:
 
 4. [**Controllers & Filters**](/theory/control_loops/):
    Cascaded control topologies (Torque $\to$ Velocity $\to$ Angle), the `PIDController` algorithm with anti-windup clamping and derivative filtering, and the first-order `LowPassFilter`.
+
+5. [**Math Optimization & Acceleration**](/theory/math_optimization/):
+   Uniform `sincos()` dispatch for `fast-trig-lut`, the `fmodf`-free fast `normalize_angle`, STM32G4 hardware CORDIC wiring, and the optional Q15/Q16.16 fixed-point inner loop for no-FPU MCUs — with measured sizes and honestly-marked code-only items.
