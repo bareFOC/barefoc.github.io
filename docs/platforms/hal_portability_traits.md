@@ -12,7 +12,7 @@ The **HAL portability traits** are a set of hardware-agnostic `#![no_std]` inter
 
 The design follows the porting guide's *Pattern 1* (C++ virtual dispatch → Rust generics): monomorphized generics, no `dyn`, no heap allocation, no `unsafe` in the core crates. HAL implementations supply concrete peripherals; runners stay generic.
 
-> **Motivation:** the audit in `reports/hal_portability_audit.md` identified four chip-coupled subsystems (MultiBus target transports, hardware watchdog, kinematics flash storage, and bootloader bus metadata) plus two smaller ones (CSA gain control and board-level service bundling). Each is now a trait boundary.
+> **Motivation:** the audit in `reports/archives/hal_portability_audit.md` identified four chip-coupled subsystems (MultiBus target transports, hardware watchdog, kinematics flash storage, and bootloader bus metadata) plus two smaller ones (CSA gain control and board-level service bundling). Each is now a trait boundary.
 
 ---
 
@@ -389,7 +389,7 @@ sequenceDiagram
 
 - `openspec/changes/hal-portability-traits/design.md` — decisions and rationale
 - `openspec/changes/hal-portability-traits/proposal.md` — change scope and capabilities
-- `reports/hal_portability_audit.md` — the peripheral portability audit that motivated these traits
+- `reports/archives/hal_portability_audit.md` — the peripheral portability audit that motivated these traits
 
 [Bootloader](/platforms/bootloader/){: .btn .btn-docs }
 [Flash Storage](/platforms/flash_storage/){: .btn .btn-docs }
