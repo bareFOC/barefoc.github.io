@@ -335,7 +335,7 @@ verification (`0x20` + `0x21`) is deferred to a follow-up change.
 
 ## 11. App-Side Helper Crate (`bareboot-helper`)
 
-See the dedicated [App Helper](/bareboot/helper/) page for the full facade API, trigger table, entry policies, and integration checklist.
+See the dedicated [Integration](/bareboot/integration/) page for the full facade API, trigger table, entry policies, and integration checklist.
 
 Applications don't hand-roll the entry sequence. The `bareboot-helper`
 crate (standalone repo at `bareboot-helper/`, depended on via a path/git

@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Tools"
-nav_order: 5
+nav_order: 7
 parent: "BareBoot"
 has_children: true
 permalink: /bareboot/tools/

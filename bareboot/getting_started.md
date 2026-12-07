@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Getting Started"
-nav_order: 1
+nav_order: 2
 parent: "BareBoot"
 has_children: true
 permalink: /bareboot/getting_started/

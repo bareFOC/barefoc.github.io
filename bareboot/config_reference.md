@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Config Reference"
-nav_order: 1
+nav_order: 6
 parent: "Getting Started"
 grand_parent: "BareBoot"
 permalink: /bareboot/config_reference/

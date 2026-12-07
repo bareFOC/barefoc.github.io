@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "Protocols"
-nav_order: 3
+nav_order: 4
 parent: "BareBoot"
 has_children: true
 permalink: /bareboot/protocols/
@@ -16,6 +16,7 @@ BareBoot implements a lean, packet-oriented command protocol derived from Katapu
 [I3C](/bareboot/protocols/i3c/){: .btn .btn-docs }
 [UART](/bareboot/protocols/uart/){: .btn .btn-docs }
 [USB](/bareboot/protocols/usb/){: .btn .btn-docs }
+[CAN](/bareboot/protocols/can/){: .btn .btn-docs }
 
 ---
 
@@ -72,3 +73,5 @@ sequenceDiagram
    In-band magic tokens, framed serial break commands, and streaming flash transfers over RS-485 / TTL.
 4. <i class="fa fa-usb bfoc-ico-purple" aria-hidden="true"></i> [**USB CDC & DFU Touch**](/bareboot/protocols/usb/):
    Standard 1200-baud touch reset, USB DFU Detach requests, and vendor control endpoint transfers.
+5. <i class="fa fa-car bfoc-ico-cyan" aria-hidden="true"></i> [**CAN / CAN-FD**](/bareboot/protocols/can/):
+   Admin reboot frame (`0x3F0` + UUID), UUID node addressing, and identical Katapult framing over classic CAN and CAN FD.
