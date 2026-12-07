@@ -358,3 +358,37 @@ same validate→commit transaction for library users and tests; a rejected
 candidate leaves the target table byte-identical. This is distinct from
 `SaveConfigCommand` (`0x123`): apply commits to the live table,
 save persists the EEPROM area to Flash.
+
+Validation also covers the per-joint outer-controller registers below:
+unknown `OuterController{i}Mode` bytes reject as
+`InvalidOuterControllerMode`, and ADRC-selected joints whose
+$\omega_c/\omega_o/b_0$/limit fall outside the finite-positive envelope
+($\omega_c \le 1000$, $\omega_o \le 2000$, $b_0 \le 10^6$, limit $\ge 0$)
+reject as `InvalidAdrcParams` — generation unchanged in both cases.
+
+## 6. Per-Joint Outer Controller & ADRC Registers (Extended Space)
+
+The 512-byte table has no contiguous free span for per-joint ADRC tuning
+(the motor bank is fully packed), so these registers live in the extended
+MultiBus space beyond the table, immediately after
+`Driver{i}HalfBridgeCount` (`0x260..0x263`) — no existing register is
+renumbered. `ControlTable` mirrors them in dedicated per-joint fields
+(like the driver capability masks), so transactional apply carries them;
+persistence across reboot is via the runtime INI profile
+(`[kinematics jN] outer_controller: pid|adrc`, `adrc_omega_c`,
+`adrc_omega_o`, `adrc_b0`, `adrc_limit`), re-applied by bareConfig.
+
+| Address | Name | Type | Access | Description |
+|:---:|---|---|---|---|
+| `0x264..0x267` | `OuterController{i}Mode` | u8 x4 | RW | Per-joint outer loop selector: `0`=PID (default), `1`=ADRC |
+| `0x268 + 16i` | `AdrcOmegaC{i}` | f32 | RW | ADRC controller bandwidth $\omega_c$ (rad/s), joint `i` |
+| `0x26C + 16i` | `AdrcOmegaO{i}` | f32 | RW | ADRC observer bandwidth $\omega_o$ (rad/s), joint `i` |
+| `0x270 + 16i` | `AdrcB0{i}` | f32 | RW | ADRC nominal control gain $b_0$, joint `i` |
+| `0x274 + 16i` | `AdrcLimit{i}` | f32 | RW | ADRC symmetric output limit (0 = unlimited), joint `i` |
+
+Joint `i` ranges over `0..3`; the block ends at `0x2A8`
+(`CONTROL_TABLE_EXTENDED_SIZE`). Factory defaults select PID on every
+joint with the conservative ADRC staging $\omega_c=15$, $\omega_o=60$,
+$b_0=1$, limit $=50$ already in place, so selecting ADRC is a single
+mode-byte write. See [Active Disturbance Rejection Control](/theory/adrc/)
+for the control law and tuning guards.

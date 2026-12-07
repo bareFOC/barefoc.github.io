@@ -130,6 +130,45 @@ loop {
 }
 ```
 
+### Outer Controller Selection (PID / ADRC)
+
+Each joint's outer loop is selected independently: `OuterController::Pid`
+(the default, behavior-identical to the classic firmware) or
+`OuterController::Adrc` (2nd-order linear ADRC with a 3-state Extended
+State Observer — see [Active Disturbance Rejection Control](/theory/adrc/)).
+
+**Rust (`barefoc-core`):**
+
+```rust,no_run
+use barefoc_core::kinematics::{Actuator1DOF, OuterController};
+
+// Actuator1DOF: configure then select (selecting resets the ESO to meas).
+joint.configure_adrc(8.0, 80.0, 10.0, 30.0); // ωc, ωo, b0, limit
+joint.set_outer_controller(OuterController::Adrc, theta_meas);
+
+// Actuator2DOF: per-axis selection, α shown (axis 1 = β).
+wrist.configure_adrc_axis(0, 8.0, 80.0, 10.0, 30.0);
+wrist.set_outer_controller_axis(0, OuterController::Adrc, [alpha_meas, beta_meas]);
+```
+
+**Runtime profile (`{board_name}-{profile_name}.cfg`):**
+
+```ini
+[kinematics j0]
+outer_controller: adrc
+adrc_omega_c: 8.0
+adrc_omega_o: 80.0
+adrc_b0: 10.0
+adrc_limit: 30.0
+```
+
+The same selection and tuning are exposed as control-table registers
+(`OuterController{i}Mode` at `0x264..`, `AdrcOmegaC/OmegaO/B0/Limit{i}`
+— see the [memory map](/communication/control_table/memory_map/)) and in
+bareConfig's Loop Tuning workspace. The [`ActuatorAssembly`](/kinematics/)
+supervisor used by the unified runners applies the same per-joint
+selection when it hydrates joint state from the kinematics configuration.
+
 ### Analytical Linkage Joint (4-Bar & Eccentric Cam)
 
 Use `Actuator1DOF` with [`FourBarLinkage` or `EccentricCam`](/kinematics/transmissions/linkages/) when driving closed-form non-linear linkages; `Actuator1DOF` queries `linkage.jacobian_1d(motor_angle)` each outer tick to schedule loop gain dynamically.
