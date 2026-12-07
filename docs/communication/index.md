@@ -52,6 +52,7 @@ flowchart TD
 | **SEGGER RTT** | `barefoc-rtt` | SWD / JTAG debug probe | Ring-buffer memory bridge | Near zero (< 1 µs) | Real-time debugging without consuming UART pins |
 | **Copper Bridge** | `cu-barefoc` | Serial / I2C / CAN-FD frames | Fixed-capacity reflectable joint messages | One sync frame per cycle | Copper task graphs controlling BareFOC actuator networks |
 | **Bus Passthrough** | `barefoc-passthrough` | USB CDC / USART CDC | Versioned 10-byte header + CRC-16 | 10 bytes + CRC | Reaching actuator buses through an FC's existing PC link |
+| **UART Multibus** | `bareboot-framing` / `bareboot-client` | Split two-wire UART (DOWN/UP) | Addressed envelope (≤512 B) + RDM-style discovery | 8 bytes + CRC | Multi-node servo segments: discovery, addressing, per-node flashing |
 
 1. [**Commander Protocol**](/communication/commander/):
    The ASCII command-line parser implementing the SimpleFOC `commands.h` grammar and Dynamixel-grade smart servo commands.
@@ -74,15 +75,18 @@ flowchart TD
 7. [**Bus Passthrough**](/communication/bus_passthrough/):
    Safety-gated transport-to-transport bridge that lets the standard master SDK reach downstream I2C/UART nodes through the flight controller's USB or USART link.
 
+8. [**UART Multibus Transport**](/communication/uart_multibus/):
+   Addressed envelope protocol over a split two-wire UART for multi-drop segments — binary-tree discovery, guarded dual-mode (raw/envelope) reception, and tiered baud with revert watchdog.
+
 ---
 
 ## Configuring Host & Peripheral Buses in `barefoc.cfg`
 
 Declare `[communication <name>]` sections for host links and internal sensor/driver buses. `<name>` is a free-form, semantic identifier (for example `host_bus`, `sensor_bus`, `enc_bus`, `debug_uart`); **nothing is inferred from the section name**, and peripheral-named headers such as `[communication uart1]`, `[communication i2c1]`, `[communication i3c2]`, `[communication fdcan1]`, or `[communication spi1]` are not special-cased.
 
-**`protocol` is mandatory** on every `[communication <name>]` block: `i2c` | `i3c` | `uart` | `spi` | `can` | `fdcan` | `usb` | `rtt`. A missing `protocol` is a validation error; `protocol` is never inferred from `<name>`. `bitrate` is required for async `uart`, `can`, and `fdcan`. `role` is `target` (default), `master`, or `both`. `[sensor <name>]` `bus:` and `[motor_driver]` references resolve against the user-defined `<name>` key (or a real hardware peripheral); `bus` is strictly validated.
+**`protocol` is mandatory** on every `[communication <name>]` block: `i2c` | `i3c` | `uart` | `uart-multibus` | `spi` | `can` | `fdcan` | `usb` | `rtt`. A missing `protocol` is a validation error; `protocol` is never inferred from `<name>`. `bitrate` is required for async `uart`, `uart-multibus`, `can`, and `fdcan` (`uart-multibus` additionally requires explicit `down_pin` + `up_pin`). `role` is `target` (default), `master`, or `both`. `[sensor <name>]` `bus:` and `[motor_driver]` references resolve against the user-defined `<name>` key (or a real hardware peripheral); `bus` is strictly validated.
 
-The hardware peripheral instance is **resolved automatically** from `(board.mcu, protocol, pins)` by a pin-AF set-intersection solver (`peripheral` need not be written). `i2c`/`i3c` use `scl_pin`+`sda_pin`; `uart` uses `tx_pin`+`rx_pin`; `spi` uses `sck_pin`+`miso_pin`+`mosi_pin`; `can`/`fdcan` use `tx_pin`+`rx_pin`. Optional `peripheral: <INST>` overrides when pins are multiplexed or ambiguous. Unknown pins (no match) and ambiguous pins (>1 candidate) are validation errors directing you to set `peripheral:`. See [Config Reference](/config_reference/#communication-buses-communication-name).
+The hardware peripheral instance is **resolved automatically** from `(board.mcu, protocol, pins)` by a pin-AF set-intersection solver (`peripheral` need not be written). `i2c`/`i3c` use `scl_pin`+`sda_pin`; `uart` uses `tx_pin`+`rx_pin`; `uart-multibus` uses `down_pin`+`up_pin` (resolved through the USART rows); `spi` uses `sck_pin`+`miso_pin`+`mosi_pin`; `can`/`fdcan` use `tx_pin`+`rx_pin`. Optional `peripheral: <INST>` overrides when pins are multiplexed or ambiguous. Unknown pins (no match) and ambiguous pins (>1 candidate) are validation errors directing you to set `peripheral:`. See [Config Reference](/config_reference/#communication-buses-communication-name).
 
 Marking `bootloader: true` designates the port for BareBoot hand-off and auto-infers `[bootloader] enabled = true`. `bare-bsp` emits `CommIrqs` interrupt bindings **dynamically** for whichever peripheral resolves (e.g. `I2C2`, `I3C2`, `USART2`, `FDCAN1`), not a hardcoded `FDCAN1`/`I2C1`/`USART1` list.
 

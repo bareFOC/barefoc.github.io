@@ -45,3 +45,14 @@ type: generic_3pwm
 pwm_pin: GP2, GP4, GP6
 en_pin: GP8
 ```
+
+---
+
+## UART Multibus pin notes (RP2040)
+
+The `--features uart-multibus` BareBoot profile assigns GP1 = DOWN
+(UART0 RX) and GP0 = UP (UART0 TX). The PL011 has no open-drain mux, so
+discovery open-drain uses `PADS_BANK0` GPIO0.OD and idle disconnects GP0
+via funcsel SIO. See
+[UART Multibus Transport](/communication/uart_multibus/#uart-multibus-pin-notes-rp2040).
+(The RP2350 bootloader port is pending.)

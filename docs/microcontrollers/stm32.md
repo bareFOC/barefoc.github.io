@@ -112,3 +112,17 @@ type: generic_3pwm
 pwm_pin: PB5, PA9, PA8
 en_pin: PB1, PB0, PA7
 ```
+
+---
+
+## UART Multibus pin notes (STM32H503)
+
+The `uart-multibus` BareBoot profile (`bareboot-uart-multibus.cfg`) assigns
+DOWN to the USART RX pin and UP to the USART TX pin (example: PB7 = DOWN,
+PB6 = UP, AF7). UP is GPIO-switched between floating input (pull-up off),
+open-drain AF, and push-pull AF at medium slew; TC is polled before
+tri-stating. `CR2.SWAP` is never set — cfg `down_pin`/`up_pin` name the
+physical pins. See [UART Multibus Transport](/communication/uart_multibus/#uart-multibus-pin-notes-stm32h503)
+for the support matrix and protocol details. The app-side
+`Stm32UartMultibusTarget` is feature-selected and never co-linked with the
+I2C target on STM32H503 while the app slot is full.
