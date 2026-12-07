@@ -7,6 +7,6 @@ permalink: /bareboot/targets/stm32h5/
 
 # STM32 targets (moved)
 
-This page has moved to [STM32 targets](/bareboot/targets/stm32/).
+This page has moved to [STM32H503](/bareboot/targets/stm32/stm32h503/).
 
-<meta http-equiv="refresh" content="0; url=/bareboot/targets/stm32/">
+<meta http-equiv="refresh" content="0; url=/bareboot/targets/stm32/stm32h503/">
