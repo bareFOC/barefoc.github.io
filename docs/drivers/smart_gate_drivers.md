@@ -107,3 +107,60 @@ let mut drv = DRV8311::new(spi_device, nsleep_pin, SpiMode::Mode24Bit);
 drv.wake();
 drv.clear_faults();
 ```
+
+---
+
+## 3. Hardware-Only Driver Presets (Data-Driven)
+
+Hardware-variant gate drivers have no SPI register file, so they are not
+separate Rust driver structs. In `barefoc.cfg` they are named as
+**data-driven presets** in `bare-bsp`
+(`bare_bsp::driver_presets::DRIVER_PRESETS`); all of them compile to one
+shared firmware stage — the generic half-bridge stage
+(`barefoc_core::drivers::half_bridge::HalfBridgeStage`) — differing only in
+preset metadata (`half_bridge_count`, `capable_motor_mask`,
+`runtime_configurable`, `pwm_mode`, voltage/current ceilings,
+`wake_delay_ms`, `has_per_phase_shunts`). Register-configurable SPI chips
+(`drv8311s`, `drv8316c`) keep the dedicated `drv83xx-rs` driver above.
+
+| Preset (`type:`) | Firmware impl | Half-bridges | Capable motors | Runtime-configurable |
+| :--- | :--- | :---: | :--- | :---: |
+| `drv8311h`, `drv8316h` | Generic half-bridge stage | 3 | BLDC \| DC | yes |
+| `drv8411a` | Generic half-bridge stage | 4 | DC \| Stepper \| BLDC | yes |
+| `generic_3pwm`, `generic_6pwm` | Generic half-bridge stage | 3 | BLDC \| DC | yes |
+| `generic_hbridge` | Generic half-bridge stage | 2 | DC | no (locked) |
+| `drv8311s`, `drv8316c` (SPI) | `drv83xx-rs` | 3 | BLDC \| DC | yes |
+| `tmc2209`, `drv8825` (STEP/DIR) | Step/Dir driver | 0 (indexed) | Stepper | no (locked) |
+
+Adding a new hardware-only driver is a one-row preset entry in `bare-bsp` —
+zero new Rust driver code. Codegen emits the preset metadata into
+`DriverSlotMeta`, and firmware seeds it into the control table
+(`Driver{i}CapableMotorMask`, `Driver{i}HalfBridgeCount`, and the default
+`Motor{i}Type`).
+
+### Runtime motor-type selection
+
+The active topology per slot is the runtime `Motor{i}Type` register
+(`0=None, 1=BLDC, 2=DC, 3=Stepper`; bytes at `0x12E/0x12F/0x1D5/0x1D6`), not
+a compile-time runner choice. Unified modulation over the half-bridge stage:
+
+- **BLDC** (3 HBs): centred sine modulation from DQ voltage via inverse-Park.
+- **DC** (2 HBs): centre-aligned complementary H-bridge `0.5 ± u/2`; a third
+  half-bridge on a 3-HB stage is placed in Hi-Z.
+- **Stepper** (4 HBs): two complementary H-bridges `0.5 ± u_a/2`, `0.5 ± u_b/2`.
+
+Transactional config apply (`CMD_APPLY_CONFIG`) rejects candidates that
+violate a driver's lock (`MOTOR_MASK_LOCKED_BIT`), its
+`capable_motor_mask`, a per-slot half-bridge claim, or the total
+half-bridge budget — generation unchanged, committed type untouched. For
+example, `Motor0Type = Bldc` on a `tmc2209` board is rejected, while
+`Motor0Type = Dc` on a `drv8311h` board switches the 3-HB stage to a
+centre-aligned H-bridge. Because the `drv8411a` has no per-phase shunts
+(IPROPI total-current mirror only), BLDC on it is labelled
+*"BLDC (Voltage / Total-Current Mode)"*.
+
+Runtime profiles persist the selection per slot in `[motor m0..m3]`
+(`motor_type: bldc|dc|stepper|none`) in `{board_name}-{profile_name}.cfg`;
+bareConfig filters the motor-type dropdown by each driver's capable mask,
+marks locked drivers (e.g. `Stepper (Locked)`), and shows the half-bridge
+budget (`X / N Half-Bridges Used`).

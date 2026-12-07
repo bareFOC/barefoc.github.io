@@ -47,3 +47,25 @@ To discover and assign sensors manually:
 ### Locked Onboard Sensors vs. External Connectors
 - **Locked Onboard Slots** (such as MicroSpora's soldered encoder) are marked `(Locked)` in `bareConfig`. Their sensor type cannot be changed, though tuning/calibration remains editable.
 - **External Connector Slots** only allow sensor types compatible with that connector's physical bus (I2C sensors on I2C headers, SPI/SSI sensors on SPI headers). Incompatible assignments are disabled automatically.
+
+---
+
+## 3. Runtime Motor Types & the Half-Bridge Budget
+
+Each motor slot's topology is a runtime setting, persisted in the profile as
+`[motor m0..m3]` sections (`motor_type: bldc|dc|stepper|none`) and applied to
+the board's `Motor{i}Type` registers. The available types are filtered by the
+driver slot's capable-motor mask (from its `bare-bsp` driver preset):
+
+- **Locked drivers** (dedicated STEP/DIR silicon such as `tmc2209`, or a fixed
+  `generic_hbridge`) show a single `… (Locked)` entry — e.g. `Stepper (Locked)`
+  — and cannot be switched at runtime. Firmware rejects locked-slot changes
+  transactionally (config generation unchanged).
+- **Half-bridge budget**: a visual allocator shows the claimed half-bridges,
+  e.g. `[Stepper (4)][DC (2)][DC (2)]  8 / 8 Half-Bridges Used`. Claims that
+  would overcommit the board's total half-bridges are rejected on apply.
+- **Degraded BLDC mode**: drivers without per-phase shunts (e.g. `drv8411a`,
+  IPROPI total-current mirror) label BLDC as
+  *"BLDC (Voltage / Total-Current Mode)"*.
+
+See [Smart Drivers](/drivers/smart_gate_drivers/) for the full preset table.
