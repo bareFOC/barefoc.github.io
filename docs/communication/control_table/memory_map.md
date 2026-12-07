@@ -386,9 +386,41 @@ persistence across reboot is via the runtime INI profile
 | `0x270 + 16i` | `AdrcB0{i}` | f32 | RW | ADRC nominal control gain $b_0$, joint `i` |
 | `0x274 + 16i` | `AdrcLimit{i}` | f32 | RW | ADRC symmetric output limit (0 = unlimited), joint `i` |
 
-Joint `i` ranges over `0..3`; the block ends at `0x2A8`
-(`CONTROL_TABLE_EXTENDED_SIZE`). Factory defaults select PID on every
+Joint `i` ranges over `0..3`; the ADRC block ends at `0x2A8`
+(`CONTROL_TABLE_ADRC_END`). Factory defaults select PID on every
 joint with the conservative ADRC staging $\omega_c=15$, $\omega_o=60$,
 $b_0=1$, limit $=50$ already in place, so selecting ADRC is a single
 mode-byte write. See [Active Disturbance Rejection Control](/theory/adrc/)
 for the control law and tuning guards.
+
+## 7. Raw HIL Diagnostic Telemetry (Extended Space, `0x2A8..0x2C0`)
+
+Read-only diagnostics published by the firmware runner on every
+control tick for the automated HIL harness (see
+[Automated HIL Test Harness](/simulation/hil_test_harness/)). The
+512-byte table already carries a legacy `LoopTimeUs` at `0x1D0`; this
+extended block mirrors it so one burst read returns a synchronized
+sample. No existing register is renumbered: the block starts exactly
+at the ADRC block end (`0x2A8`, the mask/ADRC allocation precedent)
+and extends the extended space to `0x2C0`
+(`CONTROL_TABLE_EXTENDED_SIZE`). Telemetry is never staged through
+the transactional `CMD_APPLY_CONFIG` path and never persisted.
+
+| Address | Name | Type | Access | Description |
+|:---:|---|---|---|---|
+| `0x2A8` | `SampleTimestampUs` | u32 | RO | MCU µs timestamp of the latest control-loop sample (wrapping); enables synchronized $(\theta_{mot}, \theta_{out}, t_{us})$ capture and jitter measurement |
+| `0x2AC` | `SampleLoopTimeUs` | u16 | RO | Measured execution duration of that tick in µs (mirror of `REG_LOOP_TIME_US` at `0x1D0`); `0x2AE..0x2B0` reserved padding |
+| `0x2B0` | `RawSensorAngle` | f32 | RO | Uncalibrated raw sensor angle in $[0,\ 2\pi)$ from the sensor read path, before `zero_angle` / `sensor_dir` transforms (`0.0` when no sensor is fitted or readable) |
+| `0x2B4` | `PhaseCurrentA` | f32 | RO | Phase-A current (A) where shunt/mirror sensing is equipped; `NaN` otherwise |
+| `0x2B8` | `PhaseCurrentB` | f32 | RO | Phase-B current (A); `NaN` when unequipped |
+| `0x2BC` | `PhaseCurrentC` | f32 | RO | Phase-C current (A); `NaN` when unequipped |
+
+Single-phase current-mirror backends (e.g. DRV8411A IPROPI) report the
+sensed phase signed in `PhaseCurrentA` and `0.0` in `B`/`C` (best
+available, degraded). The whole block is one burst span,
+`BURST_BLOCK_HIL_TELEMETRY` (`0x2A8`, 24 bytes). On the packed
+firmware MultiBus map the same values are exposed read-only as
+`RegisterId::SampleTimestampUs` (`0xEF`), `SampleLoopTimeUs` (`0xF0`),
+`RawSensorAngle` (`0xF1`) and `PhaseCurrentA/B/C` (`0xF2..0xF4`),
+appended after `OuterControllerBeta` so every prior packed offset is
+unchanged; packed offsets are 784, 788, 792, 796, 800, 804.

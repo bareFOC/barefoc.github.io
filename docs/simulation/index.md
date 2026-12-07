@@ -33,3 +33,6 @@ Developing motor control firmware directly on physical microcontrollers carries 
 
 3. [**Live Tuning Bridge**](/simulation/live_tuning/):
    Running a local TCP server providing Fibre RPC to connect simulated motors directly to the ODrive Web GUI for interactive tuning without hardware.
+
+4. [**Automated HIL Test Harness**](/simulation/hil_test_harness/):
+   Headless 3-tier bench runner (`hil-runner`): host/SIL checks, a virtual-node dry-run, and real-board stages (flash, identity, scan, raw telemetry, bounded motion, disarm, persistence) with a JSON report.
