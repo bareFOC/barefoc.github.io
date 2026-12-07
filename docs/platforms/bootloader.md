@@ -61,6 +61,14 @@ pub struct SoftResetMailbox {
 }
 ```
 
+The canonical definition of `SoftResetMailbox`, the `REQUEST_*` magics and
+`BUS_TYPE_*` encodings, and the CRC32-IEEE implementation lives in the
+zero-dependency `bare-commons` crate (`bare_commons::boot::SoftResetMailbox`,
+`bare_commons::crc::crc32_ieee`). It is re-exported through
+`bareboot_protocol`, `bareboot_helper`, and
+`barefoc_stm32::bootloader`, so existing paths keep working and BareBoot /
+BareFOC share one byte-identical wire layout.
+
 ### Supported Magic Tokens
 
 The mailbox supports bidirectional handoff between bootloader and application:
