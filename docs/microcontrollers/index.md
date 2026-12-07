@@ -29,3 +29,6 @@ Hardware abstraction bridges in `barefoc-hal`. BareFOC maintains portable core a
 
 5. [**Puya PY32 Bridge (`barefoc-py32`)**](/microcontrollers/py32/):
    Targets Puya PY32F072 (Cortex-M0+) and PY32F403 (Cortex-M4). Register-level TIM1 3-PWM and complementary 6-PWM with BDTR dead-time, ADC, 96-bit UID, and BareBoot handoff.
+
+6. [**Nordic nRF Bridge (`barefoc-nrf`)**](/microcontrollers/nrf/):
+   Targets Nordic nRF52840 (Cortex-M4F @ 64 MHz). EasyDMA center-aligned PWM for smart 3x-PWM/H-bridge drivers, 12-bit SAADC, TWIM bus control (<= 400 kHz), NVMC config storage, FICR UID, and GPREGRET BareBoot handoff. Code-only verification; hardware bring-up pending.

@@ -55,6 +55,12 @@ Legend: `✅` verified on hardware, `~` supported / in progress, `—` pending, 
 | PY32F0xx (PY32F002A / F003 / F030) | ❌ | 🔶 | 🔶 | ❌ | ❌ |
 | [**PY32F072**](/bareboot/targets/py32/) | 🔶 | 🔶 | 🔶 | ❌ | 🔶 |
 
+### Nordic Semiconductor
+
+| MCU family | USB | UART | I2C | I3C | CAN |
+|---|---:|---:|---:|---:|---:|
+| [**nRF52840**](/microcontrollers/nrf/) | 🔶 | 🔶 | ❌ | ❌ | ❌ |
+
 ### Raspberry Pi
 
 | MCU family | USB | UART | I2C | I3C | CAN |
