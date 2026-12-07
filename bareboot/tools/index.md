@@ -12,12 +12,12 @@ description: "Graphical and command-line tools for building, configuring, and fl
 
 BareBoot provides both a graphical workbench and command-line utilities for bootloader flashing and handsfree firmware deployment.
 
-[bareConfig GUI](/bareboot/tools/tui/){: .btn .btn-docs }
+[bareConfig GUI](/bareboot/tools/gui/){: .btn .btn-docs }
 [Flashtool](/bareboot/tools/flashtool/){: .btn .btn-docs }
 
 ---
 
 ## Available Tools
 
-- <i class="fa fa-desktop bfoc-ico-blue" aria-hidden="true"></i> [**GUI Workbench & bareConfig Flasher**](/bareboot/tools/tui/): Unified graphical flasher, `bareboot-engine` pipeline, and `bareConfig` integration.
-- <i class="fa fa-terminal bfoc-ico-green" aria-hidden="true"></i> [**Host Flashtool Reference**](/bareboot/tools/flashtool/): Command-line flashing reference for `bareboot-cli` and `multidrop_flashtool.py` across I3C, I2C, UART, and USB.
+- <i class="fa fa-desktop bfoc-ico-blue" aria-hidden="true"></i> [**GUI Workbench & bareConfig Flasher**](/bareboot/tools/gui/): Unified graphical flasher, `bareboot-engine` pipeline, and `bareConfig` integration.
+- <i class="fa fa-terminal bfoc-ico-green" aria-hidden="true"></i> [**Host Flashtool Reference**](/bareboot/tools/flashtool/): Command-line flashing reference for `bareboot-cli` (now maintained in the `bareConfig` repository alongside the GUI) and `multidrop_flashtool.py` across I3C, I2C, UART, and USB.

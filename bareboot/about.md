@@ -39,7 +39,7 @@ graph TD
         FRAME["bareboot-framing<br/>(I2C / I3C / UART / CAN / USB transports)"]
         TGT["Targets<br/>(STM32H5, RP2, CH32, PY32, ...)"]
         HELP["bareboot-helper<br/>(app-side client crate)"]
-        HOST["bareboot-cli / bareboot-tui<br/>(host flashing tools)"]
+        HOST["bareboot-cli / bareConfig GUI<br/>(host flashing tools)"]
     end
 
     KAT -->|"wire-compatible reimplementation"| PROTO
@@ -60,7 +60,7 @@ graph TD
 | `bareboot-arch-*` | Architecture layer (Cortex-M, RISC-V): vector validation, jump/handoff, watchdog, boot-loop guard |
 | Targets (`bareBoot/targets/`) | Per-MCU builds: linker layouts, pinmux, sector maps |
 | `bareboot-helper` | Application-side client: trigger decoders, entry policies, crash recovery (see [Integration](/bareboot/integration/)) |
-| Host tools | `bareboot-cli` / `bareboot-tui` host flashing utilities |
+| Host tools | `bareboot-cli` + `bareConfig` GUI (bareConfig repo) |
 
 Design points carried over from Katapult and kept deliberately:
 single-slot layout (maximum application space, no A/B partitioning),

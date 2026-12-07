@@ -70,7 +70,7 @@ Full contract (mailbox derivation, sequences, lockout analysis):
 ```mermaid
 flowchart TD
     subgraph Host ["Flashing Host (PC / Gateway)"]
-        CLI["bareboot-cli / bareboot-tui"]
+        CLI["bareboot-cli / bareConfig GUI"]
         GUI["bareConfig Workbench"]
     end
 
@@ -132,7 +132,7 @@ flowchart TD
    - [PY32](/bareboot/targets/py32/) (ARM Cortex-M0+, 128 KB flash, 16 KB bootloader)
 
 6. <i class="fa fa-wrench bfoc-ico-blue" aria-hidden="true"></i> [**Tools & Utilities**](/bareboot/tools/):
-   - [**GUI Workbench & Flasher**](/bareboot/tools/tui/): Cross-platform graphical workbench, `bareboot-engine` headless pipeline, makeflash orchestration, and integration into `bareConfig`.
+   - [**GUI Workbench & Flasher**](/bareboot/tools/gui/): Cross-platform graphical workbench, `bareboot-engine` headless pipeline, makeflash orchestration, and integration into `bareConfig`.
    - [**Host Flashtool Reference**](/bareboot/tools/flashtool/): Command-line flashing guide with `bareboot-cli` and `multidrop_flashtool.py`.
 
 7. <i class="fa fa-info-circle bfoc-ico-amber" aria-hidden="true"></i> [**About Project**](/bareboot/about/):
