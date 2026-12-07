@@ -10,7 +10,7 @@ permalink: /platforms/bootloader/
 
 Compact robotics actuators often lack physical reset buttons, tactile switches, or exposed SWD programming headers once mechanically enclosed.
 
-The `barefoc::traits::bootloader` module and `barefoc-stm32` HAL drivers coordinate hands-free over-the-air (OTA) bootloader hand-offs between running application firmware and **BareBoot** (the standard 16 KiB recovery bootloader at `0x0800_0000`, `app_origin = 0x0800_4000`) using persistent SRAM mailbox tokens. The mailbox is **bidirectional**: the application requests bootloader entry, and BareBoot hands its active static address back to the application before `JumpToApp`.
+The `barefoc::traits::bootloader` module and `barefoc-stm32` HAL drivers coordinate hands-free over-the-air (OTA) bootloader hand-offs between running application firmware and **BareBoot** (the standard 16 KiB recovery bootloader at `0x0800_0000`, `app_origin = 0x0800_6000`) using persistent SRAM mailbox tokens. The mailbox is **bidirectional**: the application requests bootloader entry, and BareBoot hands its active static address back to the application before `JumpToApp`.
 
 ---
 
@@ -92,7 +92,7 @@ if let Some(mb) = barefoc_stm32::bootloader::read_soft_reset_mailbox(0x2000_7FE0
 
 ### Static Address Handoff: BareBoot -> BareFOC
 
-In a native `I2C` BareBoot build (`#[cfg(host_i2c)]`, `I2C2` on `PB3`/`PB4` AF8 or `I2C1` on `PB6`/`PB7` AF4), the bootloader owns the node's static 7-bit address (`0x08..=0x77`, patched per board via the `BBADDR01` flash slot and `flash_bareboot_swd.py --addr`). Immediately before `RunnerAction::JumpToApp` to `APP_BASE = 0x0800_4000`, `prepare_for_jump()` writes `SoftResetMailbox::new(0, node_addr, BUS_TYPE_I2C)` with a **non-bootloader** magic (`REQUEST_APP` / `REQUEST_START_APP`) so the next reset is not mistaken for a recovery request.
+In a native `I2C` BareBoot build (`#[cfg(host_i2c)]`, `I2C2` on `PB3`/`PB4` AF8 or `I2C1` on `PB6`/`PB7` AF4), the bootloader owns the node's static 7-bit address (`0x08..=0x77`, patched per board via the `BBADDR01` flash slot and `flash_bareboot_swd.py --addr`). Immediately before `RunnerAction::JumpToApp` to `APP_BASE = 0x0800_6000`, `prepare_for_jump()` writes `SoftResetMailbox::new(0, node_addr, BUS_TYPE_I2C)` with a **non-bootloader** magic (`REQUEST_APP` / `REQUEST_START_APP`) so the next reset is not mistaken for a recovery request.
 
 ```mermaid
 sequenceDiagram
@@ -106,7 +106,7 @@ sequenceDiagram
     Host->>BL: flash_bareboot_swd.py --addr 0x20 (BBADDR01 patch)
     BL->>BL: Bind I2C2_OAR1 to static 0x20 on boot
     BL->>MB: node_id=0x20, bus_type=BUS_TYPE_I2C, REQUEST_APP, CRC32
-    BL->>APP: JumpToApp (0x0800_4000)
+    BL->>APP: JumpToApp (0x0800_6000)
     APP->>MB: read_soft_reset_mailbox() -> is_valid()
     APP->>NVM: Tier 1 -> Tier 2: persist 0x20
     APP->>APP: #[cfg(bus_i2c)] Stm32I2cTarget bound to 0x20

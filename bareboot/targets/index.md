@@ -30,7 +30,7 @@ family devices (STM32F103, STM32G0B1) are on the roadmap.
 
 | Target MCU | Architecture | Flash Size | Bootloader Slot | User App Base | Primary Bus Transports |
 |---|---|---|---|---|---|
-| **STM32H503** | ARM Cortex-M33 (250 MHz) | 128 KB (16 sectors × 8 KB) | `0x08000000` (16 KB) | `0x08004000` (Sector 2) | I2C, MIPI I3C, UART |
+| **STM32H503** | ARM Cortex-M33 (250 MHz) | 128 KB (16 sectors × 8 KB) | `0x08000000` (16 KB) | `0x08006000` (Sector 3, after commit journal) | I2C, MIPI I3C, UART |
 | STM32F103 | ARM Cortex-M3 (72 MHz) | 64 KB – 128 KB | `0x08000000` (4–8 KB) | `0x08002000` | Classic bxCAN, UART |
 | STM32G0B1 | ARM Cortex-M0+ (64 MHz) | 128 KB – 512 KB | `0x08000000` (8 KB) | `0x08002000` | FDCAN, UART, USB |
 
@@ -63,7 +63,7 @@ and UART/I2C transports over the shared Cortex-M architecture layer.
 
 | Target MCU | Architecture | Flash Size | Bootloader Slot | User App Base | Primary Bus Transports |
 |---|---|---|---|---|---|
-| **PY32F072** | ARM Cortex-M0+ | 128 KB (4 KB sectors / 128 B pages) | `0x08000000` (16 KB) | `0x08004000` (112 KB slot) | UART, I2C, SWD Mailbox |
+| **PY32F072** | ARM Cortex-M0+ | 128 KB (4 KB sectors / 128 B pages) | `0x08000000` (16 KB) | `0x08005000` (92 KB slot, after commit journal) | UART, I2C, SWD Mailbox |
 
 ---
 

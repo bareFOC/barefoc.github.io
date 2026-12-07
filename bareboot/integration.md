@@ -73,7 +73,7 @@ use bareboot_helper::{BareBootHelper, BootTarget, BUS_TYPE_I2C};
 
 let mut boot = BareBootHelper::new(BootTarget::new(
     0x0800_0000, // bootloader flash base
-    0x0800_4000, // application base
+    0x0800_6000, // application base (after bootloader + commit journal)
     0x2000_8000, // SRAM top
 ));
 

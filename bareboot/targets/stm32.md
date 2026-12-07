@@ -16,13 +16,13 @@ The **STM32H503KBU6** is an ARM Cortex-M33 microcontroller running up to 250 MHz
 
 ## 1. Flash & SRAM Partition Map
 
-The STM32H503 flash consists of 16 sectors of 8 KB each (`0x0800_0000` to `0x0801_FFFF`). BareBoot configures a deterministic single-slot partition layout with a 16 KiB bootloader slot:
+The STM32H503 flash consists of 16 sectors of 8 KB each (`0x0800_0000` to `0x0801_FFFF`). BareBoot configures a deterministic single-slot partition layout with a 16 KiB bootloader slot. The map is derived from one declarative `[memory]` definition by the `bareboot-partition` crate (bootloader | commit journal | application | explicitly-sized reserve); `reserve_size` is a required config field.
 
 | Memory Region | Size | Purpose / Allocation |
 |---|---|---|
 | `0x08000000` | 16 KB | Sectors 0–1: BareBoot Bootloader (WRP) |
-| `0x08004000` | 88 KB | Sectors 2–12: User Application (BareFOC) |
-| `0x0801A000` | 8 KB | Sector 13: Monotonic CommitStore + CRC32 |
+| `0x08004000` | 8 KB | Sector 2: Monotonic CommitStore + CRC32 (universal layout: journal between bootloader and app) |
+| `0x08006000` | 88 KB | Sectors 3–13: User Application (BareFOC) |
 | `0x0801C000` | 8 KB | Sector 14: Persistent Config Journal Bank A |
 | `0x0801E000` | 8 KB | Sector 15: Persistent Config Journal Bank B |
 | `0x20000000` | 32 KB - 48B | SRAM: Application & Bootloader BSS/Data/Stack |
@@ -36,8 +36,8 @@ flowchart TD
     subgraph Flash128K ["STM32H503 Flash (128 KB)"]
         direction TB
         S0["Sectors 0–1 (16 KB)<br/>0x0800_0000<br/><b>BareBoot (WRP)</b>"]
-        S2["Sectors 2–12 (88 KB)<br/>0x0800_4000<br/><b>User Application Slot</b>"]
-        S13["Sector 13 (8 KB)<br/>0x0801_A000<br/><b>CommitStore Journal</b>"]
+        S2["Sector 2 (8 KB)<br/>0x0800_4000<br/><b>CommitStore Journal</b>"]
+        S13["Sectors 3–13 (88 KB)<br/>0x0800_6000<br/><b>User Application Slot</b>"]
         S14["Sector 14 (8 KB)<br/>0x0801_C000<br/>Config Ping-Pong A"]
         S15["Sector 15 (8 KB)<br/>0x0801_E000<br/>Config Ping-Pong B"]
     end
@@ -85,15 +85,15 @@ The pure-Rust STM32H503 BareBoot target emits `host_i2c` or `host_i3c` at build 
 
 ## 3. Interrupt Vector Relocation
 
-Because the Cortex-M33 hardware reset starts execution at `0x0800_0000` (Sector 0), the user application at `0x0800_4000` must configure `SCB->VTOR` immediately upon startup:
+Because the Cortex-M33 hardware reset starts execution at `0x0800_0000` (Sector 0), the user application at `0x0800_6000` must configure `SCB->VTOR` immediately upon startup:
 
 ```rust
 //! In user application main.rs or startup hook
 #[cortex_m_rt::pre_init]
 unsafe fn pre_init() {
-    // Relocate Vector Table to Sector 2 (16 KiB bootloader offset)
+    // Relocate Vector Table to Sector 3 (bootloader 16 KiB + commit 8 KiB)
     const SCB_VTOR: *mut u32 = 0xE000_ED08 as *mut u32;
-    core::ptr::write_volatile(SCB_VTOR, 0x0800_4000);
+    core::ptr::write_volatile(SCB_VTOR, 0x0800_6000);
 }
 ```
 

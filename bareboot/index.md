@@ -85,7 +85,7 @@ flowchart TD
     subgraph MCU ["Target Microcontroller"]
         subgraph Flash ["Flash Memory Map"]
             BL_Sector["Bootloader Slot: BareBoot (0x08000000)"]
-            APP_Sector["App Slot: User App (0x08004000)"]
+            APP_Sector["App Slot: User App (0x08006000)"]
             Storage_Sector["End Sectors: Persistent Config (Ping-Pong)"]
         end
         subgraph SRAM ["Static RAM"]
