@@ -262,7 +262,7 @@ address: 0x40
 direction-named (DOWN = node RX, UP = node TX); the point-to-point
 `tx_scl_pin`/`rx_sda_pin` names are not accepted for this protocol.
 The STM32H503 example configuration is
-`bareBoot/targets/stm32h503-i3c/configs/bareboot-uart-multibus.cfg`.
+`bareBoot/configs/stm32h503-uart-multibus.cfg`.
 
 Host side: `bareboot-client`'s `SerialMultibusBus` provides enveloped
 flash sessions on the existing flashing engine, segment scan,

@@ -360,3 +360,11 @@ it transitively in BareFOC-based firmware), wire panic/HardFault to the
 HAL failsafe recovery, call `set_active_bus` once the address is
 resolved, decode inbound triggers with the helper, and clear the
 boot-loop guard via `healthy_start_completed()` after init.
+
+## 12. STM32H503 I2C2 No-Stretch (`NOSTRETCH = 1`) Pump & Recovery
+
+Both `bareBoot` (`stm32h503`) and `barefoc-stm32` (`Stm32I2cTarget`) run I2C2 with `CR1.NOSTRETCH = 1` so a busy, erasing, or sensor-scanning node NAKs promptly instead of holding SCL low and blocking peer nodes on a shared bus:
+
+- **Application P0/P1 split (`bareFOC` + `barefoc-stm32`):** `I2C2_EV`/`I2C2_ER` run at priority 0 (`pump_isr`, `speculative_prefill_from_rx2`, and `stage_write_frame` to drain `>2`-byte write frames and clear `STOPF` immediately in P0), deferring `RegMap`/`SHARED_DC` hook execution (`apply_staged_write_frame`) to `TIM7` at priority 1 with `SHARED_DC` locking outside `PRIMASK=1`.
+- **BareBoot `BUSY` auto-recovery (`bareBoot/platforms/stm32h503`):** `H5I2cHal::read_isr` tracks `I2C_ISR.BUSY=1` while both `SCL` and `SDA` are idle-high via a static `BUSY_IDLE_POLLS` (`AtomicU32`, zero stack overhead) and triggers `recover_i2c_target()` (`PE = 0 -> 1`) after 5,000 idle polls.
+- **Host settle & reply drain:** `bareboot-client::PassthroughBus` waits 50 ms after `OP_ENTER` and 250 ms after the `0xF0` bootloader strobe before issuing `CONNECT`, and `hil-runner` drains `CONNECT`/`COMPLETE` replies before `wait_for_app` so `BareBoot` completes `tx_buf` drain and jumps immediately to the application.

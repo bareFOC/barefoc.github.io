@@ -32,22 +32,22 @@ No board list is hard-coded. At runtime xtask discovers:
   A `bootloader: true` line in the cfg adds the `bootloader` feature,
   mirroring the documented build commands.
 - `bareBoot/configs/*.cfg` — each config is first validated with
-  `bare_bsp::parse_bareboot_cfg`. Configs whose MCU has a target crate
-  under `bareBoot/targets/` are then `cargo check`ed there (the
-  STM32H503 I3C target also receives `BAREBOOT_CONFIG=<cfg>`).
+  `bare_bsp::parse_bareboot_cfg`. Configs whose MCU has a platform crate
+  under `bareBoot/platforms/` are then `cargo check`ed there (the
+  STM32H503 platform also receives `BAREBOOT_CONFIG=<cfg>`).
 
 MCU mapping (prefix match, so new board revisions just work):
 
-| MCU prefix | barefoc.cfg target / features | bareboot.cfg targets |
+| MCU prefix | barefoc.cfg target / features | bareboot.cfg platforms |
 |---|---|---|
-| `stm32h503*` | `thumbv8m.main-none-eabihf`, `stm32h5` | `stm32h503-i3c` |
+| `stm32h503*` | `thumbv8m.main-none-eabihf`, `stm32h5` | `stm32h503` |
 | `stm32g4*` | `thumbv7em-none-eabihf`, `stm32g4` | — |
-| `nrf52840` | `thumbv7em-none-eabihf`, `nrf52840` | `nrf52840-usb`, `nrf52840-uart` |
-| `rp2350` | `thumbv8m.main-none-eabihf`, `rp2350` | `rp2350-usb` |
-| `rp2040` | `thumbv6m-none-eabi`, `rp2040` | `rp2040-usb` |
+| `nrf52840` | `thumbv7em-none-eabihf`, `nrf52840` | `nrf52840` (`usb`, `uart`) |
+| `rp2350` | `thumbv8m.main-none-eabihf`, `rp2350` | `rp2350` |
+| `rp2040` | `thumbv6m-none-eabi`, `rp2040` | `rp2040` |
 | `py32f072*` | `thumbv6m-none-eabi`, `py32f072` | `py32f072` |
 | `py32f403*` | `thumbv7em-none-eabihf`, `py32f403` | — |
-| `ch32v203*` | — | `ch32v203-usb` (`riscv32imc-unknown-none-elf`) |
+| `ch32v203*` | — | `ch32v203` (`riscv32imc-unknown-none-elf`) |
 
 ## Reporting semantics
 

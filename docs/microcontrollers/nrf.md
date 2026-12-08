@@ -23,7 +23,7 @@ Status: code-complete and host/cross-compilation verified. On-hardware verificat
 - **NVMC Config Storage (`NrfConfigStorage`)**: `ConfigStorage` + `BlobStorage` over the top two 4 KiB NVMC pages (`0x000F_E000..0x0010_0000`), with a CRC32-protected record format identical to the RP2 backend. `InMemoryNrfFlash` provides the host-testable backend.
 - **Hardware UID (`NrfUid`)**: 64-bit `FICR->DEVICEID` value, zero-padded to the canonical 12-byte form.
 - **BareBoot Handoff (`enter_bareboot`)**: writes the `GPREGRET` magic `0xB0` (retained across `SCB::sys_reset()`), the universal SRAM mailbox token, and the legacy top-of-SRAM cookie, then resets into the bootloader.
-- **BareBoot Targets (`bareBoot/targets/nrf52840-usb`, `bareBoot/targets/nrf52840-uart`)**: see the memory map below. USB CDC-ACM uses `embassy-usb` behind the synchronous `UsbCdcTransport` bridge; UART uses UARTE0 at 250000 baud behind `StreamTransport`.
+- **BareBoot Platform (`bareBoot/platforms/nrf52840`)**: see the memory map below. USB CDC-ACM (`usb`, default) uses `embassy-usb` behind the synchronous `UsbCdcTransport` bridge; UART (`uart`) uses UARTE0 at 250000 baud behind `StreamTransport`.
 
 ---
 
