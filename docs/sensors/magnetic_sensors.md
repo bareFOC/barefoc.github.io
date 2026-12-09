@@ -115,6 +115,22 @@ let angle_rad = encoder.get_angle();
 let vel_rad_s = encoder.get_velocity();
 ```
 
+### Async DMA Reads (`Mt6701SensorAsync`)
+
+With the `async` feature, `Mt6701Async` drives the same SSI frame over `embedded-hal-async` SPI (DMA). `Mt6701SensorAsync` wraps it with a cached `Sensor` implementation so the control loop's trait calls stay non-blocking:
+
+```rust,no_run
+use mt6xxx_rs::{Mt6701Async, Mt6701SensorAsync};
+use barefoc_core::traits::sensor::Sensor;
+
+let mut sensor = Mt6701SensorAsync::new(Mt6701Async::new(spi_device));
+// Bounded DMA read; use embassy_time::with_timeout(...) around it on hardware.
+let angle = sensor.poll(&clock).await;
+let cached = Sensor::get_sensor_angle(&sensor);
+```
+
+On a CRC exhaustion or bus error the driver holds the last known good angle and raises a sticky fault, so the adapter never injects a discontinuous angle into the FOC loop.
+
 ---
 
 ## 2. ams AS5047P via SPI (`barefoc-drivers`)

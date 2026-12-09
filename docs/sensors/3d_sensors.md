@@ -79,6 +79,26 @@ sensor.update();
 let shaft_angle = sensor.get_angle();
 ```
 
+### Async DMA Reads (`Tmag5273SensorAsync`)
+
+The driver also exposes a non-blocking path over `embedded-hal-async` I2C (`tmag-rs` feature `async`). `Tmag5273SensorAsync` caches the last angle/status so the synchronous `Sensor` trait methods never touch the bus; the DMA transaction is driven explicitly from an async task:
+
+```rust,no_run
+use tmag_rs::barefoc::Tmag5273SensorAsync;
+use barefoc_core::traits::sensor::Sensor;
+
+let mut sensor = Tmag5273SensorAsync::new(async_driver);
+
+// One DMA read; wrap in embassy_time::with_timeout(...) to bound a wedged bus.
+let angle = sensor.poll(&clock).await;
+if sensor.consecutive_errors() >= 3 {
+    // Escalate: recover the bus / reconfigure the device.
+}
+let cached = Sensor::get_sensor_angle(&sensor); // no bus I/O
+```
+
+`poll_magnetic()` performs the 6-byte 3D burst asynchronously, and `apply_sensor_config_async()` reconfigures the device over the async path.
+
 When `crc_enabled` is `true`, `Tmag5273` verifies CRC-8 (`0x07` polynomial, `0xFF` init) on every 4-data-byte chunk across `read_register`, `read_registers` (including 6-byte `read_magnetic`), `read_stream`, and `read_angle` (in both standard 3-byte and 1-byte short-frame `OneByte16Bit` / `OneByte8Bit` read modes), returning `Error::CrcMismatch` on bus corruption so `Tmag5273Sensor` preserves its last valid angle.
 
 ### Temperature Compensation & Volatile Gain/Offset Calibration
