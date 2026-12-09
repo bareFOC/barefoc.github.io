@@ -112,3 +112,54 @@ if rx_id == CAN_ID_REBOOT_BOOTLOADER && decode_can_reboot_frame(&rx_payload) {
     bootloader.enter_bootloader();
 }
 ```
+
+---
+
+## 4. MultiBus CAN Target Stream (`barefoc-multibus`)
+
+Sections 1–3 describe the fixed 8-byte frame API in `barefoc-core::communication::can`. The device-side **MultiBus CAN target** (`barefoc_multibus::can_target::CanMultibusTarget`) is a separate, segmented framing that carries the Dynamixel v1/v2 servo-protocol byte stream over Classic CAN or CAN-FD. It shares its CAN identifiers with the BareBoot/Katapult bootloader so one node address serves both the application and the bootloader.
+
+### Identifier assignment
+
+For a node id $n$:
+
+$$
+\text{RX}_{\text{host}\to n} = 0x100 + (n \ll 1), \qquad
+\text{TX}_{n\to\text{host}} = 0x100 + (n \ll 1) + 1
+$$
+
+This matches `bareboot_framing::can_admin::DATA_ID_BASE` and `TX_OFFSET`.
+
+### Framing
+
+- **RX:** packets are concatenated into one byte stream with no per-packet header; `StreamingServoParser` extracts complete, checksummed frames.
+- **TX:** response packets are chopped into 8-byte (Classic) or 64-byte (CAN-FD) chunks.
+- **Instructions dispatched:** `PING`, `READ`, `WRITE`, `SYNC_WRITE`, `ACTION`, `REBOOT`. Register accesses use the same 16-bit pointer idiom as the I2C / I3C / SPI targets, so one register map serves every bus.
+
+```mermaid
+sequenceDiagram
+    participant H as Host (bareConfig / barefoc-master)
+    participant N as BareFOC node n
+    H->>N: CAN 0x100+(n<<1) · DXL2 READ [addr, len]
+    N->>N: RegMap read_phase
+    N-->>H: CAN 0x100+(n<<1)+1 · DXL2 status [err, data…]
+    H->>N: CAN 0x100+(n<<1) · DXL2 WRITE [addr, data]
+    N->>N: RegMap write_phase
+    N-->>H: CAN 0x100+(n<<1)+1 · DXL2 status [err]
+    H->>N: CAN 0x100+(n<<1) · DXL2 REBOOT
+    N->>N: write SoftResetMailbox (BUS_TYPE_CAN, n)
+    N-->>N: reset into BareBoot
+```
+
+### Bootloader hand-off
+
+On `INST_REBOOT`, or on a write of `CMD_REBOOT_BOOTLOADER` (`0xF0`) to `REG_REBOOT_CMD` / `CMD_BOOTLOADER_REBOOT` to `REG_CMD_REBOOT_BOOTLOADER`, an armed target writes a `SoftResetMailbox` with `BUS_TYPE_CAN` and the active node id, then performs a system reset. The bootloader re-uses the same node id and CAN identifiers.
+
+### Platform surfaces
+
+| Surface | Type | CAN peripheral |
+|---|---|---|
+| `barefoc-stm32::bus_target_can` | `Stm32CanMultibusTarget` | FDCAN (Classic 8 B / FD 64 B) |
+| `barefoc-ch32::bus_target_can` | `Ch32CanMultibusTarget` | bxCAN (Classic 8 B) |
+
+Both are compile-checked; CAN timing, filtering, and the reset hand-off require hardware verification.
