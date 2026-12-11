@@ -63,6 +63,25 @@ cs_pin: !PA4
 
 See the [Config Reference](/config_reference/) for every section and Klipper pin modifier (`!`, `^`, `~`).
 
+### Async sensor bus and fault input (optional)
+
+A sensor bus can opt into the DMA/async runner path with three optional keys on its `[communication <bus>]` block:
+
+```ini
+[communication sensor_bus]
+protocol: i2c
+role: master
+scl_pin: PB6
+sda_pin: PB7
+tx_dma: GPDMA1_CH0   # optional TX DMA channel
+rx_dma: GPDMA1_CH1   # optional RX DMA channel
+irq: I2C1_EV         # opt in to the generated interrupt binding
+```
+
+When `tx_dma`/`rx_dma`/`irq` are absent the blocking sensor path is generated exactly as before. The runner then awaits sensor samples under `embassy_time::with_timeout`, holds the last valid angle on a hung bus, and calls `recover_bus()` after repeated failures.
+
+A `fault_pin` on a `[motor_driver]` block is handed off from the gate-driver slot to an EXTI-owned async input on STM32; the fault task waits for the active edge, publishes a driver-fault flag and clears the motor enable requests. On RP2350/nRF the pin is a plain GPIO (no EXTI) and no task is spawned.
+
 ---
 
 ## 1b. Memory Layout: One Derivation for Bootloader and Application
