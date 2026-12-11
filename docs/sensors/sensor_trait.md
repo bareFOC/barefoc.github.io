@@ -129,3 +129,20 @@ fn read_rotor<S: Sensor>(sensor: &mut S) -> (f32, f32) {
     (sensor.get_angle(), sensor.get_velocity())
 }
 ```
+
+---
+
+## Async acquisition (`SensorAsync`)
+
+For DMA-capable buses, `barefoc-core` also provides `SensorAsync<C: Clock>` alongside the blocking `Sensor` trait (which is unchanged):
+
+```rust,no_run
+use barefoc_core::traits::sensor::{SensorAsync, SensorError};
+
+pub trait SensorAsync<C> {
+    async fn update_async(&mut self, clock: &C) -> Result<(), SensorError>;
+    fn cached_angle(&self) -> f32; // never performs bus I/O
+}
+```
+
+`SensorError` distinguishes `Timeout`, `Bus` and `Invalid`. Driver adapters (`Tmag5273SensorAsync`, `Mt6701SensorAsync`) do the bus transaction in `update_async`; the blocking `Sensor` impl on the same type reads only the cached angle. Runners bound each await with `embassy_time::with_timeout` and call `SensorBusControl::recover_bus()` after repeated failures (see `runners/sensor.rs::read_sensor_async`).
