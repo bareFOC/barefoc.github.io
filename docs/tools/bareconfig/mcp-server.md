@@ -43,5 +43,6 @@ Through MCP, your assistant can:
 - Connect to hardware buses or the built-in simulator and scan for actuator nodes.
 - Read live telemetry and inspect or update control-table parameters.
 - Trigger on-demand sensor scans and assign discovered sensors to motor slots.
+- Run the 6-stage **1-Click Auto-Calibrate** wizard (`bareconfig_auto_calibrate`) and host-side `f64` kinematic model fitting (`bareconfig_fit_kinematics`).
 - Validate `.cfg` files and back up or restore `{board_name}-{profile_name}.cfg` runtime profiles.
 - Commit settings to Flash or trigger emergency stop.

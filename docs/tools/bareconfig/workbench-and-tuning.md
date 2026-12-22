@@ -20,6 +20,12 @@ Once connected to a running BareFOC board, the **Workbench** tab unlocks live co
   - Run **Autonomous 2-DOF Scan** to discover joint center and a polar workspace boundary around asymmetric stops.
   - Or use **Freedrive "Teach & Trace"** to move the joint by hand around its physical limits while the board records the safe perimeter.
   - One-time absolute calibration (`AbsoluteOnce`) boots with zero homing motion when an output 2D sensor is present or motor travel is under one full turn.
+- **1-Click Auto-Calibrate (6-Stage Wizard):**
+  - Runs Pre-Flight checks (`Vbus`, fault flags, CRC errors), Sensor Setup (`CMD_SCAN_SENSORS` and optional TMAG5273 ellipse calibration), FOC Alignment (`zero_angle`, `sensor_dir`, `pole_pairs`), Workspace & Homing (`AbsoluteOnce` vs `CornerAtBoot` / `BoundaryLut2D`), Outer-Loop Auto-Tune (PID or ADRC), and Commit & Backup (`CMD_SAVE_CONFIG` + `{board_name}-{profile_name}.cfg`).
+  - Supports **Abort / E-Stop** at any time while keeping real-time stall/runaway guards on the MCU.
+- **Detect Kinematics (Host-Side `f64` Fitting):**
+  - Fits `(theta_mot, theta_out)` samples in `f64` against `LinearGear`, `EccentricCam`, `FourBarLinkage` (Freudenstein), `CoupledDifferential` (`2x2` matrix), and automatic `LutTransmission<32>` fallback when best analytical RMSE exceeds `1.5 deg`.
+  - Displays a measured-vs-fitted `egui_plot` overlay ranked by RMSE / $R^2$ before writing parameters to `ControlTable` (supports temporary clip-on output sensors).
 
 ---
 
