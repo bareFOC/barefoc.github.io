@@ -11,11 +11,13 @@ permalink: /communication/uart_multibus/
 UART Multibus is an addressed, multi-drop UART transport for segments of
 many nodes on one harness. It reuses the existing four-pin I2C/I3C
 connector positions with a **split two-wire electrical profile** — DOWN
-(host TX, all node RX) and UP (all node TX, host RX) — and wraps the
-existing BareBoot Katapult payloads and the app register protocol in a
-length-prefixed addressed envelope. The bootloader engine, commit
-journal, and partition layout are unchanged; all behaviour sits behind
-the existing `BusTransport` seam in `bareboot-framing`.
+(host TX, all node RX) and UP (all node TX, host RX) — or an **RS-485
+half-duplex profile** with a single direction-enable pin (`DE` tied to
+`/RE`) instead of UP mode switching, and wraps the existing BareBoot
+Katapult payloads and the app register protocol in a length-prefixed
+addressed envelope. The bootloader engine, commit journal, and partition
+layout are unchanged; all behaviour sits behind the existing
+`BusTransport` seam in `bareboot-framing`.
 
 ```mermaid
 flowchart LR
@@ -46,8 +48,9 @@ pending; **❌** not implemented for that target.
 | Target | BareBoot `uart-multibus` profile | App-side target | Pin notes |
 |---|---|---|---|
 | STM32H503 | 🔶 USART1 + GPIO mode switching, 115200 boot tier; builds in 11,416 B of the 16 KiB slot | 🔶 `Stm32UartMultibusTarget` (feature `uart-multibus`); either/or vs the I2C target on STM32H503 (app slot full) | [STM32](#uart-multibus-pin-notes-stm32h503) |
+| STM32G431 | 🔶 USART1 + optional RS-485 `DE`, `TC`-gated release; `configs/stm32g431-rs485.cfg` builds in 10,256 B of the 16 KiB slot | 🔶 `Stm32UartMultibusTarget` (feature `uart-multibus`) with `UartMultibusPins::de` | [STM32G4](#uart-multibus-pin-notes-stm32g431) |
 | PY32F072 | 🔶 `--features uart-multibus` profile builds | ❌ not ported | [PY32](#uart-multibus-pin-notes-py32f072) |
-| CH32V203 | 🔶 `--features uart-multibus` profile builds | ❌ not ported | [CH32](#uart-multibus-pin-notes-ch32v203) |
+| CH32V203 | 🔶 `--features uart-multibus` profile builds; optional `BAREBOOT_DE_PIN` RS-485 `DE` with `USART_STATR.TC` gating | ❌ not ported | [CH32](#uart-multibus-pin-notes-ch32v203) |
 | RP2040 | 🔶 `--features uart-multibus` profile builds (PL011 + `PADS.OD`) | ❌ not ported (RP2350 bootloader port pending) | [RP2040](#uart-multibus-pin-notes-rp2040) |
 
 All cells are bench-pending: host tests and firmware builds are complete,
@@ -132,6 +135,43 @@ does not reliably tri-state the pin; implementations rewrite GPIO
 mode/output-type registers. A node fault that holds UP driven cannot
 blind DOWN: the host broadcasts `EMERGENCY_SILENCE` on DOWN at any time
 to force UP floating and abort the session.
+
+---
+
+## RS-485 half-duplex profile (`de_pin`)
+
+A `protocol: uart-multibus` port may declare an optional `de_pin`
+instead of the split UP switching. `DE` is tied to `/RE` on the
+transceiver (one-pin direction control): the node holds `DE`
+de-asserted while idle or receiving, asserts it before the first byte
+enters the TX data register, and releases it only after hardware
+`TC` (Transmission Complete) — i.e. after the stop bit of the final
+CRC16 byte has left the shift register.
+
+```mermaid
+sequenceDiagram
+    participant N as RS-485 node
+    participant T as Transceiver (DE=/RE)
+    participant B as Bus
+    N->>T: DE asserted (TX enable)
+    N->>B: envelope bytes + CRC16
+    N->>N: poll USART TC
+    N->>T: DE released after TC (RX enable)
+    B-->>N: next request
+```
+
+| Element | Rule |
+|---|---|
+| `de_pin` | Klipper syntax; `!` inverts (`!PA12` = active-low `DE`) |
+| Pin set | `tx_pin`/`rx_pin` **or** legacy `down_pin`/`up_pin` when `de_pin` is present |
+| No `de_pin` | Split two-wire profile: `down_pin` + `up_pin` remain required |
+| Termination | 120 Ω at both physical ends of the RS-485 trunk; failsafe bias at the host |
+| Direction | Software GPIO `DE`; hardware `USART CR3.DEM` is deliberately not used (no RTS pin-mux constraint) |
+
+Software `DE` costs roughly 1–2 µs of turnaround versus hardware
+driver-enable, negligible at 115200–2 Mbps. `TC` gating is the critical
+part: releasing `DE` on `TXE` truncates the CRC tail. On CH32V203 the
+same flag is `USART_STATR.TC` (bit 6); on STM32 it is `USART_ISR.TC`.
 
 ---
 
@@ -247,6 +287,7 @@ explicit commissioning (`persist=1` / SWD patch flow).
 ## Configuration
 
 ```ini
+# Split two-wire (DOWN/UP)
 [communication host]
 protocol: uart-multibus
 role: target
@@ -258,11 +299,26 @@ bitrate: 115200
 address: 0x40
 ```
 
-`down_pin`/`up_pin` are required for `protocol: uart-multibus` and are
-direction-named (DOWN = node RX, UP = node TX); the point-to-point
-`tx_scl_pin`/`rx_sda_pin` names are not accepted for this protocol.
-The STM32H503 example configuration is
-`bareBoot/configs/stm32h503-uart-multibus.cfg`.
+```ini
+# RS-485 half-duplex (single DE tied to /RE)
+[communication host]
+protocol: uart-multibus
+role: target
+bootloader: true
+peripheral: USART1
+tx_pin: PB6
+rx_pin: PB7
+de_pin: PA12        # or !PA12 for active-low
+bitrate: 115200
+address: 0x40
+```
+
+`down_pin`/`up_pin` are required for `protocol: uart-multibus` unless
+`de_pin` is set, in which case either `tx_pin`/`rx_pin` or the legacy
+`down_pin`/`up_pin` pair is accepted. Pin names are direction-named
+(DOWN = node RX, UP = node TX). The STM32H503 split example is
+`bareBoot/configs/stm32h503-uart-multibus.cfg`; the STM32G431 RS-485
+example is `bareBoot/configs/stm32g431-rs485.cfg`.
 
 Host side: `bareboot-client`'s `SerialMultibusBus` provides enveloped
 flash sessions on the existing flashing engine, segment scan,
@@ -290,6 +346,20 @@ programmatically. The plain `--serial` direct mode is unchanged.
   scheduled hardware work).
 - Boot baud is fixed at 115200; BRR derives from the 32 MHz reset clock.
 
+## UART Multibus pin notes (STM32G431)
+
+- USART1 on the STM32G4 uses AF7 for TX/RX (PB6/PB7 or PA9/PA10).
+  `bareBoot/platforms/stm32g4` selects `uart-multibus` via the board
+  `.cfg`; the RS-485 example uses PB6 = TX, PB7 = RX, PA12 = `DE`.
+- With `de_pin` set, TX stays in AF push-pull for the whole session and
+  direction is owned solely by `DE` (idle level inverted for `!`).
+  `USART_ISR.TC` is polled before `DE` is released.
+- Without `de_pin`, STM32G4 keeps the split two-wire UP switching
+  behavior shared with STM32H503.
+- Boot baud is fixed at 115200; BRR derives from the 16 MHz HSI reset
+  clock. The RS-485 bootloader image builds in 10,256 B of the 16 KiB
+  slot.
+
 ## UART Multibus pin notes (PY32F072)
 
 - PA10 = DOWN (USART1 RX), PA9 = UP (USART1 TX), classic USART with no
@@ -307,6 +377,10 @@ programmatically. The plain `--serial` direct mode is unchanged.
 - The CH32 GPIO nibble reconfiguration is mandatory: `RxIdle` rewrites
   the PA9 CRH nibble to floating input — an idle push-pull TX would
   fight the shared UP wire. Boot BRR derives from the 144 MHz PCLK2.
+- Optional RS-485 `DE`: set `BAREBOOT_DE_PIN` at build time (Klipper
+  syntax, e.g. `PA12` or `!PB5`). `build.rs` resolves it into
+  `de_pin_generated.rs`; `src/multibus.rs` configures the GPIO output,
+  asserts `DE` before TX, and releases it after `USART_STATR.TC`.
 
 ## UART Multibus pin notes (RP2040)
 
