@@ -481,6 +481,8 @@ Pinned MultiBus register window exposing `barefoc_core::execute_sensor_proxy` on
 2. Write `1` (`transfer`), `2` (`write`), or `3` (`read`) to `0x03D4` (`CMD` self-clears to `0`; `STATUS` transitions to `1` busy).
 3. Poll `0x03D5` until `!= 1`; on `0` (`OK`), read `LEN` bytes from `0x03DC`.
 
+> **Host MCP Helper:** `bareconfig-mcp` exposes this register sequence as the **`bareconfig_i2c_proxy`** tool (backed by `WorkbenchSession::i2c_proxy` in `bareconfig-core`), accepting `node_id`, `cmd` (`"transfer"` | `"write"` | `"read"`, default `"transfer"`), `i2c_addr` (`0x08..=0x7F`), `reg` (default `0`), `len` (`0..=8`, default `1`), and optional `data` bytes for writes.
+
 Persist updated LUT tables to Flash NVM (Sector 14/15 `SLUT` binary codec) by writing `0x55` to `MB_SAVE_CONFIG` (`0x0370`).
 
 ### Runtime Sensor Hot-Rebind

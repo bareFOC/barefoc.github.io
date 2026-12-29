@@ -111,8 +111,58 @@ When `crc_enabled` is `true`, `Tmag5273` verifies CRC-8 (`0x07` polynomial, `0xF
 - **Discovery:** `discovery::CANDIDATE_FREQUENCIES_HZ` probes `[100_000, 500_000, 1_000_000]` Hz.
 - **2-DOF Magnitude Guard & Live XYZ:** `MagneticField3D::plane_angles_guarded(min_magnitude_mt)` (default `1.0` mT) and `Tmag5273Sensor2D` hold the last valid $[\alpha, \beta]$ (`atan2f(x, z)`, `atan2f(y, z)`) when $\|\mathbf{B}\| < \text{min\_magnitude\_mt}$. In `dc` runner, 6-byte `(X, Y, Z)` bursts (`0x12..0x17`) update `SensorMagX`/`Y`/`Z`/`Norm` and compute guarded 2-DOF `JointAngleAlpha`/`JointAngleBeta` on the MCU.
 
+### Scan Health Verification & `bareConfig` Badges
+
+During an on-demand I2C scan (`CMD_SCAN_SENSORS`), a TMAG5273 that passes the one-shot `MANUF_ID` probe is immediately read twice consecutively across `X/Y/Z` and `CONV_STATUS` (`0x12..=0x18`). Each 3-byte compact scan record (`[sensor_type, bus_addr_or_cs, freq_and_flags]`) packs a 2-bit health flag in bits `6..=7` of byte 2 (leaving byte 0, byte 1, and `0..=4` frequency codes intact for healthy sensors):
+
+| Flag | Bits `[7:6]` | `bareConfig` Badge | Meaning |
+|---|---|---|---|
+| `SCAN_FLAG_LIVE` | `00` | **Live** (green) | Consecutive reads succeeded with non-zero magnetic flux. |
+| `SCAN_FLAG_ZERO_FIELD` | `01` | **Zero Field / Fault** (amber) | Sensor responded, but both reads returned all-zero `[X, Y, Z]` (e.g. Standby/brownout reset, missing magnet, or CRC/fault error). |
+| `SCAN_FLAG_UNRESPONSIVE` | `10` | **NACK / Unresponsive** (red) | Initial probe succeeded, but follow-up consecutive reads failed (NACK / bus error). |
+
+Flagged sensors remain listed in the scan results and on `bareConfig` sensor cards (with hover tooltips pointing to cold power cycle, wiring, and raw I2C proxy checks at `0x03D4..=0x03E3`) instead of vanishing silently.
+
 ### Fault Recovery (Brownout / Bus Wedge)
 
-A TMAG5273 brownout (POR) resets all device registers to defaults (standby mode, CRC off) while the driver's cached `Config` desyncs — reads then succeed with zero-valued conversions forever unless the configuration is rewritten. `UniversalSensor::recover()` (in `barefoc-drivers::universal_sensor`) rewrites the cached configuration via `Tmag5273::reconfigure()` for the TMAG variant and returns `false` for other sensor types. The DC runner (`bareFOC/src/runners/foc.rs`) invokes it (after `SensorBusControl::recover_bus()`) when persistent read errors are detected or the magnetic field norm is exactly zero, rate-limited to ~1/s. See `reports/archives/tmag_lockup_investigation.md` for the full audit.
+A TMAG5273 brownout (POR) resets all device registers to defaults (standby mode, CRC off) while the driver's cached `Config` desyncs — reads then succeed with zero-valued conversions forever unless the configuration is rewritten.
+
+- **Blocking path:** `UniversalSensor::recover()` (in `barefoc-drivers::universal_sensor`) rewrites the cached configuration via `Tmag5273::reconfigure()`, followed by `apply_sensor_config(last_sensor_cfg)`.
+- **Async DMA path:** `UniversalSensorAsync::recover_async(cfg, angle_plane)` (in `bareFOC/src/runners/sensor.rs`) rewrites `DEVICE_CONFIG_1/2`, `SENSOR_CONFIG_1/2`, `OPERATING_MODE = ContinuousMeasure`, `MAG_CH_EN = XYZ`, and the active CORDIC `angle_plane` via `Tmag5273::reconfigure_async()`.
+
+The DC runner (`bareFOC/src/runners/foc.rs`) invokes the matching recovery helper (after `SensorBusControl::recover_bus()`) for each populated slot when `consecutive_errors() >= 3 || mag_xyz[i][3] == 0.0`, staggered by `i * 32` ticks and rate-limited to ~1/s per slot (`& 0x3FF == 0`). When all motors are disarmed, changing sensor type, bus address, or `REG_SENSOR_MAP` (`0x0378`) also hot-rebinds the affected slot(s) live without a power cycle. See `reports/archives/tmag_lockup_investigation.md` for the full audit.
+
+---
+
+## 1D Sensor Linearization LUT (`SensorLut1D<N>`)
+
+Off-axis and side-shaft TMAG5273 installations exhibit systematic harmonic angular distortion (often several degrees peak-to-peak) beyond what volatile chip gain/offset registers can remove. `barefoc-core` provides a `#![no_std]` piecewise-linear lookup table, **`SensorLut1D<const N: usize>`** (in `barefoc-core/src/sensors/lut.rs`), applied directly to the raw sensor angle before `zero_offset`.
+
+### Features & API (`barefoc-core/src/sensors/lut.rs`)
+
+- **Fixed-capacity, zero-heap storage:** Default MultiBus table uses `N = 16` knots of `(raw_rad, mech_rad)` pairs.
+- **Periodic or bounded interpolation:** Controlled by `wrap_2pi`:
+  - `wrap_2pi = true` (default for continuous rotary shafts): wraps across the $0 / 2\pi$ seam so the last knot interpolates cleanly back to the first knot.
+  - `wrap_2pi = false` (for bounded hinges/joints): clamps or linearly evaluates within the calibrated endpoint range.
+- **Runtime register interface:** Exposed per motor via MultiBus extension registers `0x03C0..=0x03CF` (see [Multibus — 1D Sensor Linearization LUT](/communication/multibus/#1d-sensor-linearization-lut-0x03c00x03cf)).
+
+### Flash NVM Persistence (`SLUT` Binary Codec)
+
+LUT tables are serialized in Sector 14/15 non-volatile storage alongside motor calibration using the compact **`SLUT`** tagged binary codec:
+
+- Written when the host commits configuration (`MB_SAVE_CONFIG = 0x55` at `0x0370` or **Save NVM** in `bareConfig`).
+- Reloaded automatically on boot so linearized angle feedback is immediately active without host intervention.
+- Corrupted, erased (`0xFF`), or mismatched records safely fall back to disabled pass-through (`len = 0`, `enabled = false`).
+
+### Off-Axis TMAG5273 Calibration Workflow
+
+1. **Select motor & plane:** Set `MB_MOTOR_SELECT` (`0x0158`) and configure the active CORDIC plane (`XY`, `YZ`, or `XZ` via `MB_SENSOR_ANGLE_PLANES` at `0x0368`).
+2. **Clear existing table:** Write `0x01` to `MB_SENSOR_LUT_CTRL` (`0x03C0`) so calibration reads uncompensated angles.
+3. **Collect knots:** Move the shaft/joint to evenly spaced reference positions (e.g. 8–16 points around a full revolution for `wrap_2pi`, or across the travel arc for bounded joints). At each point:
+   - Read **`MB_RAW_ANGLE`** (`0x03CC`) — or click **Capture Raw** in `bareConfig` Studio.
+   - Enter the true mechanical angle (`MB_SENSOR_LUT_MECH`, `0x03C8`).
+   - Select the knot index (`MB_SENSOR_LUT_INDEX`, `0x03C3`) and commit with **`MB_SENSOR_LUT_CTRL = 0x02`** (**Commit Knot**).
+4. **Enable & verify:** Write `0x03` to `MB_SENSOR_LUT_CTRL` (`0x03C0`) (and `0x05`/`0x06` for `2π Wrap` / `Bounded`). Confirm the plotted `(raw°, mech°)` curve in `bareConfig` smoothly corrects deviations from the `y = x` reference line and that **Linearized Angle** matches true mechanical position.
+5. **Persist to Flash:** Write `0x55` to `MB_SAVE_CONFIG` (`0x0370`) (**Save NVM**).
 
 [Back to Sensors](/sensors/){: .btn .btn-docs } [Magnetic Encoders](/sensors/magnetic_sensors/){: .btn .btn-docs }
