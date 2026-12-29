@@ -244,3 +244,18 @@ if applied.request_flash_save {
 
 `DcRunnerState<..., KinematicsConfig<LUT_N>>` receives the boundary enable flag, homing mode, center, margin, per-ray radii, `m_zero`, corner azimuth/stop, and (when the result carries one) the differential matrix. Joint targets are set to the boundary center, `calib_2d_progress` saturates at `LUT_N`, and every pending `calib_cmd` is cleared. `Calib2DApply` reports the joint targets and whether the caller must request a flash save, keeping persistence a runner decision.
 
+---
+
+## 2-DOF Calibration Orchestration (`DcCalib2DRuntime` & `DcCalib2DHost`)
+
+Under `#[cfg(feature = "kinematics-2dof")]`, `barefoc_core::motor::dc::commissioning` also owns the `#![no_std]` 2-DOF calibration orchestration state machine so firmware runners remain thin wrappers:
+
+- **`DcCalib2DConfig`** — centralizes DC (`TMAG5273` under PWM EMI: `stall_confirm_samples = 120`, `stall_vel_threshold = Some(0.35)`) vs. FOC (`stall_confirm_samples = 150`, default threshold) sweep presets via `for_motor_kind(is_dc)`.
+- **`DcCalib2DEnv`** — carries board-level calibration inputs (`is_dc`, `calib_max_current_a`, `calib_max_voltage_v`, `coupling_mask`).
+- **`DcCalib2DHost<const LUT_N: usize>`** — narrow side-effect trait mirroring `SensorlessBenchIo`. Runners implement only `has_current_sense`, `on_sweep_started`, `on_freedrive_started`, `on_rays_progress`, `on_pair_aborted`, `on_pair_zero_targets`, `on_apply_result`, `on_restore_motor`, `clear_all_calib_cmds`, `request_rw_sync`, `request_flash_save`, and `log`.
+- **`DcCalib2DRuntime`** — tracks the active coupled pair, sensor mode, saved pre-probe controller modes, ray-count dirty gating, and freedrive travel envelope, and exposes:
+  - `handle_commands(...)` — dispatches `StartPerimeterSweep`, `StartFreedrive`, `Abort` / `Reset`, and `FinishFreedrive`.
+  - `abort_on_disable_if_needed(...)` — aborts an active scan/sweep when either pair member is disabled.
+  - `step_active(...)` — drives `step_perimeter_sweep` (`Ok(None)` / `Ok(Some)` / `Err`) or `sample_freedrive`, handles `Unwrap2D` anchoring when `fits_within_pi()`, and forwards non-pair motors via `non_pair_motor_target`.
+- **`abort_2dof_pair(...)`** — restores both pair members from probe mode and clears enable/progress/command state locally and via `DcCalib2DHost`.
+
