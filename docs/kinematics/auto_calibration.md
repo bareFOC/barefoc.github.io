@@ -259,3 +259,21 @@ Under `#[cfg(feature = "kinematics-2dof")]`, `barefoc_core::motor::dc::commissio
   - `step_active(...)` — drives `step_perimeter_sweep` (`Ok(None)` / `Ok(Some)` / `Err`) or `sample_freedrive`, handles `Unwrap2D` anchoring when `fits_within_pi()`, and forwards non-pair motors via `non_pair_motor_target`.
 - **`abort_2dof_pair(...)`** — restores both pair members from probe mode and clears enable/progress/command state locally and via `DcCalib2DHost`.
 
+---
+
+## Pass 6 Thin-Wrapper Helpers (`barefoc-stm32` & `barefoc-core`)
+
+Pass 6 extracted the remaining reusable STM32H5 bus-target glue and non-RT motor-task orchestration helpers into library crates:
+
+- **`barefoc_stm32::stm32h5::bus_target_glue`** (gated behind `#[cfg(all(feature = "embassy-stm32", feature = "_stm32h5", feature = "multibus"))]`)
+  - `service_i3c2_target_isr` / `I3c2WatchdogState` — bounded 16-iteration `I3C2` ISR drain loop, stuck-SDA (`> 50 ms`) `RCC_APB3RSTR` recovery, and `>= 150 ms` idle-ISR soft recovery.
+  - `service_i2c2_target_isr` / `service_i2c2_deferred_write` / `I2c2WatchdogState` — P0 `I2C2` byte-pump ISR drain with multi-byte write deferral to `TIM7` (P1) and 1 ms stuck-bus recovery polling.
+- **`barefoc_core::motor::dc::commissioning`**
+  - `BootSeedDefaults`, `BootConfigDecision`, `evaluate_boot_config`, and `apply_blank_nvm_defaults` — pure cold-boot NVM validation, blank-sector detection, 3-tier node-ID persistence gating, and default kinematics seeding.
+- **`barefoc_core::sensors::discovery`**
+  - `dispatch_on_demand_scan` — disarmed-gated on-demand I²C scan with automatic bus-frequency restore (`400_000` Hz fallback).
+  - `resolve_sensor_proxy_dma_status` — maps arming state to `SENSOR_PROXY_STATUS_MOTORS_ARMED` / `SENSOR_PROXY_STATUS_UNSUPPORTED_BUS`.
+- **`barefoc_core::common::diagnostics`**
+  - `RawHilTelemetry::pack` — wrap-safe `sample_loop_us` saturation (`u16::MAX`) and `NaN` phase-current fallback for raw HIL telemetry publishing.
+
+
