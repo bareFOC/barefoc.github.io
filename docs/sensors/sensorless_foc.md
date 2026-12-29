@@ -174,3 +174,11 @@ fi_id_bias: 0.5
 pwm_freq_hz: 32000
 max_mod_index: 0.90
 ```
+
+## Reusable Bench Diagnostic Suite (`barefoc_core::motor::{sensorless_diag, sensorless_bench}`)
+
+Interactive bring-up and commissioning routines live in `barefoc-core` rather than inside the thin `bareFOC` firmware runner:
+
+- **`barefoc_core::motor::sensorless_diag`**: `wrap_angle_pi`, `wrap_deg_180`, `rad_s_to_rpm`, `electrical_error_deg`, and `CoastdownEstimator` (peak/half-period BEMF flux-linkage estimator for command `H`).
+- **`barefoc_core::motor::sensorless_bench`**: `#![no_std]` implementations of commands `J` (`run_cmd_j`), `Z` (`run_cmd_z`), `H` (`run_cmd_h`), `F` (`run_cmd_f`), `T` (`run_cmd_t`), `p` (`run_cmd_p`), `A` (`run_cmd_a`), `E` (`arm_cmd_e` + `step_armed_ortega`), and `measure_dir_sign_with_retry`, abstracted behind `SensorlessBenchIo`.
+- **`barefoc_commander::sensorless`**: `parse_sensorless_cmd`, `SensorlessRunnerParams`, `SensorlessCmdAction`, and `apply_sensorless_cmd` (clamping and setter dispatch).

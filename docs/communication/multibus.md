@@ -448,6 +448,45 @@ If any motor is armed when `SensorProxyCmd` is triggered, the runner rejects the
 | `SensorMagZ` | `0xE3` | `0x2E0` (`736`) | `f32` | RO | Active sensor $B_z$ in mT |
 | `SensorMagNorm` | `0xE4` | `0x2E4` (`740`) | `f32` | RO | Magnitude $\|\mathbf{B}\| = \sqrt{B_x^2 + B_y^2 + B_z^2}$ in mT |
 
+### 1D Sensor Linearization LUT (`0x03C0..=0x03CF`)
+
+Operates on the motor selected by `MB_MOTOR_SELECT` (`0x0158`). Supports up to 16 `(raw_rad, mech_rad)` calibration knots for off-axis / non-linear magnetic sensors (e.g. side-shaft TMAG5273), applied before `zero_offset` in the sensor pipeline.
+
+| Register | Byte Offset | Type | Access | Description |
+|---|---|---|---|---|
+| `MB_SENSOR_LUT_CTRL` | `0x03C0` | `u8` | R/W | Command strobe: `0x01` = clear + disable, `0x02` = commit knot `(INDEX, RAW, MECH)`, `0x03` = enable, `0x04` = disable, `0x05` = `wrap_2pi` on, `0x06` = `wrap_2pi` off |
+| `MB_SENSOR_LUT_FLAGS` | `0x03C1` | `u8` | RO | Bitfield: bit 0 = `enabled`, bit 1 = `wrap_2pi` |
+| `MB_SENSOR_LUT_LEN` | `0x03C2` | `u8` | RO | Valid knot count (`0..=16`) |
+| `MB_SENSOR_LUT_INDEX` | `0x03C3` | `u8` | R/W | Active knot index selector (`0..=15`) |
+| `MB_SENSOR_LUT_RAW` | `0x03C4` | `f32` | R/W | Raw sensor angle (rad) for knot `INDEX` |
+| `MB_SENSOR_LUT_MECH` | `0x03C8` | `f32` | R/W | True mechanical angle (rad) for knot `INDEX` |
+| `MB_RAW_ANGLE` | `0x03CC` | `f32` | RO | Unlinearized raw sensor angle (rad) before LUT and `zero_offset` |
+| `MB_REBOOT_APP` (`REG_REBOOT_APP`) | `0x03D0` | `u8` | R/W | Write `0xA5` (`CMD_REBOOT_APP`) to disarm motors, clear any BareBoot bootloader request mailbox (`REQUEST_APP`), and soft-reset straight back into the application (NOT bootloader). Self-clears to `0`. |
+
+### Downstream I2C Sensor Passthrough Proxy (`0x03D4..=0x03E3`)
+
+Pinned MultiBus register window exposing `barefoc_core::execute_sensor_proxy` on `SENSOR_PROXY_BUS_I2C` (`0`) so hosts can read, write, or probe any device on the downstream I2C sensor bus without modifying sensor slots (all motors must be disarmed, otherwise status returns `4 = motors_armed`):
+
+| Register | Byte Offset | Type | Access | Description |
+|---|---|---|---|---|
+| `REG_I2C_PROXY_CMD` (`MB_I2C_PROXY_CMD`) | `0x03D4` | `u8` | R/W | `0` = none, `1` = transfer (`write_read`), `2` = write, `3` = read (matches `SENSOR_PROXY_CMD_*`). Self-clears to `0`. |
+| `REG_I2C_PROXY_STATUS` (`MB_I2C_PROXY_STATUS`) | `0x03D5` | `u8` | RO | `0` = OK, `1` = busy, `2` = bus_err / NACK, `3` = unsupported_bus, `4` = motors_armed (matches `SENSOR_PROXY_STATUS_*`). |
+| `REG_I2C_PROXY_ADDR` (`MB_I2C_PROXY_ADDR`) | `0x03D6` | `u8` | R/W | 7-bit downstream I2C address (`0x08..=0x7F`). |
+| `REG_I2C_PROXY_LEN` (`MB_I2C_PROXY_LEN`) | `0x03D7` | `u8` | R/W | Payload length (`0..=8`, clamped to 8 bytes). |
+| `REG_I2C_PROXY_REG` (`MB_I2C_PROXY_REG`) | `0x03D8` | `u8` | R/W | Sensor register byte (sent first for `transfer` and `write`). |
+| `REG_I2C_PROXY_DATA` (`MB_I2C_PROXY_DATA`) | `0x03DC..=0x03E3` | `[u8; 8]` | R/W | TX bytes on write (`[REG, DATA[0..LEN]]`); RX bytes populated after read/transfer. |
+
+**Typical sequence (disarmed):**
+1. Write 7-bit address to `0x03D6`, length (`0..=8`) to `0x03D7`, register byte to `0x03D8` (and TX bytes to `0x03DC` for `write`).
+2. Write `1` (`transfer`), `2` (`write`), or `3` (`read`) to `0x03D4` (`CMD` self-clears to `0`; `STATUS` transitions to `1` busy).
+3. Poll `0x03D5` until `!= 1`; on `0` (`OK`), read `LEN` bytes from `0x03DC`.
+
+Persist updated LUT tables to Flash NVM (Sector 14/15 `SLUT` binary codec) by writing `0x55` to `MB_SAVE_CONFIG` (`0x0370`).
+
+### Runtime Sensor Hot-Rebind
+
+When **all motors are disarmed**, modifying `Sensor{0..3}Type`, `Sensor{0..3}BusAddr`, or `REG_SENSOR_MAP` (`0x0378`) triggers the DC runner to rebuild the affected sensor slot(s) live (both blocking and async DMA paths), re-link them into the corresponding motors, reset `mag_xyz` and `TMAG_DETECTED`, and avoid requiring a power cycle. If any motor is armed, the rebind is deferred until all motors are disarmed.
+
 **barefoc.cfg:**
 
 ```ini
@@ -510,6 +549,14 @@ fn comms_tick<T: MultiBusTarget>(target: &mut T, table: &mut barefoc_core::Contr
 ```
 
 The trait is implemented in `barefoc-stm32/src/portability.rs` for `Stm32I2cTarget`, `Stm32I3cTarget`, and `Stm32SpiTarget`. See [HAL Portability Traits](/platforms/hal_portability_traits/#6-multibustarget) for the full description and relationship diagram.
+
+## Reusable Staging & Hook Helpers
+
+To keep board firmware runners thin and host-testable, `barefoc-multibus` exposes portable `#![no_std]` bridge helpers:
+
+- **`barefoc_multibus::sensor_lut_bridge::SensorLutStaging`**: Per-motor 1-D sensor LUT staging buffer, finite-value validation, index clamping, and `REG_SENSOR_LUT_CTRL` command execution.
+- **`barefoc_multibus::proxy_bridge::I2cProxyStaging`**: Accumulates `REG_I2C_PROXY_{ADDR,LEN,REG,DATA}` writes and produces `barefoc_core::SensorProxyRequest` frames (`TRANSFER`, `WRITE`, `READ`).
+- **`barefoc_multibus::hooks`**: Zero-alloc `parse_pin_label`, write-hook decoders (`apply_name_write`, `apply_angle_planes_write`, `sensor_slot_control_table_offset`, `validate_coupling_mask_write`, `decode_sensor_map_write`), in-place `seed_extended_profile_registers` (`#[inline(never)]`), and chunked telemetry packers (`sync_hil_telemetry_chunked`, `sync_mag_slots_chunked`, `sync_rw_block`, `sync_scan_results`, `sync_proxy_results`, `sync_lut_metadata`, `sync_read_only_registers_chunked`) designed to yield between short `BASEPRI`-masked windows on high-speed I2C targets.
 
 
 
