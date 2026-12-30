@@ -46,6 +46,20 @@ Two execution tiers share the loop:
 DC-only boards run the same task loop as hybrid boards instead of a separate runner: `runners/motor_channel.rs::dc_channel_views` hands `MotorChannel<&mut DCMotor, ()>` views to `ActuatorAssembly::step_motors`, while probe setup/restore, per-axis limit policy, and 2-DOF result application come from `barefoc_core::motor::dc::commissioning`.
 
 
+## Unit Convention: Radians Internally, Degrees at the Human Boundary
+
+BareFOC follows SimpleFOC and SI units strictly inside firmware and protocols:
+
+- **Radians (`rad`, `rad/s`) everywhere internal:** FOC math, transforms, observers, PIDs, kinematics, LUTs, `ControlTable` registers, MultiBus/I2C/I3C/UART/CAN/Fibre wire formats, and core SimpleFOC-compatible APIs always use radians. This eliminates $57.2958\times$ gain/setpoint mismatch bugs across the control stack.
+- **Degrees (`°`, `deg/s`) at human-facing boundaries:** GUIs (`bareConfig`), operator readouts, and convenience host accessors convert at the edge.
+
+Canonical helpers:
+
+- **`barefoc-core`**: `barefoc_core::math::{_RAD_TO_DEG, _DEG_TO_RAD, rad_to_deg, deg_to_rad}` (re-exported at the crate root).
+- **`barefoc-master`**: `barefoc_master::{_RAD_TO_DEG, _DEG_TO_RAD, rad_to_deg, deg_to_rad}` plus non-breaking `*_deg` / `*_deg_per_s` helpers on `FishyServoNode` and `BldcFocNode` (`set_joint_target_deg`, `set_angle_deg`, `set_position_deg`, `set_velocity_deg_per_s`, `present_position_deg`, `present_velocity_deg_per_s`, `set_position_limits_deg`).
+
+---
+
 ## Prerequisites
 
 To use BareFOC, ensure your development environment includes:
