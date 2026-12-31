@@ -165,4 +165,16 @@ LUT tables are serialized in Sector 14/15 non-volatile storage alongside motor c
 4. **Enable & verify:** Write `0x03` to `MB_SENSOR_LUT_CTRL` (`0x03C0`) (and `0x05`/`0x06` for `2π Wrap` / `Bounded`). Confirm the plotted `(raw°, mech°)` curve in `bareConfig` smoothly corrects deviations from the `y = x` reference line and that **Linearized Angle** matches true mechanical position.
 5. **Persist to Flash:** Write `0x55` to `MB_SAVE_CONFIG` (`0x0370`) (**Save NVM**).
 
+### Automated Time-Based 1-DOF Sweep Workflow
+
+For bounded hard-stop joints with steep off-axis Hall distortion, BareFOC also provides an automated constant-voltage forward/reverse sweep calibration that fits `5..=16` uniform knots and cancels symmetric backlash and filter/I2C lag:
+
+- **Core API (`barefoc-core/src/sensors/lut.rs`, `#![no_std]` + `libm`):**
+  - `SensorLut1D::fit_uniform_knots(samples, mech_min, mech_max, knot_count)`
+  - `fit_1dof_lut_from_sweeps::<N>(fwd_t, fwd_raw, rev_t, rev_raw, &SweepLutConfig)` returning `(SensorLut1D<N>, SweepLutDiagnostics)` or `SweepLutError` (handles reversed polarity, sequential `2π` unwrapping, leg asymmetry, excessive hysteresis, non-monotonicity, and NaN/Inf guards).
+- **Host Service (`bareConfig/crates/core/src/services/host_calib.rs`):**
+  - `run_host_calib_1dof_lut(session, actor, &HostCalib1DLutConfig)` widens soft limits to `[-100, +100]` rad during the sweep, clears/disables the existing LUT, performs `-V` home → `+V` forward → `-V` reverse sweeps, **always disarms immediately before post-processing**, trims breakaway stiction/endstop dwell via `trim_sweep_leg`, uploads knots via `MB_SENSOR_LUT_{INDEX, RAW, MECH, CTRL=0x02}`, enables (`0x03`), verifies `LEN` & `FLAGS`, and optionally applies soft limits and saves NVM (`MB_SAVE_CONFIG = 0x55`).
+- **MCP Tool (`bareconfig-mcp`):** `bareconfig_host_calibrate_1dof_lut` (requires `motor_slot`, `mech_min_deg`, `mech_max_deg`; optional `knot_count` `5..=16`, `probe_voltage_v`, sweep/guard thresholds, `apply_limits`, `save_nvm`).
+- **GUI (`bareconfig-gui`):** In **1D Sensor Linearization LUT**, enter **Min (°)**, **Max (°)**, and **Knots** (`5..=16`), then click **Auto 1-DOF LUT Sweep**.
+
 [Back to Sensors](/sensors/){: .btn .btn-docs } [Magnetic Encoders](/sensors/magnetic_sensors/){: .btn .btn-docs }
