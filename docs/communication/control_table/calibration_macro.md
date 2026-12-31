@@ -14,9 +14,9 @@ BareFOC implements a "Flash Once and Forget" runtime calibration pipeline that d
 
 ## 1. Runtime Calibration Interfaces
 
-### A. MultiBus Register `0xB0` (`CALIB_CMD`)
+### A. MultiBus Register `0x1D7` (`CALIB_CMD`)
 
-The MultiBus protocol profile registers `REG_CALIB_CMD` (`0xB0`) with self-clearing command semantics:
+The MultiBus protocol profile registers `REG_CALIB_CMD` (`0x1D7`) with self-clearing command semantics:
 
 | Command Byte | Constant | Description | Action |
 |:---:|---|---|---|
@@ -61,7 +61,7 @@ flowchart TD
 
 - **Low-Voltage Safe Clamp (`CALIBRATION_VOLTAGE`, `0x24`)**: The alignment torque is strictly bounded by software voltage limits (typically 1.5 V, or 10-15% of bus voltage), preventing overcurrent trips and mechanical strain on gearboxes.
 - **Movement Threshold Verification**: If the rotor is mechanically stalled or locked, the state machine aborts with `CalibrationError::MovementTooSmall` and keeps the inverter in safe high-Z standby.
-- **Silent Fast Boot (< 1 ms)**: Once calibrated, `CALIBRATION_VALID` (`0x25`) is stored in non-volatile flash. On subsequent power cycles, `motor.hydrate_from_control_table()` loads offsets instantly, enabling immediate closed-loop operation without rotor wiggles or movement.
+- **Silent Fast Boot (< 1 ms)**: Once calibrated, `CALIBRATION_VALID` (`0x28`) is stored in non-volatile flash. On subsequent power cycles, `motor.hydrate_from_control_table()` loads offsets instantly, enabling immediate closed-loop operation without rotor wiggles or movement.
 
 ---
 

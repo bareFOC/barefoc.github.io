@@ -71,7 +71,8 @@ Each motor slot implements an identical internal layout relative to its slot bas
 | `+0x14` | `REG_MOTORx_VOLTAGE_ALIGN` | `f32` | R/W | `3.0` | V | D-axis alignment test voltage |
 | `+0x18` | `REG_MOTORx_HOMING_OFFSET` | `f32` | R/W | `0.0` | rad | Mechanical zero reference offset |
 | `+0x1C` | `REG_MOTORx_CURRENT_OFFSET_A` | `f32` | R/W | `0.0` | A | Phase A current shunt analog offset |
-| `+0x20` | `REG_MOTORx_CURRENT_OFFSET_B` | `f32` | R/W | `0.0` | A | Phase B current shunt analog offset |
+
+> Note: Phase B current offsets live outside the full 32-byte motor slot in extended non-overlapping space (`REG_MOTOR_CURRENT_OFFSET_B_BASE` = `0x310..0x320`, 4 × `f32`, backed by `ControlTable`'s `motor_current_offset_b` sidecar). Similarly, `REG_HARDWARE_UID` (`0x304..0x310`), `REG_VEL_D_GAIN` (`0x320`), `REG_CURRENT_P/I/D_GAIN` (`0x324..0x32C`), and `REG_JOINT_TARGET_BASE` (`0x330..0x340`) live in extended non-overlapping space, and `REG_CALIB_CMD` lives at `0x1D7`.
 
 #### Sensor Type Selection Matrix (`REG_SENSOR0_TYPE..REG_SENSOR3_TYPE` / `REG_MOTORx_SENSOR_TYPE`)
 

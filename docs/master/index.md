@@ -73,7 +73,7 @@ allocates. `unsafe_code` is forbidden by workspace lint inheritance.
 |---|---|---|---|
 | `0x00` | `REG_MODEL_NUMBER` | `u16` | Fingerprinting |
 | `0x02` | `REG_FIRMWARE_VERSION` | `u8` | Fingerprinting |
-| `0x04` | `REG_HARDWARE_UID` | `[u8; 12]` | 96-bit silicon UID fingerprinting |
+| `0x304` | `REG_HARDWARE_UID` | `[u8; 12]` | 96-bit silicon UID fingerprinting (extended non-overlapping sidecar) |
 | `0xE3` | `REG_COUPLING_MASK` | `u8` | `FishyServoNode::set_coupling_mask(mask)` / `coupling_mask()` (`0x01`=(0,1), `0x02`=(2,3), `0x04`=(1,2)); `0xE2` reserved |
 | `0x123` | `REG_SAVE_CONFIG_CMD` | `u8` | NVM commit trigger (`0x55`) |
 | `0x12C` | `REG_TORQUE_ENABLE` / `REG_COMMAND_BLOCK` | `u8` / 16 B | Emergency broadcast disarm (write `0`); start of 16-byte `CommandBlock` |
@@ -86,8 +86,8 @@ allocates. `unsafe_code` is forbidden by workspace lint inheritance.
 | `0x144` | `REG_PRESENT_POSITION` | `f32` | Telemetry |
 | `0x148` | `REG_PRESENT_VELOCITY` | `f32` | Telemetry |
 | `0x14C` | `REG_PRESENT_CURRENT` | `f32` | Telemetry |
-| `0x16C` | `REG_JOINT_TARGET_BASE` | `f32` | Base of extended slot array (slot `i` = base + `i*4`) |
-| `0x170`–`0x178` | joint 1..3 targets | `f32` | Extended angle targets for joints 1, 2, 3 |
+| `0x330` | `REG_JOINT_TARGET_BASE` | `f32` | Base of extended slot array (slot `i` = base + `i*4`) |
+| `0x334`–`0x33C` | joint 1..3 targets | `f32` | Extended angle targets for joints 1, 2, 3 |
 | `0x184` | `REG_PRESENT_BUS_POWER` | `f32` | Extended power telemetry |
 | `0x1AC` | `REG_GOAL_TORQUE_FF` | `f32` | Torque feedforward setpoint |
 | `0x1C0` | `REG_WATCHDOG_TIMEOUT_MS` | `u16` | Watchdog keepalive / timeout |
@@ -188,9 +188,9 @@ if caps & CAP_DUAL_ENCODER != 0 {
 ### 4.2 `FishyServoNode`
 
 Joint 0 targets `REG_GOAL_POSITION` (`0x130`). Joints 1..3 use slots 1..3 of
-`REG_JOINT_TARGET_BASE` (`0x16C + joint_index*4`, i.e. `0x170`, `0x174`,
-`0x178`) in the spare RAM tail, avoiding the velocity/current/voltage goal
-registers.
+`REG_JOINT_TARGET_BASE` (`0x330 + joint_index*4`, i.e. `0x334`, `0x338`,
+`0x33C`) in the extended non-overlapping space, avoiding the thermal and
+scan-result registers.
 
 ```rust
 use barefoc_master::FishyServoNode;
