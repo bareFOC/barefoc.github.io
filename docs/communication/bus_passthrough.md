@@ -56,27 +56,27 @@ servo framing in [MultiBus](/communication/multibus/).
 
 ---
 
-## 2. Frame format
+## 2. Frame format (protocol v2)
 
 ```text
-[0xA5][version][opcode][bus][node][hi][lo][len][payload ...][crc16]
-   0     1        2      3    4    5   6    7      8..8+len   +2
+[0xA5][version=0x02][opcode][bus][node][hi][lo][len_lo][len_hi][payload ...][crc16_le]
+   0        1          2      3    4    5   6     7       8      9..9+len       +2
 ```
 
 | Field | Size | Meaning |
 |---|---|---|
 | sync | 1 | `0xA5` |
-| version | 1 | `0x01` |
+| version | 1 | `0x02` |
 | opcode | 1 | Request opcode; responses set bit 7 (`opcode \| 0x80`) |
 | bus | 1 | Partitioned bus ID (§4) |
 | node | 1 | Target node address on that bus |
-| hi / lo | 1 + 1 | Request: big-endian 16-bit register pointer. Response: typed status / sub-status flags |
-| len | 1 | Payload length, `0..=128` |
+| hi / lo | 1 + 1 | Request: big-endian 16-bit register pointer (or raw-read length for `OP_RAW_READ`). Response: typed status / sub-status flags |
+| len | 2 | Little-endian `u16` payload length (`len_lo`, `len_hi`), `0..=512` |
 | payload | `len` | Little-endian register values or opcode-specific data |
-| crc16 | 2 | CRC-16/CCITT-FALSE (poly `0x1021`, init `0xFFFF`, no reflection, XOR-out `0x0000`) over bytes `0..8+len`, appended little-endian |
+| crc16 | 2 | CRC-16/CCITT-FALSE (poly `0x1021`, init `0xFFFF`, no reflection, XOR-out `0x0000`) over bytes `0..9+len`, appended little-endian |
 
-Maximum payload is `128` bytes (`barefoc_master::MAX_STREAM_PAYLOAD`), giving a
-deterministic maximum frame of **138 bytes**. Both sides use one stack buffer;
+Maximum payload is **`512` bytes** (`PT_MAX_PAYLOAD = 512`, `PT_HEADER_LEN = 9`, `PT_OVERHEAD = 11`), giving a
+deterministic maximum frame of **523 bytes** (`MAX_FRAME_LEN = 523`). Both sides use one stack buffer;
 there is no heap and no `dyn Transport`.
 
 A frame with an invalid CRC, unsupported version or oversized payload is
@@ -92,13 +92,21 @@ error status but **does not exit passthrough mode**.
 | `0x01` | `OP_PING` | Link/status check; legal in normal mode |
 | `0x02` | `OP_ENTER` | Enter passthrough (disarmed only) |
 | `0x03` | `OP_EXIT` | Leave passthrough, broadcast disarm |
-| `0x04` | `OP_GET_INFO` | Protocol version, bus mask, MTU, firmware version |
+| `0x04` | `OP_GET_INFO` | Protocol version, capabilities, MTU, firmware version, OTA chunk size, and `BusDescriptor[]` manifest |
+| `0x05` | `OP_DISCOVER` | UDP auto-discovery probe (returns the same manifest payload as `OP_GET_INFO`) |
 | `0x10` | `OP_READ` | Register read on selected bus |
 | `0x11` | `OP_WRITE` | Register write on selected bus |
 | `0x12` | `OP_SYNC_WRITE` | Atomic raw packet dispatch (`send_packet`) |
+| `0x13` | `OP_RAW_WRITE` | Raw downstream write (no register prefix) |
+| `0x14` | `OP_RAW_READ` | Raw downstream read (`[hi, lo]` = big-endian length) |
+| `0x15` | `OP_SET_BUS_CONFIG` | Atomic downstream bus config targeting `frame.bus` (`[baud: u32 LE][timeout_ms: u16 LE]`) |
 | `0x20` | `OP_SCAN_BUS` | Single-frame I2C address bitmask |
 | `0x30` | `OP_KEEPALIVE` | Refresh watchdog without bus I/O |
 | `0x31` | `OP_EMERGENCY_STOP` | Immediate disarm and exit |
+| `0x40` | `OP_OTA_BEGIN` | Begin host OTA update (`[total_size: u32 LE][crc32: u32 LE][target_slot: u8]`; refused with `NotDisarmed` if armed) |
+| `0x41` | `OP_OTA_WRITE` | Idempotent host OTA chunk write (`[offset: u32 LE][chunk..]`) |
+| `0x42` | `OP_OTA_COMMIT` | Verify full IEEE CRC-32 (`[crc32: u32 LE]`) and mark inactive slot bootable |
+| `0x43` | `OP_OTA_REBOOT` | Reboot host board into newly committed image (refused with `NotDisarmed` if armed) |
 
 Responses echo `opcode | 0x80` and set `hi` to one of:
 
@@ -109,15 +117,26 @@ Responses echo `opcode | 0x80` and set `hi` to one of:
 | `0x02` | `NotInPassthrough` | `0x09` | `UnsupportedOpcode` |
 | `0x03` | `InvalidBus` | `0x0A` | `UnsupportedVersion` |
 | `0x04` | `BusNak` | `0x0B` | `ExecutionFault` |
-| `0x05` | `BusTimeout` | | |
+| `0x05` | `BusTimeout` | `0x0C` | `SessionExpired` |
 | `0x06` | `BusBusy` | | |
 
 On the host, `BusNak` maps to `TransportError::NoAcknowledge`, `BusTimeout` to
 `TransportError::Timeout`, and the safety/protocol statuses to
 `TransportError::Protocol` with a stable static message.
 
-`OP_GET_INFO` returns 11 bytes: protocol version (`u8`), supported bus bitmask
-(`u32` LE), maximum payload (`u16` LE), firmware version (`u32` LE).
+`OP_GET_INFO` and `OP_DISCOVER` return a **14-byte `DeviceInfo` header** immediately
+followed by `bus_count` × **8-byte `BusDescriptor`** entries in a single packet:
+
+| Offset | Field | Type | Description |
+|---|---|---|---|
+| `0` | `protocol_version` | `u8` | `0x02` |
+| `1..5` | `supported_buses` | `u32` LE | Capability bitmask (`BUS_CAP_I2C`, `BUS_CAP_UART`, `BUS_CAP_CAN`, `BUS_CAP_LOCAL`, `BUS_CAP_HOST_OTA = 1 << 4`) |
+| `5..7` | `max_payload` | `u16` LE | Maximum frame payload (`512`) |
+| `7..11` | `firmware_version` | `u32` LE | Bridge firmware version |
+| `11..13` | `ota_max_chunk` | `u16` LE | Max bytes per `OP_OTA_WRITE` chunk (`0` if unsupported) |
+| `13` | `bus_count` | `u8` | Number of trailing `BusDescriptor` entries |
+
+Each `BusDescriptor` is 8 bytes LE: `[bus_id: u8][mode: u8][default_baud: u32 LE][flags: u8][reserved: u8]`.
 
 ---
 
@@ -131,11 +150,39 @@ On the host, `BusNak` maps to `TransportError::NoAcknowledge`, `BusTimeout` to
 | `0xF0` | `LOCAL_FC` | Local control table: firmware, capabilities, error flags, thermal telemetry, mode state |
 | `0xFF` | `BROADCAST_ALL` | Mode entry verification and disarm broadcast |
 
-The local FC table begins at `0x00`: mode state (`u8`, `0` normal / `1`
-passthrough), firmware version (`u32` at `0x02`), capabilities (`u32` at
-`0x08`), error flags (`u32` at `0x0C`), temperature in °C (`f32` at `0x10`),
-and watchdog timeout mirror (`u16` at `0x14`). Writing the watchdog register
-over `0xF0` reconfigures the device's safety timer.
+The local FC table begins at `0x00`:
+
+| Offset | Constant | Type | Access | Description |
+|---|---|---|---|---|
+| `0x00` | `LOCAL_REG_MODE_STATE` | `u8` | RO | `0` normal, `1` passthrough |
+| `0x02` | `LOCAL_REG_FIRMWARE_VERSION` | `u32` LE | RO | Bridge firmware version |
+| `0x08` | `LOCAL_REG_CAPABILITIES` | `u32` LE | RO | Capability bitmask |
+| `0x0C` | `LOCAL_REG_ERROR_FLAGS` | `u32` LE | RO | Bridge error bitmask |
+| `0x10` | `LOCAL_REG_TEMPERATURE` | `f32` LE | RO | Thermal telemetry (°C) |
+| `0x14` | `LOCAL_REG_WATCHDOG_TIMEOUT_MS` | `u16` LE | R/W | Safety watchdog timeout (default `500` ms; `1000` ms recommended on UDP) |
+
+Per-bus discovery and configuration are no longer carried in `BUS_LOCAL`
+registers: protocol v2 reports all populated buses via `BusDescriptor[]` in
+`OP_GET_INFO` / `OP_DISCOVER` and configures baud/timeout atomically with
+`OP_SET_BUS_CONFIG` (`0x15`).
+
+**`BusMode` values:**
+
+| Value | Variant | Electrical / Framing Mode |
+|---|---|---|
+| `0` | `I2c` | I2C controller (`0x00..=0x0F`) |
+| `1` | `UartFullDuplex` | Full-duplex TTL UART (`0x10..=0x1F`) |
+| `2` | `Rs485` | Half-duplex RS-485 with `DE`/`!RE` direction control |
+| `3` | `UartSingleWire` | Dual-pin (`TX` + `RX` externally tied) single-wire UART with TX-echo discard |
+| `4` | `Can` | CAN / FDCAN bus (`0x20..=0x2F`) |
+
+### Dual-Pin Single-Wire UART Wiring & Echo Discard
+
+Single-wire UART slots (`BusMode::UartSingleWire`, e.g. bus `0x12`) intentionally use **separate `TX` and `RX` pins** tied externally to the shared data line (open-drain `TX` or diode/resistor tie), rather than runtime pin-mux switching. Because `RX` listens to every transmitted byte, firmware strips the echoed prefix using the `#![no_std]` helpers in `bareboot-passthrough`:
+
+- `strip_tx_echo(tx_len, rx)` — slices past the `tx_len` echoed bytes.
+- `verify_and_strip_tx_echo(tx, rx)` — verifies the echo matches byte-for-byte and returns `Err(index)` on bus contention.
+- `Rs485Turnaround` — computes conservative 8N1 byte-time and `DE`/`!RE` release delays (`tx_release_delay_us(baud)`) for half-duplex RS-485 slots.
 
 `OP_SCAN_BUS` returns a **16-byte bitmask** covering all 128 seven-bit I2C
 addresses in one round trip; bit `n` is set when address `n` acknowledged.
@@ -224,6 +271,29 @@ loop {
 `usb-cdc-passthrough` feature (`UsbCdcReader`, `UsbCdcWriter`, `UsbCdcStream`).
 The existing USART CDC path is an interchangeable attachment: the server is
 generic over `embedded_io` and produces byte-identical responses for both.
+
+### Configurable ESP32-S3/P4 Wi-Fi UDP Passthrough (`barefoc-esp32`)
+
+Enable the `passthrough` feature on `barefoc-esp32` to integrate multi-bus and Wi-Fi UDP passthrough into an ESP32-S3/P4 application without hardcoding network credentials, IP addresses, ports, or GPIO pins:
+
+- `WifiPassthroughConfig` / `WifiPassthroughMode`: choose `SoftAp { ssid, password, ip, prefix_len, dhcp_enabled }` or `Sta { ssid, password }`, plus `listen_port`, `watchdog_ms`, and `max_datagram_len`.
+- `DownstreamBusConfig`: declare placeholder GPIO pin descriptors for `I2c`, `UartFullDuplex`, `Rs485`, and dual-pin `UartSingleWire` slots.
+- `PassthroughBusRouter<I, U, O>`: implements v2 `bareboot_passthrough::BusAccess`, routing `0x00..=0x0F` to `I2cBusPort`, `0x10..=0x1F` to `UartBusPort`, `0xF0` to `LocalControlTable`, `OP_GET_INFO` / `OP_DISCOVER` via `bus_descriptors`, `OP_SET_BUS_CONFIG` via `configure_bus`, and optional `OP_OTA_*` to a `HostOtaPort` backend via `.with_ota(...)`.
+- `UdpPeerGuard`: single-owner session guard shared between UDP and USB CDC-ACM tasks; returns `StatusCode::BusBusy` if a second peer tries to hijack an active session and releases on `OP_EXIT` or watchdog expiry.
+
+### UDP Auto-Discovery & Android SoftAP Socket Binding
+
+`bareboot_passthrough::udp::discover_udp_bridges(port, timeout)` broadcasts an `OP_DISCOVER` (`0x05`) frame and collects responding `DiscoveredBridge` entries containing the bridge address, `DeviceInfo`, and `BusDescriptor[]` manifest. `bareConfig` runs this probe (150 ms timeout) during transport scans under **Wi-Fi UDP (Passthrough)** while retaining manual endpoint editing.
+
+> **Android SoftAP note:** When connected to a SoftAP with no internet route, Android may route UDP sockets over cellular unless the socket file descriptor is bound via `android.net.Network.bindSocket(fd)` before sending/receiving. Use `UdpStream::socket()` to obtain the underlying socket before issuing traffic.
+
+### Host Board OTA & MCP Tooling
+
+`bareboot_client::run_host_ota(session, image, target_slot, on_progress)` computes IEEE 802.3 CRC-32, streams idempotent `OP_OTA_WRITE` chunks sized to the bridge's advertised `ota_max_chunk`, commits via `OP_OTA_COMMIT`, and reboots via `OP_OTA_REBOOT`.
+
+In `bareconfig-mcp`:
+- `bareconfig_flash_firmware` and `bareconfig_flash_bootloader` accept optional `bus_id` (defaults to `0x00` for I2C0) and `baud` for targeting downstream UART/RS-485/single-wire/I2C buses over passthrough.
+- `bareconfig_flash_host_ota` maps to `FlashBackend::HostOta` to update the host bridge board itself over `udp://` or `serial://`.
 
 ---
 

@@ -42,6 +42,9 @@ Field Oriented Control requires continuous knowledge of rotor position to mainta
 9. [**Sensorless Sinusoidal FOC (`OrtegaFluxFoc` & `HybridHfiFoc`)**](/sensors/sensorless_foc/):
    Active-Flux Ortega observer (`sensorless_ortega`), `V0`-synced Square-Wave / `HFI_45` with Flux-Intensifying `FI` bias (`sensorless_hfi`), and the automated saliency/SNR commissioning gate.
 
+10. [**Auxiliary Sensors & IMUs**](/sensors/aux_sensors/):
+    `AuxSensor` trait, shared `RegBus` (I2C + SPI), extended `0x2C0..0x304` telemetry block, and standalone `stk8328-rs` and `lsm6dsv-rs` driver crates.
+
 ---
 
 ## Configuring Sensors in `barefoc.cfg`

@@ -483,6 +483,19 @@ Pinned MultiBus register window exposing `barefoc_core::execute_sensor_proxy` on
 
 > **Host MCP Helper:** `bareconfig-mcp` exposes this register sequence as the **`bareconfig_i2c_proxy`** tool (backed by `WorkbenchSession::i2c_proxy` in `bareconfig-core`), accepting `node_id`, `cmd` (`"transfer"` | `"write"` | `"read"`, default `"transfer"`), `i2c_addr` (`0x08..=0x7F`), `reg` (default `0`), `len` (`0..=8`, default `1`), and optional `data` bytes for writes.
 
+### Two-Mode Zero Position Command (`0x03E4`)
+
+Operates on the motor selected by `MB_MOTOR_SELECT` (`0x0158`). Self-clears to `0` after queuing.
+
+| Register | Byte Offset | Type | Access | Description |
+|---|---|---|---|---|
+| `REG_SET_ZERO_CMD` (`MB_SET_ZERO_CMD`) | `0x03E4` | `u8` | R/W | `0` = idle / no-op, `1` = manual zero (*Set Zero Here*), `2` = midpoint zero (*Center Between Limits*). Self-clears to `0`. |
+
+- **Mode `1` (`CMD_SET_ZERO_MANUAL` — Set Zero Here):** Captures the selected motor's current linearized shaft angle (after `SensorLut1D`, before `zero_offset`) into `zero_offset`. If existing soft limits are valid (`min_position_limit < max_position_limit` and finite), both limits and the active `target` are shifted by `old_zero - new_zero` so physical hard stops stay fixed in world coordinates.
+- **Mode `2` (`CMD_SET_ZERO_MIDPOINT` — Center Between Limits):** Requires valid soft limits (`min_position_limit < max_position_limit` and finite). Advances `zero_offset` by `(min + max) * 0.5` and re-centers soft limits symmetrically to `[-half_span, +half_span]` where `half_span = (max - min) * 0.5`. Returns a no-op if limits are equal, inverted, or non-finite.
+
+> **Host MCP Helper:** `bareconfig-mcp` exposes this command as **`bareconfig_set_zero`** (`node_id`, `motor_slot`, `mode`: `"manual"` | `"midpoint"`, optional `save_nvm`), backed by `WorkbenchSession::set_zero_position` in `bareconfig-core`.
+
 Persist updated LUT tables to Flash NVM (Sector 14/15 `SLUT` binary codec) by writing `0x55` to `MB_SAVE_CONFIG` (`0x0370`).
 
 ### Runtime Sensor Hot-Rebind

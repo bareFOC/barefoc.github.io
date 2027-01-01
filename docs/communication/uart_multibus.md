@@ -68,7 +68,7 @@ Every frame on DOWN and UP uses the same envelope:
 |---|---|---|
 | Preamble | 2 B | `0x55 0xA5` |
 | ADDR | 1 B | `0x00` unassigned, `0x01..=0x7F` session address (provision in `0x08..=0x77`), `0xFF` broadcast (control only) |
-| CTRL | 1 B | `[7:4]` channel: `0` control/discovery, `1` bareBoot Katapult payload (byte-identical inner frame, ≤192 B), `2` app register payload; bit0 `DIR` (1 = node → host); bit1 reserved in v1 |
+| CTRL | 1 B | `[7:4]` channel: `0` control/discovery, `1` bareBoot Katapult payload (byte-identical inner frame, ≤192 B), `2` app register payload; bit0 `DIR` (`0x01`, 1 = node → host); bit1 `ACK_REQ` (`0x02`, reserved in v1); bit2 `ALERT_PENDING` (`0x04`, node → host piggybacked alert flag) |
 | LEN | 2 B LE | Payload length, ≤512 B on the wire |
 | PAYLOAD | LEN B | Channel payload |
 | CRC16 | 2 B LE | Katapult CRC16-CCITT over `ADDR..PAYLOAD` |
@@ -76,6 +76,22 @@ Every frame on DOWN and UP uses the same envelope:
 Frames with a bad LEN or CRC are dropped, never executed. The inner
 Katapult frame (channel 1) keeps its own CRC, so an envelope-level
 mishap still fails closed.
+
+### Zero-bandwidth alert signaling (`CTRL_ALERT_PENDING`)
+
+Bit 2 (`0x04`) of `CTRL` is defined as `CTRL_ALERT_PENDING` on node → host
+replies (`DIR = 1`). For example, an app-channel reply carries `0x21` when
+no alert is pending and `0x25` when an alert is pending.
+
+- **Node side (`Stm32UartMultibusTarget`)**: call `set_alert_pending(true)`
+  when a fault, status change, or deferred event needs host attention. Every
+  subsequent node → host reply envelope sets bit 2 automatically with zero
+  extra wire bytes or polling traffic.
+- **Host side (`SerialMultibusBus` / `LinuxUartMultibusTransport`)**: each
+  accepted reply envelope updates `last_alert_pending()` from
+  `ctrl_alert(ctrl)`. When set, the host can fetch the node's status/fault
+  registers on the next turn without having spent dedicated alert-polling
+  bandwidth while the bus was healthy.
 
 ### Streaming-skip reception
 
@@ -138,10 +154,9 @@ to force UP floating and abort the session.
 
 ---
 
-## RS-485 half-duplex profile (`de_pin`)
+## RS-485 half-duplex profile (`protocol: rs485`)
 
-A `protocol: uart-multibus` port may declare an optional `de_pin`
-instead of the split UP switching. `DE` is tied to `/RE` on the
+Use `protocol: rs485` with `tx_pin`, `rx_pin`, and `de_pin`. `DE` is tied to `/RE` on the
 transceiver (one-pin direction control): the node holds `DE`
 de-asserted while idle or receiving, asserts it before the first byte
 enters the TX data register, and releases it only after hardware
@@ -284,25 +299,63 @@ explicit commissioning (`persist=1` / SWD patch flow).
 
 ---
 
-## Configuration
+## Configuration (Four UART Profiles)
+
+Legacy `down_pin`/`up_pin` names have been removed across `bare-bsp`, `bareBoot`, `barefoc-stm32`, and `bareConfig`. All four UART profiles use standardized `tx_pin`/`rx_pin`/`data_pin`/`de_pin` fields:
 
 ```ini
-# Split two-wire (DOWN/UP)
+# 1. Point-to-point full-duplex UART
+[communication host]
+protocol: uart
+role: target
+bootloader: true
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 250000
+```
+
+```ini
+# 2. Split two-wire multi-drop (node TX switched RxIdle / OD / PP)
 [communication host]
 protocol: uart-multibus
 role: target
 bootloader: true
 peripheral: USART1
-down_pin: PB7
-up_pin: PB6
+tx_pin: PB6
+rx_pin: PB7
 bitrate: 115200
 address: 0x40
 ```
 
 ```ini
-# RS-485 half-duplex (single DE tied to /RE)
+# 3a. Single-wire half-duplex via STM32 USART_CR3.HDSEL = 1 (RX pin stays free)
 [communication host]
-protocol: uart-multibus
+protocol: uart-single-wire
+role: target
+bootloader: true
+peripheral: USART1
+data_pin: PB6
+bitrate: 250000
+address: 0x40
+```
+
+```ini
+# 3b. Single-wire half-duplex via externally tied tx_pin + rx_pin
+[communication host]
+protocol: uart-single-wire
+role: target
+bootloader: true
+peripheral: USART1
+tx_pin: PB6
+rx_pin: PB7
+bitrate: 250000
+address: 0x40
+```
+
+```ini
+# 4. RS-485 half-duplex (single DE tied to /RE)
+[communication host]
+protocol: rs485
 role: target
 bootloader: true
 peripheral: USART1
@@ -313,12 +366,9 @@ bitrate: 115200
 address: 0x40
 ```
 
-`down_pin`/`up_pin` are required for `protocol: uart-multibus` unless
-`de_pin` is set, in which case either `tx_pin`/`rx_pin` or the legacy
-`down_pin`/`up_pin` pair is accepted. Pin names are direction-named
-(DOWN = node RX, UP = node TX). The STM32H503 split example is
-`bareBoot/configs/stm32h503-uart-multibus.cfg`; the STM32G431 RS-485
-example is `bareBoot/configs/stm32g431-rs485.cfg`.
+> **Single-wire electrical note:** Both `SingleWireHdsel` (`data_pin`) and `SingleWireTied` (`tx_pin` + `rx_pin`) hold the bus floating when idle with internal pull-ups disabled (to protect shared $V_{OL}$ margin). Provide an external $R_p = 2.2\text{ k}\Omega$ pull-up on the host/harness, and use a tri-stating or open-drain adapter rather than a bare push-pull USB-UART dongle.
+
+The STM32H503 split example is `bareBoot/configs/stm32h503-uart-multibus.cfg`; the STM32G431 RS-485 example is `bareBoot/configs/stm32g431-rs485.cfg`.
 
 Host side: `bareboot-client`'s `SerialMultibusBus` provides enveloped
 flash sessions on the existing flashing engine, segment scan,
