@@ -572,7 +572,23 @@ To keep board firmware runners thin and host-testable, `barefoc-multibus` expose
 - **`barefoc_multibus::sensor_lut_bridge::SensorLutStaging`**: Per-motor 1-D sensor LUT staging buffer, finite-value validation, index clamping, and `REG_SENSOR_LUT_CTRL` command execution.
 - **`barefoc_multibus::proxy_bridge::I2cProxyStaging`**: Accumulates `REG_I2C_PROXY_{ADDR,LEN,REG,DATA}` writes and produces `barefoc_core::SensorProxyRequest` frames (`TRANSFER`, `WRITE`, `READ`).
 - **`barefoc_stm32::stm32h5::comms_runner_macro::stm32_define_comms_runner!`** / **`barefoc_stm32::stm32h5::dc_runner_macro::stm32_define_dc_only_runner!`** / **`barefoc_stm32::runner_macros`**: Houses the concrete STM32 Embassy runner bodies extracted verbatim from `bareFOC/src/runners/{comms,foc,motor_channel}.rs` so the `.cfg`-driven firmware crate stays a ~1,025-line thin orchestration shell while preserving `#[inline(never)]` stack boundaries, `#[interrupt]` vectors, and `BASEPRI=0x10` locks.
-- **`barefoc_multibus::hooks`**: Zero-alloc `parse_pin_label`, write-hook decoders (`apply_name_write`, `apply_angle_planes_write`, `sensor_slot_control_table_offset`, `validate_coupling_mask_write`, `decode_sensor_map_write`), in-place `seed_extended_profile_registers` (`#[inline(never)]`), `ExtendedProfileHooks` / `register_extended_profile_hooks` (`#[inline(never)]`), `compute_slot_supported_masks`, snapshot/routing helpers (`extract_scan_records`, `should_sync_lut_staged`, `read_ro_register_bytes`, `seed_slot_supported_masks_from_table`), and the full chunked telemetry orchestrator (`TargetSyncHost`, `SyncDirtyFlags`, `LutMetadataSnapshot`, `sync_telemetry_all_chunked`) designed to yield between short `BASEPRI`-masked windows on high-speed I2C targets.
+- **`barefoc_multibus::hooks`**: Zero-alloc `parse_pin_label`, write-hook decoders (`apply_name_write`, `apply_angle_planes_write`, `apply_mag_ranges_write`, `sensor_slot_control_table_offset`, `validate_coupling_mask_write`, `decode_sensor_map_write`), in-place `seed_extended_profile_registers` (`#[inline(never)]`), `ExtendedProfileHooks` / `register_extended_profile_hooks` (`#[inline(never)]`), `compute_slot_supported_masks`, snapshot/routing helpers (`extract_scan_records`, `should_sync_lut_staged`, `read_ro_register_bytes`, `seed_slot_supported_masks_from_table`), and the full chunked telemetry orchestrator (`TargetSyncHost`, `SyncDirtyFlags`, `LutMetadataSnapshot`, `sync_telemetry_all_chunked`) designed to yield between short `BASEPRI`-masked windows on high-speed I2C targets.
+
+### Per-Slot Sensor Range Register (`REG_SENSOR_MAG_RANGES`, `0x036C`)
+
+| Offset | Size | Access | Description |
+|---|---|---|---|
+| `0x036C..=0x036F` | 4 B | RW | Per-slot TMAG5273 magnetic range `[S0, S1, S2, S3]`: bit 0 = `Z_RANGE`, bit 1 = `X_Y_RANGE` (`0` = `Range::Low`, `1` = `Range::High`; reserved bits `[7:2]` masked). Default `0x03` (`High/High`). Persisted in Sector 15 NVM (`REG_SENSOR0..3_MAG_RANGE`, `0x34..=0x37`). |
+
+### Per-Motor Disable Mode Register (`REG_DISABLE_MODES`, `0x03F0`)
+
+| Offset | Size | Access | Description |
+|---|---|---|---|
+| `0x03F0..=0x03F3` | 4 B | RW | Per-motor disable output mode `[M0, M1, M2, M3]`: `0` = **Coast** (Hi-Z / freewheeling, default), `1` = **Brake** (slow-decay low-side short-brake, e.g. `IN1=1, IN2=1` on DRV8411A). Unknown values and erased flash (`0xFF`) clamp to `0` (`Coast`). Persisted in Sector 15 NVM (`REG_MOTOR0..3_DISABLE_MODE`, `0x38..=0x3B`). |
+
+- **Boot-up state**: Immediately at boot, each motor is placed into its saved NVM disable mode (`Coast` or `Brake`).
+- **Live switching while disabled**: Writing `REG_DISABLE_MODES` while a motor is already disarmed (and **not** fault-disarmed) applies the new output state (`Coast` or `Brake`) immediately on the next control tick.
+- **Safety invariant**: Whenever a `SafetySupervisor` fault disarm fires (`safety_out.disarm`), the firmware **always** forces **Coast (Hi-Z)** regardless of `REG_DISABLE_MODES`. Brake mode is applied only on normal host disable (`!enabled`).
 
 
 

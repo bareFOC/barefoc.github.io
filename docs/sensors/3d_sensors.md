@@ -127,8 +127,25 @@ Flagged sensors remain listed in the scan results and on `bareConfig` sensor car
 
 A TMAG5273 brownout (POR) resets all device registers to defaults (standby mode, CRC off) while the driver's cached `Config` desyncs — reads then succeed with zero-valued conversions forever unless the configuration is rewritten.
 
-- **Blocking path:** `UniversalSensor::recover()` (in `barefoc-drivers::universal_sensor`) rewrites the cached configuration via `Tmag5273::reconfigure()`, followed by `apply_sensor_config(last_sensor_cfg)`.
-- **Async DMA path:** `UniversalSensorAsync::recover_async(cfg, angle_plane)` (in `bareFOC/src/runners/sensor.rs`) rewrites `DEVICE_CONFIG_1/2`, `SENSOR_CONFIG_1/2`, `OPERATING_MODE = ContinuousMeasure`, `MAG_CH_EN = XYZ`, and the active CORDIC `angle_plane` via `Tmag5273::reconfigure_async()`.
+- **Blocking path:** `UniversalSensor::recover()` (in `barefoc-drivers::universal_sensor`) rewrites the cached configuration via `Tmag5273::reconfigure()`, followed by `apply_sensor_config(last_sensor_cfg)` and `set_mag_range(mag_range)`.
+- **Async DMA path:** `UniversalSensorAsync::recover_async(cfg, angle_plane, mag_range)` (in `barefoc-drivers::universal_sensor`) rewrites `DEVICE_CONFIG_1/2`, `SENSOR_CONFIG_1/2`, `OPERATING_MODE = ContinuousMeasure`, `MAG_CH_EN = XYZ`, the active CORDIC `angle_plane`, and the per-slot magnetic range (`XY_RANGE`, `Z_RANGE`) via `Tmag5273::reconfigure_async()`.
+
+### Per-Slot Magnetic Measurement Range (`MB_SENSOR_MAG_RANGES`, `0x036C`)
+
+Each TMAG5273 slot (`S0..S3`) has an independent 1-byte range register mirroring `SENSOR_CONFIG_2` (`0x03`) bits `[1:0]`:
+
+- **MultiBus address:** `0x036C..=0x036F` (4 bytes `[S0, S1, S2, S3]`)
+- **ControlTable / NVM offset:** `0x34..=0x37` (`REG_SENSOR0..3_MAG_RANGE`)
+- **Bit layout:**
+  - Bit 0 (`0x01`): `Z_RANGE` (`0` = `Range::Low` high-sensitivity, `1` = `Range::High` wide-range)
+  - Bit 1 (`0x02`): `X_Y_RANGE` (`0` = `Range::Low` high-sensitivity, `1` = `Range::High` wide-range)
+  - Bits `[7:2]`: reserved (`0` on write; masked `& 0x03` on read)
+- **Default:** `0x03` (`XY=High, Z=High`). Erased Flash (`0xFF & 0x03 == 0x03`) safely defaults to High/High.
+- **Full-scale ranges by chip variant:**
+  - **V1 (`A1/B1/C1/D1`):** `Range::Low = ±40 mT`, `Range::High = ±80 mT`
+  - **V2 (`A2/B2/C2/D2`):** `Range::Low = ±133 mT`, `Range::High = ±266 mT`
+
+`UniversalSensorAsync::build_from_control_table_async` reads `DEVICE_ID` (`0x0D`) asynchronously at boot/hot-rebind so V1 vs V2 `|B|` mT scaling is exact on both silicon variants.
 
 The DC runner (`bareFOC/src/runners/foc.rs`) invokes the matching recovery helper (after `SensorBusControl::recover_bus()`) for each populated slot when `consecutive_errors() >= 3 || mag_xyz[i][3] == 0.0`, staggered by `i * 32` ticks and rate-limited to ~1/s per slot (`& 0x3FF == 0`). When all motors are disarmed, changing sensor type, bus address, or `REG_SENSOR_MAP` (`0x0378`) also hot-rebinds the affected slot(s) live without a power cycle. See `reports/archives/tmag_lockup_investigation.md` for the full audit.
 
@@ -156,7 +173,7 @@ LUT tables are serialized in Sector 14/15 non-volatile storage alongside motor c
 
 ### Off-Axis TMAG5273 Calibration Workflow
 
-1. **Select motor & plane:** Set `MB_MOTOR_SELECT` (`0x0158`) and configure the active CORDIC plane (`XY`, `YZ`, or `XZ` via `MB_SENSOR_ANGLE_PLANES` at `0x0368`).
+1. **Select motor, plane & range:** Set `MB_MOTOR_SELECT` (`0x0158`), configure the active CORDIC plane (`XY`, `YZ`, or `XZ` via `MB_SENSOR_ANGLE_PLANES` at `0x0368`), and optionally tune per-slot sensitivity via `MB_SENSOR_MAG_RANGES` (`0x036C`).
 2. **Clear existing table:** Write `0x01` to `MB_SENSOR_LUT_CTRL` (`0x03C0`) so calibration reads uncompensated angles.
 3. **Collect knots:** Move the shaft/joint to evenly spaced reference positions (e.g. 8–16 points around a full revolution for `wrap_2pi`, or across the travel arc for bounded joints). At each point:
    - Read **`MB_RAW_ANGLE`** (`0x03CC`) — or click **Capture Raw** in `bareConfig` Studio.
